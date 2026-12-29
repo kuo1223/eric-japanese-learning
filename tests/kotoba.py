@@ -19,6 +19,7 @@ with sync_playwright() as p:
     go = lambda h: (g.evaluate(f"location.hash='{h}'"), g.wait_for_timeout(200)); k = lambda: g.evaluate(RD, 'kotoba-shogakko').get('all', {}); main = lambda: g.evaluate(RD, 'eric-japanese-learning')
     said = lambda: g.evaluate('L.splice(0).map(x=>x[0])'); shot = lambda f, full=False: g.screenshot(path=f'{SHOT}/k-{f}.png', full_page=full); btn = lambda x, e=True: g.get_by_role('button', name=x, exact=e)
     g.goto(URL); g.wait_for_selector('.hero'); g.locator('.kbox').scroll_into_view_if_needed(); g.wait_for_timeout(300); shot('entry'); g.locator('.kbox').click(); g.wait_for_selector('.khero'); ok('首頁可進入子站', 'kotoba' in g.url); g.wait_for_timeout(300); shot('home', True)
+    clip = g.evaluate('''async()=>{for(const i of document.images){i.loading='eager'}await new Promise(r=>setTimeout(r,500));return [...document.querySelectorAll('.tile .pic img')].filter(i=>{const a=i.getBoundingClientRect(),b=i.closest('.pic').getBoundingClientRect();return !i.naturalWidth||a.top<b.top-1||a.bottom>b.bottom+1||a.left<b.left-1||a.right>b.right+1}).length}'''); ok('主題卡插圖完整顯示', clip == 0, clip); shot('home', True)
     ok('6 個主題、92 字', g.locator('.tile').count() == 6 and '92' in g.inner_text('.kstat'))
     m0 = json.dumps({a: v for a, v in main().items() if a != 'settings'}, sort_keys=True)
     # 每個主題：圖都載入、點字發音、小視窗在畫面內、不橫向捲動、無中文

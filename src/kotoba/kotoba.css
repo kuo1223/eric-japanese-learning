@@ -17,3 +17,4 @@
 .khero::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#eef8ff 12%,#eef8ffb0 34%,#eef8ff00 56%)}.khero div{z-index:1}.khero h1{font-size:clamp(27px,7vw,46px)}.khero p{font-size:16px;white-space:nowrap}
 .kotoba .logo{font-size:21px;white-space:nowrap}
 @media(min-width:900px){.khero{aspect-ratio:auto;height:400px}.khero div{left:36px;top:40px}.khero p{font-size:19px}}
+.pic img{height:auto}.tile .pic.t1 img{position:absolute;inset:4%;width:92%;height:92%;max-width:none;max-height:none}

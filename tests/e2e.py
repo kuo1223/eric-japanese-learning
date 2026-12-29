@@ -25,17 +25,17 @@ with sync_playwright() as p:
     g.goto(URL); g.wait_for_selector('.hero'); shot('home')
     # 閱讀與點字
     go('lesson-d1'); g.wait_for_selector('.sen'); shot('reader')
-    g.locator('.sen').first.locator('.tk', has_text='壁').click(); g.wait_for_timeout(60); ok('點單字直接發音', said() == ['かべ']); t = g.inner_text('.pop'); ok('小視窗有假名、羅馬字、中譯', all(x in t for x in ['かべ', 'kabe', '牆壁']), t)
-    w = g.locator('.tk.sel').bounding_box(); q = g.locator('.pop').bounding_box(); ok('小視窗在單字正下方且不超出畫面', 0 <= q['y'] - w['y'] - w['height'] < 20 and q['x'] >= 0 and q['x'] + q['width'] <= 390, [w, q]); shot('pop')
+    g.locator('.sen').first.locator('.tk', has_text='壁').click(); g.wait_for_timeout(60); ok('點單字直接發音', said() == ['かべ']); t = g.inner_text('.pop'); ok('小視窗預設有日文、假名、羅馬字、播放、關閉、詳細，沒有中文', all(x in t for x in ['壁', 'かべ', 'kabe', '中譯', '詳細']) and '牆壁' not in t and g.locator('.pop .ic').count() == 2, t)
+    w = g.locator('.tk.sel').bounding_box(); q = g.locator('.pop').bounding_box(); ok('小視窗在單字正下方且不超出畫面', 0 <= q['y'] - w['y'] - w['height'] < 20 and q['x'] >= 0 and q['x'] + q['width'] <= 390, [w, q]); shot('pop'); g.locator('.pop').get_by_role('button', name='中譯').click(); ok('小視窗按中譯才展開', '牆壁' in g.inner_text('.pop')); shot('pop-zh')
     g.get_by_role('button', name='關閉', exact=True).click(); ok('小視窗可關閉', g.locator('.pop').count() == 0)
-    ok('中譯預設關閉', g.locator('.zh').count() == 0); g.locator('.sen .zhb').first.click(); ok('單句中譯可開啟', g.locator('.zh').count() == 1); g.locator('.sen .zhb').first.click()
+    ok('中譯預設關閉', g.locator('.zh').count() == 0); g.locator('.sen .zhb').nth(1).click(); ok('逐句中譯只展開指定句子', g.locator('.zh').count() == 1 and g.locator('.sen').nth(1).locator('.zh').inner_text() == '是什麼樣的木頭？'); g.locator('.sen .zhb').nth(1).click()
     g.locator('.sen').first.locator('.tk', has_text='壁').click(); g.get_by_role('button', name='詳細').click(); t = g.inner_text('.sheet')
     ok('點「壁」顯示讀音、中文、詞性、例句', all(x in t for x in ['かべ', '牆壁', '名詞', '例句', '收藏']), t); shot('word')
     g.locator('.kj').first.click(); ok('漢字可看字義與詞中讀音', '在這個詞裡唸「かべ」' in g.inner_text('.sheet'))
     g.locator('.sheet .main').click(); g.wait_for_timeout(60); ok('單字播放', said()[-1:] == ['かべ'])
     g.get_by_role('button', name='收藏', exact=True).click(); g.get_by_role('button', name='加入複習').click(); g.wait_for_timeout(100)
     s = st(); ok('收藏與複習寫入 IndexedDB', '壁' in s['fav'] and 'w:壁' in s['srs'])
-    g.get_by_role('button', name='關閉解說').click(); g.locator('.sen').first.locator('.tk', has_text='仕').click(); t = g.inner_text('.pop'); ok('點「仕上げ」', 'しあげ' in t and '飾面、收尾、完成' in t); g.keyboard.press('Escape'); ok('Esc 關閉解說', g.locator('.pop').count() == 0)
+    g.get_by_role('button', name='關閉解說').click(); g.locator('.sen').first.locator('.tk', has_text='仕').click(); g.locator('.pop').get_by_role('button', name='中譯').click(); t = g.inner_text('.pop'); ok('點「仕上げ」', 'しあげ' in t and '飾面、收尾、完成' in t); g.keyboard.press('Escape'); ok('Esc 關閉解說', g.locator('.pop').count() == 0)
     g.locator('.tk', has_text='使').first.click(); g.get_by_role('button', name='詳細').click(); t = g.inner_text('.sheet'); ok('變化形顯示原形與動詞變化', '使う' in g.eval_on_selector('.sheet', "e=>{const c=e.cloneNode(true);c.querySelectorAll('rt').forEach(x=>x.remove());return c.textContent}") and 'て形' in t); shot('verb'); g.keyboard.press('Escape')
     # 播放
     said(); g.get_by_role('button', name='播放全文').click(); g.wait_for_timeout(700); a = said(); ok('全文播放依序 5 句', len(a) == 5, a)
@@ -46,7 +46,14 @@ with sync_playwright() as p:
     g.get_by_role('button', name='跟讀停頓').click(); g.get_by_role('button', name=re.compile('^(播放全文|繼續播放)$')).click(); g.wait_for_timeout(300); ok('跟讀停頓提示', '換你跟著唸' in g.inner_text('.bar')); g.get_by_role('button', name='暫停', exact=True).click(); g.get_by_role('button', name='跟讀停頓').click()
     g.get_by_role('button', name=re.compile('播放速度')).click(); g.evaluate('L.length=0'); g.get_by_role('button', name=re.compile('播放：')).first.click(); g.wait_for_timeout(100); ok('切換倍速生效', g.evaluate('L[0][1]') == 0.5, g.evaluate('L'))
     ok('優先日文聲線', g.evaluate('L[0][2]') == 'Kyoko')
-    g.evaluate('NOVOICE=true'); g.get_by_role('button', name=re.compile('播放：')).first.click(); g.wait_for_timeout(100); ok('播放失敗有提示', '沒有播出聲音' in g.inner_text('.bar')); g.evaluate('NOVOICE=false')
+    g.evaluate('NOVOICE=true'); g.get_by_role('button', name=re.compile('播放：')).first.click(); g.wait_for_timeout(100); ok('播放失敗有一則提示，含重試與語音設定', g.locator('.vnote').count() == 1 and all(x in g.inner_text('.vnote') for x in ['沒有播出聲音', '重試', '語音設定'])); shot('notice')
+    y0 = g.locator('.sen').first.bounding_box()['y']
+    g.get_by_role('button', name='收起提示').click(); ok('提示可縮成圖示', g.locator('.vnote').count() == 0 and g.locator('.vmin').count() == 1)
+    for w in ['オーク', '床', '木']:
+        g.keyboard.press('Escape'); g.locator('.tk', has_text=w).first.click(); g.wait_for_timeout(60)
+    ok('連續點字失敗不再重複彈出', g.locator('.vnote').count() == 0 and g.locator('.vmin').count() == 1 and g.locator('.err').count() == 0); g.keyboard.press('Escape')
+    g.locator('.vmin').click(); g.evaluate('NOVOICE=false'); g.get_by_role('button', name='重試').click(); g.wait_for_timeout(80); ok('重試成功後提示消失', g.locator('.vnote,.vmin').count() == 0)
+    g.evaluate('NOVOICE=true'); g.locator('.sen .ic').first.click(); g.wait_for_timeout(60); g.get_by_role('button', name='語音設定').click(); g.wait_for_timeout(200); ok('可前往語音設定', '#config' in g.url and g.locator('#voice-sec').bounding_box()['y'] < 300); g.evaluate('NOVOICE=false'); g.get_by_role('button', name='試聽').click(); g.wait_for_timeout(60); go('lesson-d1')
     # 模式
     tg = lambda n: g.locator('.opts').first.get_by_role('button', name=n, exact=True).click()
     ok('假名預設開啟', g.locator('.sen rt').count() > 0); tg('假名'); ok('假名可關閉', g.locator('.sen rt').count() == 0); tg('假名')
@@ -54,12 +61,21 @@ with sync_playwright() as p:
     # 每個位置的小視窗都要完整可見
     out = []
     for i in range(g.locator('.sen .tk').count()):
-        g.keyboard.press('Escape'); e = g.locator('.sen .tk').nth(i); e.scroll_into_view_if_needed(); e.click(); g.wait_for_timeout(20); q = g.locator('.pop').bounding_box()
+        g.keyboard.press('Escape'); e = g.locator('.sen .tk').nth(i); e.scroll_into_view_if_needed(); e.click(); g.locator('.pop').get_by_role('button', name='中譯').click(); g.wait_for_timeout(20); q = g.locator('.pop').bounding_box()
         if q['x'] < 0 or q['x'] + q['width'] > 390 or q['y'] < 0 or q['y'] + q['height'] > 844: out.append((i, q))
     ok('所有單字的小視窗都在畫面內', not out, out); g.keyboard.press('Escape')
     # 下方固定視窗
     go('config'); g.get_by_role('button', name='下方固定視窗').click(); go('lesson-d1'); g.locator('.tk', has_text='壁').first.click(); g.wait_for_timeout(60); t = g.inner_text('.dock'); ok('固定視窗預設無中文', 'kabe' in t and '牆壁' not in t and g.locator('.pop').count() == 0, t); shot('dock')
-    g.locator('.dock').get_by_role('button', name='中譯').click(); ok('固定視窗按中譯才顯示', '牆壁' in g.inner_text('.dock')); go('config'); g.get_by_role('button', name='單字旁小視窗').click(); go('lesson-d1')
+    g.locator('.dock').get_by_role('button', name='中譯').click(); ok('固定視窗按中譯才顯示', '牆壁' in g.inner_text('.dock'))
+    g.evaluate('NOVOICE=true'); g.locator('.tk', has_text='オーク').first.click(); g.wait_for_timeout(60); g.locator('.dock').get_by_role('button', name='中譯').click(); ok('沒有語音時「オーク」仍顯示橡木', '橡木' in g.inner_text('.dock'), g.inner_text('.dock')); shot('dock-oak'); g.evaluate('NOVOICE=false')
+    bad = []; seen = set()
+    for l in ['w%d' % i for i in range(1, 11)] + ['t%d' % i for i in range(1, 11)] + ['d%d' % i for i in range(1, 11)] + ['r%d' % i for i in range(1, 21)]:
+        go('lesson-' + l)
+        for x in g.evaluate('''async()=>{const o=[];for(const e of document.querySelectorAll('.sen .tk')){e.click();await new Promise(r=>setTimeout(r,0));const b=[...document.querySelectorAll('.dock button')].find(b=>b.textContent==='中譯');b.click();await new Promise(r=>setTimeout(r,0));const p=document.querySelector('.dock .gl'),d=document.querySelector('.dock').getBoundingClientRect(),q=p.getBoundingClientRect(),h=document.querySelector('.dock .hd');o.push([document.querySelector('.dock b').textContent,p.textContent,p.scrollHeight<=p.clientHeight+1&&q.top>=d.top&&q.bottom<=d.bottom&&q.height>10,h.scrollWidth<=h.clientWidth+1])}return o}'''):
+            seen.add(x[0])
+            if not x[1] or not x[2]: bad.append(x)
+            elif not x[3]: bad.append(x)
+    ok(f'固定視窗：{len(seen)} 種詞形的中譯都完整顯示', not bad and len(seen) > 400, bad[:8]); go('config'); g.get_by_role('button', name='單字旁小視窗').click(); go('lesson-d1')
     g.get_by_role('button', name='聽力測驗').click(); ok('聽力遮蔽文字', g.locator('.mask').count() == 5); g.locator('.mask').first.click(); ok('點擊揭示', g.locator('.mask').count() == 4)
     # 所有課程可開啟、所有詞可點
     ids = g.evaluate("fetch('.').then(()=>0)") or None
@@ -105,10 +121,10 @@ with sync_playwright() as p:
     # 複習卡
     go('review'); g.get_by_role('button', name='看答案').click(); shot('review'); g.get_by_role('button', name='記得', exact=True).click(); g.wait_for_timeout(100); ok('複習卡推進', any(v['box'] == 1 for v in st()['srs'].values()))
     # 自訂教材
-    go('words'); shot('words'); g.fill('#find', '牆'); ok('單字搜尋（中文）', '壁' in g.inner_text('.list')); g.locator('.les .grow').first.click(); ok('單字庫點字開小視窗', '牆壁' in g.inner_text('.pop')); shot('words-pop'); g.keyboard.press('Escape'); g.fill('#find', 'kabe'); ok('單字搜尋（羅馬字）', '壁' in g.inner_text('.list'))
+    go('words'); shot('words'); g.fill('#find', '牆'); ok('單字搜尋（中文）', '壁' in g.inner_text('.list')); g.locator('.les .grow').first.click(); ok('單字庫點字開小視窗', 'kabe' in g.inner_text('.pop')); shot('words-pop'); g.keyboard.press('Escape'); g.fill('#find', 'kabe'); ok('單字搜尋（羅馬字）', '壁' in g.inner_text('.list'))
     g.get_by_role('button', name='我的教材').click(); g.fill('#c-ja', '巾木'); g.fill('#c-kana', 'はばき'); g.fill('#c-zh', '踢腳板'); g.get_by_role('button', name='室內設計', exact=True).click(); g.get_by_role('button', name='新增', exact=True).click()
     g.get_by_role('button', name='例句', exact=True).click(); g.fill('#c-ja', '白い巾木を使います。'); g.fill('#c-zh', '使用白色踢腳板。'); g.get_by_role('button', name='新增', exact=True).click(); g.wait_for_timeout(100); shot('mine', True)
-    g.locator('.mine .tk', has_text='巾木').click(); ok('自訂例句可點字，且認得自訂單字', '踢腳板' in g.inner_text('.pop')); g.keyboard.press('Escape')
+    g.locator('.mine .tk', has_text='巾木').click(); ok('自訂例句可點字，且認得自訂單字', 'habaki' in g.inner_text('.pop')); g.keyboard.press('Escape')
     g.get_by_role('button', name='加入複習').first.click(); g.wait_for_timeout(100); ok('自訂教材加入複習', any(k.startswith('c:') for k in st()['srs']))
     g.get_by_role('button', name='刪除').first.click(); g.get_by_role('button', name='復原').click(); g.wait_for_timeout(100); ok('刪除可復原', len(st()['custom']) == 2)
     # 備份還原

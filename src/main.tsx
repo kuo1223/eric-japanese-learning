@@ -6,7 +6,7 @@ import type { Token } from './lib/content.ts'
 import { bump, init, storageError, useStore } from './lib/store.ts'
 import { sayToken } from './lib/content.ts'
 import { speak, stop, useSpeech } from './lib/speech.ts'
-import { App, Icon, WordDock, WordPop, WordSheet } from './ui.tsx'
+import { App, Icon, VoiceNotice, WordDock, WordPop, WordSheet } from './ui.tsx'
 import { Course, Home, Lesson, Practice, Quiz, Review, Settings, Words } from './pages.tsx'
 
 const NAV = [['home', '首頁'], ['course', '課程'], ['practice', '練習'], ['words', '單字庫'], ['config', '設定']] as const
@@ -41,6 +41,7 @@ function Main() {
     {dock && <WordDock t={w?.t} detail={() => setFull(true)} />}
     {w && full && <WordSheet t={w.t} close={() => dock ? setFull(false) : shut()} />}
     {w?.el && !full && !dock && <WordPop t={w.t} el={w.el} detail={() => setFull(true)} close={shut} />}
+    <VoiceNotice settings={() => { go('config'); setTimeout(() => document.getElementById('voice-sec')?.scrollIntoView(), 80) }} />
     {msg && <div className="toast" role="status">{msg.m}{msg.undo && <button onClick={() => { msg.undo!(); setMsg(undefined) }}>復原</button>}</div>}
   </App.Provider>
 }

@@ -3,14 +3,14 @@ import { parts, forms, POS, isVerb, type Lemma } from './lib/japanese.ts'
 import type { Sentence, Token } from './lib/content.ts'
 import { C } from './lib/data.ts'
 import { addSrs, dropSrs, set, setting, useStore } from './lib/store.ts'
-import { lineOf, play, speak, stop, useSpeech, useVoices } from './lib/speech.ts'
+import { expand, lineOf, minimize, play, retry, speak, stop, useSpeech, useVoices } from './lib/speech.ts'
 import { PUNCT, sayToken } from './lib/content.ts'
 
 export const Ruby = ({ m, off }: { m: string; off?: boolean }) => <span lang="ja">{parts(m).map((p, i) => p.ruby && !off ? <ruby key={i}>{p.text}<rt>{p.ruby}</rt></ruby> : p.text)}</span>
 
 const ICON: Record<string, string> = {
   home: 'M4 11 12 4l8 7v9h-5v-6H9v6H4z', course: 'M4 5h7a2 2 0 0 1 1 2v13a2 2 0 0 0-2-1H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-1h6z', practice: 'M5 4h10l4 4v12H5zM9 13l2 2 4-5', words: 'M4 6h16v13H4zM8 10h8M8 14h5M7 3h10',
-  settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5', play: 'M8 5l11 7-11 7z', pause: 'M8 5v14M16 5v14', star: 'M12 4l2.5 5.2 5.5.7-4 3.9 1 5.7-5-2.8-5 2.8 1-5.7-4-3.9 5.5-.7z', close: 'M6 6l12 12M18 6 6 18', back: 'M14 5l-7 7 7 7', up: 'M6 14l6-6 6 6', down: 'M6 10l6 6 6-6', check: 'M5 12l5 5 9-11',
+  settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5', play: 'M8 5l11 7-11 7z', pause: 'M8 5v14M16 5v14', star: 'M12 4l2.5 5.2 5.5.7-4 3.9 1 5.7-5-2.8-5 2.8 1-5.7-4-3.9 5.5-.7z', close: 'M6 6l12 12M18 6 6 18', back: 'M14 5l-7 7 7 7', up: 'M6 14l6-6 6 6', down: 'M6 10l6 6 6-6', check: 'M5 12l5 5 9-11', mute: 'M4 10v4h3l5 4V6L7 10zM16 10l5 5M21 10l-5 5',
 }
 export const Icon = ({ n, fill }: { n: string; fill?: boolean }) => <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill={fill ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d={ICON[n]} /></svg>
 
@@ -48,7 +48,6 @@ export function WordSheet({ t, close }: { t: Token; close: () => void }) {
   return <Sheet title={t.surface + ' 的解說'} close={close}>
     <div className="sh-top"><div><div className="sh-w"><Ruby m={t.markup} /></div><div className="muted"><span lang="ja">{t.kana}</span>　{toRomaji(sayToken(t))}</div></div>
       <div className="row"><button className="ic main" aria-label="播放發音" onClick={() => speak(sayToken(t))}><Icon n="play" fill /></button><button className="ic" aria-label="關閉解說" onClick={close}><Icon n="close" /></button></div></div>
-    {sp.error && <p className="err" role="alert">{sp.error}</p>}
     <p className="sh-zh">{t.gloss ?? l.zh}</p>
     <p><span className="tag">{POS[l.pos] ?? l.pos}</span>{t.form && <>　這裡是<b>{t.form.name}</b></>}</p>
     {l.surface !== t.surface && <p>原形：<Ruby m={l.markup} />（<span lang="ja">{l.kana}</span>）</p>}
@@ -69,7 +68,6 @@ export function PlayBar({ sentences }: { sentences: { key: string; tokens: Token
   const one = (n: number) => { at.current = n; play([lineOf(sentences[n].key, sentences[n].tokens)], { words, shadow, loop }) }
   const mine = sp.playing && i >= 0, n = sentences.length
   return <div className="bar">
-    {sp.error && <p className="err" role="alert">{sp.error}</p>}
     {sp.waiting && <p role="status">換你跟著唸</p>}
     <div className="row"><button className="main grow" onClick={() => mine ? stop() : start(at.current)}><Icon n={mine ? 'pause' : 'play'} fill={!mine} />{mine ? '暫停' : at.current ? '繼續播放' : '播放全文'}</button>
       <button className="ic" aria-label="上一句" onClick={() => one(Math.max(0, at.current - 1))}><Icon n="up" /></button><button className="ic" aria-label="下一句" onClick={() => one(Math.min(n - 1, at.current + 1))}><Icon n="down" /></button>
@@ -95,9 +93,13 @@ export function ReadOpts({ children, only }: { children?: ReactNode; only?: 'zh'
   return <div className="row wrap opts" role="group" aria-label="顯示內容">{!only && <><button aria-pressed={s.ruby} onClick={() => setting({ ruby: !s.ruby })}>假名</button><button aria-pressed={s.romaji} onClick={() => setting({ romaji: !s.romaji })}>羅馬字</button></>}<button aria-pressed={s.zh} onClick={() => setting({ zh: !s.zh })}>{only ? '顯示中譯' : '中譯'}</button>{children}</div>
 }
 
+const glossOf = (t: Token) => t.gloss ?? t.lemma!.zh
+/** 日文、假名、羅馬拼音；純假名的詞不重複列讀音 */
+const WordHead = ({ t }: { t: Token }) => <><b lang="ja">{t.surface}</b><span className="muted">{t.kana !== t.surface && <><span lang="ja">{t.kana}</span>　</>}{toRomaji(sayToken(t))}</span></>
 /** 單字旁的小視窗，跟著頁面捲動 */
 export function WordPop({ t, el, detail, close }: { t: Token; el: HTMLElement; detail: () => void; close: () => void }) {
-  const r = useRef<HTMLDivElement>(null), [p, setP] = useState({ left: 0, top: 0, up: false, tip: 0 }), sp = useSpeech()
+  const r = useRef<HTMLDivElement>(null), [p, setP] = useState({ left: 0, top: 0, up: false, tip: 0 }), g = useStore().settings.zh, [zh, setZh] = useState(g)
+  useLayoutEffect(() => { setZh(g) }, [t, el, g])
   useLayoutEffect(() => {
     const place = () => {
       if (!el.isConnected) return close()
@@ -108,27 +110,35 @@ export function WordPop({ t, el, detail, close }: { t: Token; el: HTMLElement; d
       setP({ left, top: scrollY + (up ? box.top - h - 10 : box.bottom + 10), up, tip: Math.max(16, Math.min(mid - left, w - 16)) })
     }
     place(); addEventListener('resize', place); return () => removeEventListener('resize', place)
-  }, [t, el, sp.error])
+  }, [t, el, zh])
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }, c = (e: MouseEvent) => { const x = e.target as Element; if (!r.current?.contains(x) && !x.closest('[data-word]')) close() }
     addEventListener('keydown', k); document.addEventListener('click', c); return () => { removeEventListener('keydown', k); document.removeEventListener('click', c) }
   }, [])
   return <div className={'pop' + (p.up ? ' up' : '')} ref={r} role="dialog" aria-label={t.surface + ' 的解說'} style={{ left: p.left, top: p.top, '--tip': p.tip + 'px' } as React.CSSProperties}>
-    <div className="row"><div className="grow"><b lang="ja">{t.kana}</b><span className="muted">{toRomaji(sayToken(t))}</span></div><button className="ic main" aria-label="播放發音" onClick={() => speak(sayToken(t))}><Icon n="play" fill /></button><button className="ic" aria-label="關閉" onClick={close}><Icon n="close" /></button></div>
-    <div className="row"><p className="grow">{t.gloss ?? t.lemma!.zh}</p><button className="link" onClick={detail}>詳細</button></div>
-    {sp.error && <p className="err" role="alert">{sp.error}</p>}
+    <div className="row"><div className="grow"><WordHead t={t} /></div><button className="ic main" aria-label="播放發音" onClick={() => speak(sayToken(t))}><Icon n="play" fill /></button><button className="ic" aria-label="關閉" onClick={close}><Icon n="close" /></button></div>
+    <div className="row acts"><button aria-expanded={zh} aria-pressed={zh} onClick={() => setZh(!zh)}>中譯</button><button onClick={detail}>詳細</button></div>
+    {zh && <p className="gl">{glossOf(t)}</p>}
   </div>
 }
-/** 下方固定視窗，預設不顯示中文 */
+/** 下方固定視窗。中譯有自己的固定位置，不和其他訊息共用 */
 export function WordDock({ t, detail }: { t?: Token; detail: () => void }) {
-  const [zh, setZh] = useState(false), sp = useSpeech(); useEffect(() => { setZh(false) }, [t])
-  return <aside className="dock" aria-label="單字解說">{t ? <><div className="grow"><Ruby m={t.markup} off /><span className="muted"><span lang="ja">{t.kana}</span>　{toRomaji(sayToken(t))}</span>{sp.error ? <p className="err" role="alert">{sp.error}</p> : zh && <p>{t.gloss ?? t.lemma!.zh}</p>}</div>
-    <button className="ic main" aria-label="播放發音" onClick={() => speak(sayToken(t))}><Icon n="play" fill /></button><button aria-pressed={zh} onClick={() => setZh(!zh)}>中譯</button><button onClick={detail}>詳細</button></> : <p className="muted">點任何單字，讀音會顯示在這裡</p>}</aside>
+  const g = useStore().settings.zh, [zh, setZh] = useState(g); useLayoutEffect(() => { setZh(g) }, [t, g])
+  return <aside className="dock" aria-label="單字解說">{t ? <><div className="hd"><WordHead t={t} /></div>
+    <div className="row"><button className="ic main" aria-label="播放發音" onClick={() => speak(sayToken(t))}><Icon n="play" fill /></button><button aria-expanded={zh} aria-pressed={zh} onClick={() => setZh(!zh)}>中譯</button><p className="gl grow" aria-live="polite">{zh && glossOf(t)}</p><button onClick={detail}>詳細</button></div></> : <p className="muted">點任何單字，讀音會顯示在這裡</p>}</aside>
+}
+/** 全 App 唯一的語音提示：先顯示一次，之後縮成圖示，不佔閱讀空間 */
+export function VoiceNotice({ settings }: { settings: () => void }) {
+  const sp = useSpeech(), open = !!sp.error && sp.notice === 'open'
+  useEffect(() => { if (open) { const i = setTimeout(minimize, 8000); return () => clearTimeout(i) } }, [open])
+  if (!sp.error) return null
+  if (!open) return <button className="vmin" aria-label="語音沒有播放，查看說明" onClick={expand}><Icon n="mute" /></button>
+  return <div className="vnote" role="alert"><span className="grow">{sp.error}</span><button onClick={retry}>重試</button><button onClick={() => { minimize(); settings() }}>語音設定</button><button className="ic" aria-label="收起提示" onClick={minimize}><Icon n="close" /></button></div>
 }
 
 export function SentenceRow({ s, mask, onMask }: { s: Sentence; mask: boolean; onMask?: () => void }) {
   const st = useStore().settings, sp = useSpeech(), on = sp.key === s.id, r = useRef<HTMLDivElement>(null)
-  useEffect(() => { if (on && r.current) { const b = r.current.getBoundingClientRect(); if (b.top < 60 || b.bottom > innerHeight - (st.panel === 'dock' ? 330 : 230)) r.current.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }) } }, [on])
+  useEffect(() => { if (on && r.current) { const b = r.current.getBoundingClientRect(); if (b.top < 60 || b.bottom > innerHeight - (st.panel === 'dock' ? 370 : 230)) r.current.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }) } }, [on])
   return <div className={'sen' + (on ? ' on' : '')} ref={r}>
     <button className="ic" aria-label={mask ? '播放這一句' : '播放：' + s.text} onClick={() => on ? stop() : play([lineOf(s.id, s.tokens)])}><Icon n={on ? 'pause' : 'play'} fill={!on} /></button>
     <div>{s.speaker && <span className="tag">{s.speaker}</span>}

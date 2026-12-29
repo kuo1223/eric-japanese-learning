@@ -4,8 +4,9 @@ import { get } from './store.ts'
 import { sayToken, spoken, type Token } from './content.ts'
 
 export interface Line { key: string; text: string; tokens?: Token[] }
-export interface Sp { playing: boolean; key: string; tok: number; error: string; waiting: boolean }
-let st: Sp = { playing: false, key: '', tok: -1, error: '', waiting: false }, gen = 0, hold: SpeechSynthesisUtterance | undefined, timer = 0
+/** notice：同一時間只有一則語音提示。open 展開、min 縮成圖示 */
+export interface Sp { playing: boolean; key: string; tok: number; error: string; notice: 'open' | 'min'; waiting: boolean }
+let st: Sp = { playing: false, key: '', tok: -1, error: '', notice: 'open', waiting: false }, gen = 0, hold: SpeechSynthesisUtterance | undefined, timer = 0
 const subs = new Set<() => void>()
 const up = (p: Partial<Sp>) => { st = { ...st, ...p }; subs.forEach(f => f()) }
 export const useSpeech = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f) }, () => st)
@@ -19,30 +20,36 @@ const pick = () => { if (!voices.length) loadV(); const w = get().settings.voice
 
 export const lineOf = (key: string, tokens: Token[]): Line => ({ key, tokens, text: tokens.map(spoken).join('') })
 
-export function stop() { gen++; clearTimeout(timer); if (syn && (syn.speaking || syn.pending || syn.paused)) syn.cancel(); if (st.playing || st.error) up({ playing: false, key: '', tok: -1, waiting: false, error: '' }) }
+export function stop() { gen++; clearTimeout(timer); if (syn && (syn.speaking || syn.pending || syn.paused)) syn.cancel(); if (st.playing) up({ playing: false, key: '', tok: -1, waiting: false }) }
+export const minimize = () => up({ notice: 'min' })
+export const expand = () => up({ notice: 'open' })
+let last: [Line[], Opt] | undefined
+export const retry = () => { if (last) void play(...last) }
 
 function utter(text: string, onWord?: (c: number) => void): Promise<boolean> {
   const g = gen
   return new Promise(ok => {
     if (!syn) { up({ playing: false, error: '這個瀏覽器不支援語音朗讀，請改用 Safari 或 Chrome。' }); return ok(false) }
-    const u = hold = new SpeechSynthesisUtterance(text); let begun = false, over = false
-    const end = (r: boolean) => { if (over) return; over = true; clearTimeout(w); ok(r && g === gen) }
+    const u = hold = new SpeechSynthesisUtterance(text); let begun = false, over = false, again = 0
+    const end = (r: boolean) => { if (over) return; over = true; clearTimeout(w); clearTimeout(again); ok(r && g === gen) }
     const fail = (m: string) => { if (g !== gen) return end(false); up({ playing: false, key: '', tok: -1, waiting: false, error: m }); end(false) }
     u.lang = 'ja-JP'; u.rate = get().settings.rate; const v = pick(); if (v) u.voice = v
-    u.onstart = () => { begun = true; if (g === gen && st.error) up({ error: '' }) }
+    u.onstart = () => { begun = true; if (g === gen && st.error) up({ error: '', notice: 'open' }) }
     u.onend = () => end(true)
-    u.onerror = e => e.error === 'canceled' || e.error === 'interrupted' ? end(false) : fail(e.error === 'not-allowed' ? '瀏覽器擋下了播放，請再按一次播放。' : '沒有播出聲音。請到裝置設定確認已安裝日文語音，或在本 App 設定換一個聲線。')
+    u.onerror = e => e.error === 'canceled' || e.error === 'interrupted' ? end(false) : fail(e.error === 'not-allowed' ? '瀏覽器擋下了播放。' : voices.length ? '這次沒有播出聲音。' : '這台裝置沒有日文聲線，無法朗讀。')
     if (onWord) u.onboundary = e => { if (g === gen) onWord(e.charIndex) }
-    const w = window.setTimeout(() => { if (!begun && !over) { syn.cancel(); fail('語音沒有啟動。請關閉靜音模式、調高音量，再按一次播放。') } }, 5000)
+    const w = window.setTimeout(() => { if (!begun && !over) { syn.cancel(); fail(voices.length ? '語音沒有啟動。' : '這台裝置沒有日文聲線，無法朗讀。') } }, 4000)
     if (syn.paused) syn.resume()
     syn.speak(u)
+    /* iPhone Safari 取消前一句後立刻播放，偶爾會吃掉新的一句：沒啟動就自動補送一次 */
+    again = window.setTimeout(() => { if (!begun && !over && g === gen && !syn.speaking && !syn.pending) syn.speak(u) }, 700)
   })
 }
 const wait = (ms: number) => new Promise<void>(r => { timer = window.setTimeout(r, ms) })
 
 export interface Opt { loop?: boolean; shadow?: boolean; words?: boolean; done?: () => void }
 export async function play(lines: Line[], o: Opt = {}) {
-  stop(); const g = gen; up({ playing: true, error: '', key: lines[0]?.key ?? '', tok: -1 })
+  stop(); last = [lines, o]; const g = gen; up({ playing: true, key: lines[0]?.key ?? '', tok: -1 })
   do {
     for (const l of lines) {
       if (g !== gen) return

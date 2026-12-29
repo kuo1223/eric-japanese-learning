@@ -4,12 +4,12 @@ import type { Sentence, Token } from './lib/content.ts'
 import { C } from './lib/data.ts'
 import { addSrs, dropSrs, set, setting, useStore } from './lib/store.ts'
 import { expand, lineOf, minimize, play, retry, speak, stop, useSpeech, useVoices } from './lib/speech.ts'
-import { PUNCT, sayToken } from './lib/content.ts'
+import { PUNCT, sayToken, ttsToken } from './lib/content.ts'
 
 export const Ruby = ({ m, off }: { m: string; off?: boolean }) => <span lang="ja">{parts(m).map((p, i) => p.ruby && !off ? <ruby key={i}>{p.text}<rt>{p.ruby}</rt></ruby> : p.text)}</span>
 
 const ICON: Record<string, string> = {
-  home: 'M4 11 12 4l8 7v9h-5v-6H9v6H4z', course: 'M4 5h7a2 2 0 0 1 1 2v13a2 2 0 0 0-2-1H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-1h6z', practice: 'M5 4h10l4 4v12H5zM9 13l2 2 4-5', words: 'M4 6h16v13H4zM8 10h8M8 14h5M7 3h10',
+  kids: 'M3 11 12 5l9 6M5 10v10h14V10M10 20v-5h4v5M12 5V2h4v2h-4', home: 'M4 11 12 4l8 7v9h-5v-6H9v6H4z', course: 'M4 5h7a2 2 0 0 1 1 2v13a2 2 0 0 0-2-1H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-1h6z', practice: 'M5 4h10l4 4v12H5zM9 13l2 2 4-5', words: 'M4 6h16v13H4zM8 10h8M8 14h5M7 3h10',
   settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5', play: 'M8 5l11 7-11 7z', pause: 'M8 5v14M16 5v14', star: 'M12 4l2.5 5.2 5.5.7-4 3.9 1 5.7-5-2.8-5 2.8 1-5.7-4-3.9 5.5-.7z', close: 'M6 6l12 12M18 6 6 18', back: 'M14 5l-7 7 7 7', up: 'M6 14l6-6 6 6', down: 'M6 10l6 6 6-6', check: 'M5 12l5 5 9-11', mute: 'M4 10v4h3l5 4V6L7 10zM16 10l5 5M21 10l-5 5',
 }
 export const Icon = ({ n, fill }: { n: string; fill?: boolean }) => <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill={fill ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d={ICON[n]} /></svg>
@@ -47,7 +47,7 @@ export function WordSheet({ t, close }: { t: Token; close: () => void }) {
   const fav = !!s.fav[l.id], inSrs = !!s.srs[key]
   return <Sheet title={t.surface + ' 的解說'} close={close}>
     <div className="sh-top"><div><div className="sh-w"><Ruby m={t.markup} /></div><div className="muted"><span lang="ja">{t.kana}</span>　{toRomaji(sayToken(t))}</div></div>
-      <div className="row"><button className="ic main" aria-label="播放發音" onClick={() => speak(sayToken(t))}><Icon n="play" fill /></button><button className="ic" aria-label="關閉解說" onClick={close}><Icon n="close" /></button></div></div>
+      <div className="row"><button className="ic main" aria-label="播放發音" onClick={() => speak(ttsToken(t))}><Icon n="play" fill /></button><button className="ic" aria-label="關閉解說" onClick={close}><Icon n="close" /></button></div></div>
     <p className="sh-zh">{t.gloss ?? l.zh}</p>
     <p><span className="tag">{POS[l.pos] ?? l.pos}</span>{t.form && <>　這裡是<b>{t.form.name}</b></>}</p>
     {l.surface !== t.surface && <p>原形：<Ruby m={l.markup} />（<span lang="ja">{l.kana}</span>）</p>}
@@ -97,7 +97,7 @@ const glossOf = (t: Token) => t.gloss ?? t.lemma!.zh
 /** 日文、假名、羅馬拼音；純假名的詞不重複列讀音 */
 const WordHead = ({ t }: { t: Token }) => <><b lang="ja">{t.surface}</b><span className="muted">{t.kana !== t.surface && <><span lang="ja">{t.kana}</span>　</>}{toRomaji(sayToken(t))}</span></>
 /** 單字旁的小視窗，跟著頁面捲動 */
-export function WordPop({ t, el, detail, close }: { t: Token; el: HTMLElement; detail: () => void; close: () => void }) {
+export function WordPop({ t, el, detail, close }: { t: Token; el: HTMLElement; detail?: () => void; close: () => void }) {
   const r = useRef<HTMLDivElement>(null), [p, setP] = useState({ left: 0, top: 0, up: false, tip: 0 }), g = useStore().settings.zh, [zh, setZh] = useState(g)
   useLayoutEffect(() => { setZh(g) }, [t, el, g])
   useLayoutEffect(() => {
@@ -116,16 +116,16 @@ export function WordPop({ t, el, detail, close }: { t: Token; el: HTMLElement; d
     addEventListener('keydown', k); document.addEventListener('click', c); return () => { removeEventListener('keydown', k); document.removeEventListener('click', c) }
   }, [])
   return <div className={'pop' + (p.up ? ' up' : '')} ref={r} role="dialog" aria-label={t.surface + ' 的解說'} style={{ left: p.left, top: p.top, '--tip': p.tip + 'px' } as React.CSSProperties}>
-    <div className="row"><div className="grow"><WordHead t={t} /></div><button className="ic main" aria-label="播放發音" onClick={() => speak(sayToken(t))}><Icon n="play" fill /></button><button className="ic" aria-label="關閉" onClick={close}><Icon n="close" /></button></div>
-    <div className="row acts"><button aria-expanded={zh} aria-pressed={zh} onClick={() => setZh(!zh)}>中譯</button><button onClick={detail}>詳細</button></div>
+    <div className="row"><div className="grow"><WordHead t={t} /></div><button className="ic main" aria-label="播放發音" onClick={() => speak(ttsToken(t))}><Icon n="play" fill /></button><button className="ic" aria-label="關閉" onClick={close}><Icon n="close" /></button></div>
+    <div className="row acts"><button aria-expanded={zh} aria-pressed={zh} onClick={() => setZh(!zh)}>中譯</button>{detail && <button onClick={detail}>詳細</button>}</div>
     {zh && <p className="gl">{glossOf(t)}</p>}
   </div>
 }
 /** 下方固定視窗。中譯有自己的固定位置，不和其他訊息共用 */
-export function WordDock({ t, detail }: { t?: Token; detail: () => void }) {
+export function WordDock({ t, detail }: { t?: Token; detail?: () => void }) {
   const g = useStore().settings.zh, [zh, setZh] = useState(g); useLayoutEffect(() => { setZh(g) }, [t, g])
   return <aside className="dock" aria-label="單字解說">{t ? <><div className="hd"><WordHead t={t} /></div>
-    <div className="row"><button className="ic main" aria-label="播放發音" onClick={() => speak(sayToken(t))}><Icon n="play" fill /></button><button aria-expanded={zh} aria-pressed={zh} onClick={() => setZh(!zh)}>中譯</button><p className="gl grow" aria-live="polite">{zh && glossOf(t)}</p><button onClick={detail}>詳細</button></div></> : <p className="muted">點任何單字，讀音會顯示在這裡</p>}</aside>
+    <div className="row"><button className="ic main" aria-label="播放發音" onClick={() => speak(ttsToken(t))}><Icon n="play" fill /></button><button aria-expanded={zh} aria-pressed={zh} onClick={() => setZh(!zh)}>中譯</button><p className="gl grow" aria-live="polite">{zh && glossOf(t)}</p>{detail && <button onClick={detail}>詳細</button>}</div></> : <p className="muted">點任何單字，讀音會顯示在這裡</p>}</aside>
 }
 /** 全 App 唯一的語音提示：先顯示一次，之後縮成圖示，不佔閱讀空間 */
 export function VoiceNotice({ settings }: { settings: () => void }) {
@@ -149,6 +149,7 @@ export function SentenceRow({ s, mask, onMask }: { s: Sentence; mask: boolean; o
 const RT: Record<string, string> = {}
 'あa いi うu えe おo かka きki くku けke こko さsa しshi すsu せse そso たta ちchi つtsu てte とto なna にni ぬnu ねne のno はha ひhi ふfu へhe ほho まma みmi むmu めme もmo やya ゆyu よyo らra りri るru れre ろro わwa をo んn がga ぎgi ぐgu げge ごgo ざza じji ずzu ぜze ぞzo だda ぢji づzu でde どdo ばba びbi ぶbu べbe ぼbo ぱpa ぴpi ぷpu ぺpe ぽpo ぁa ぃi ぅu ぇe ぉo'.split(' ').forEach(x => { RT[x[0]] = x.slice(1) })
 export function toRomaji(k: string) {
+  k = k.replace(/^こん(にち|ばん)は$/, 'こん$1わ')
   const h = k.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 96)); let o = '', dbl = false
   for (let i = 0; i < h.length; i++) {
     const c = h[i], n = h[i + 1]

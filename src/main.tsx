@@ -4,7 +4,7 @@ import { registerSW } from 'virtual:pwa-register'
 import './style.css'
 import type { Token } from './lib/content.ts'
 import { bump, init, storageError, useStore } from './lib/store.ts'
-import { sayToken } from './lib/content.ts'
+import { ttsToken } from './lib/content.ts'
 import { speak, stop, useSpeech } from './lib/speech.ts'
 import { App, Icon, VoiceNotice, WordDock, WordPop, WordSheet } from './ui.tsx'
 import { Course, Home, Lesson, Practice, Quiz, Review, Settings, Words } from './pages.tsx'
@@ -17,7 +17,7 @@ function Main() {
   const tm = useRef(0), act = useRef(Date.now()), playing = useRef(false); playing.current = sp.playing
   const shut = useCallback(() => { setW(undefined); setFull(false) }, [])
   /* 點單字：直接發音，再依設定顯示解說；在詳細解說內點字則直接換成那個字 */
-  const open = useCallback((t: Token, el?: HTMLElement) => { speak(sayToken(t)); if (el?.closest('.sheet')) setW({ t }); else { setFull(false); setW({ t, el }) } }, [])
+  const open = useCallback((t: Token, el?: HTMLElement) => { speak(ttsToken(t)); if (el?.closest('.sheet')) setW({ t }); else { setFull(false); setW({ t, el }) } }, [])
   const go = useCallback((h: string) => { stop(); shut(); location.hash = h; setR(h) }, [])
   const toast = useCallback((m: string, undo?: () => void) => { clearTimeout(tm.current); setMsg({ m, undo }); tm.current = window.setTimeout(() => setMsg(undefined), undo ? 7000 : 2500) }, [])
   useEffect(() => { const f = () => { shut(); setR(read()) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
@@ -36,7 +36,7 @@ function Main() {
   useEffect(() => { document.documentElement.classList.toggle('docked', dock) }, [dock])
   const page = r.startsWith('lesson-') ? <Lesson key={r} id={r.slice(7)} /> : r.startsWith('quiz-') ? <Quiz key={r} kind={r.slice(5)} /> : r === 'review-all' ? <Review key={r} all /> : r.startsWith('review') ? <Review key={r} /> : r === 'course' ? <Course /> : r === 'practice' ? <Practice /> : r === 'words' ? <Words /> : r === 'config' ? <Settings applyUpdate={upd} /> : <Home />
   return <App.Provider value={{ open, go, toast, sel: w?.t }}>
-    <nav aria-label="主選單"><span className="logo" lang="ja">日文日和</span>{NAV.map(([h, n]) => <button key={h} aria-current={tab === h ? 'page' : undefined} onClick={() => go(h)}><Icon n={h === 'config' ? 'settings' : h} />{n}</button>)}</nav>
+    <nav aria-label="主選單"><span className="logo" lang="ja">日文日和</span>{NAV.map(([h, n]) => <button key={h} aria-current={tab === h ? 'page' : undefined} onClick={() => go(h)}><Icon n={h === 'config' ? 'settings' : h} />{n}</button>)}<a className="sub" href="./kotoba/index.html"><Icon n="kids" />ことば小学校</a></nav>
     <main className={full && w ? 'with' : ''}>{storageError && <p className="err" role="alert">{storageError}</p>}{page}</main>
     {dock && <WordDock t={w?.t} detail={() => setFull(true)} />}
     {w && full && <WordSheet t={w.t} close={() => dock ? setFull(false) : shut()} />}

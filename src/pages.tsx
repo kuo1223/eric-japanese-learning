@@ -35,6 +35,7 @@ export function Home() {
     <button className="next" onClick={() => go('lesson-' + n.id)}><span className="muted">{s.last === n.id ? '繼續上次課程' : '下一課'}｜{COURSES.find(c => c.id === n.course)!.name}</span><strong lang={n.kind === 'kana' ? undefined : 'ja'}>{n.title}</strong><span>{n.zh}</span></button>
     <section className="duo"><button className="card" onClick={() => go(d ? 'review' : 'words')}><b className="num">{d}</b><span>待複習{d ? '，現在開始' : '，目前都完成了'}</span></button><button className="card" onClick={() => go(Object.keys(s.wrong).length ? 'quiz-wrong' : 'practice')}><b className="num">{Object.keys(s.wrong).length}</b><span>錯題重練</span></button></section>
     <section><h2>今日短文</h2><div className="today"><div><strong lang="ja">{r.title}</strong><p>{r.zh}</p><p lang="ja" className="muted">{r.sentences[0].text}</p></div><div className="row"><button className="main" onClick={() => on ? stop() : play(r.sentences.map(x => lineOf(x.id, x.tokens)))}><Icon n={on ? 'pause' : 'play'} fill={!on} />{on ? '停止' : '快速播放'}</button><button onClick={() => go('lesson-' + r.id)}>閱讀</button></div></div></section>
+    <a className="kbox" href="./kotoba/index.html"><img src="./kotoba/hero.webp" alt="" width="1200" height="800" loading="lazy" /><span><strong lang="ja">ことば小学校</strong><span>看圖學日常單字</span></span></a>
     <section><h2>每日任務</h2><ul className="tasks">{tasks(s).map(x => <li key={x.n}><button onClick={() => go(x.go)}><span>{x.n}</span><span>{x.v >= 1 ? '完成' : Math.floor(x.v * 100) + '%'}</span><Bar v={x.v} label={x.n} /></button></li>)}</ul></section>
     <section><h2>學習紀錄</h2><Stats /></section>
   </>
@@ -190,6 +191,7 @@ export function Settings({ applyUpdate }: { applyUpdate?: () => void }) {
       {err && <p className="err" role="alert">{err}</p>}
       {pend && <div className="box"><p>備份內有 {Object.keys(pend.done).length} 課完成、{Object.keys(pend.srs).length} 張複習卡、{pend.custom.length} 筆自訂教材。還原會取代這台裝置目前的資料。</p><div className="row"><button className="main" onClick={() => swap(pend, '已還原備份')}>還原並取代</button><button onClick={() => setP(null)}>取消</button></div></div>}</section>
     <section><h2>加入 iPhone 主畫面</h2><ol><li>用 Safari 開啟正式網址。</li><li>點「分享」，選「加入主畫面」。</li><li>從主畫面開啟一次並保持連線，等畫面載入完成後即可離線使用。</li></ol><p className="muted">主畫面 App 和 Safari 的進度可能分開儲存，建議固定從主畫面開啟。</p></section>
+    <section><h2>其他學習網頁</h2><a className="btn" href="./kotoba/index.html"><Icon n="kids" />ことば小学校：看圖學日常單字</a></section>
     <section><h2>清除資料</h2>{wipe ? <div className="box"><p>會清除這台裝置的進度、收藏、錯題和自訂教材。</p><div className="row"><button className="danger" onClick={() => swap(fresh(), '已清除全部資料')}>確定清除</button><button onClick={() => setW(false)}>取消</button></div></div> : <button onClick={() => setW(true)}>清除全部學習資料</button>}</section>
-    <p className="muted">版本 1.1.1｜{C.lex.size} 個詞條、{C.lessons.reduce((a, l) => a + l.sentences.length, 0)} 句原創教材</p></>
+    <p className="muted">版本 1.2.0｜{C.lex.size} 個詞條、{C.lessons.reduce((a, l) => a + l.sentences.length, 0)} 句原創教材</p></>
 }

@@ -1,7 +1,7 @@
 /** 裝置語音合成。處理 iOS 聲線延遲載入、取消後殘留事件與啟動失敗。 */
 import { useSyncExternalStore } from 'react'
 import { get } from './store.ts'
-import { sayToken, spoken, type Token } from './content.ts'
+import { spoken, ttsToken, type Token } from './content.ts'
 
 export interface Line { key: string; text: string; tokens?: Token[] }
 /** notice：同一時間只有一則語音提示。open 展開、min 縮成圖示 */
@@ -55,7 +55,7 @@ export async function play(lines: Line[], o: Opt = {}) {
       if (g !== gen) return
       up({ key: l.key, tok: -1, waiting: false }); const t0 = Date.now()
       if (o.words && l.tokens) {
-        for (let i = 0; i < l.tokens.length; i++) { const t = l.tokens[i]; if (!t.lemma) continue; up({ tok: i }); if (!await utter(sayToken(t))) return }
+        for (let i = 0; i < l.tokens.length; i++) { const t = l.tokens[i]; if (!t.lemma) continue; up({ tok: i }); if (!await utter(ttsToken(t))) return }
       } else {
         const at: number[] = []; let n = 0; for (const t of l.tokens ?? []) { at.push(n); n += spoken(t).length }
         if (!await utter(l.text, l.tokens && (c => { let i = at.length - 1; while (i > 0 && at[i] > c) i--; if (l.tokens![i]?.lemma) up({ tok: i }) }))) return

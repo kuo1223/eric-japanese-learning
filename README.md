@@ -65,6 +65,17 @@ npm run build    # 檢查教材、型別並建置到 dist
 
 存檔後執行 `npm run check`，查不到的詞、漏標的讀音、無法判斷的變化都會列出來。
 
+## 子站：ことば小学校
+
+`kotoba/` 是獨立的看圖單字網頁，網址是 `…/eric-japanese-learning/kotoba/`。進度存在自己的資料庫 `kotoba-shogakko`，備份也分開；語音、字級和顯示方式與日文日和共用。
+
+- `src/kotoba/themes.txt`：主題、單字、圖片、例句。`# 代號|日文|中文|封面|提示` 開始一個主題，接著每行 `單字|圖|例句|中文`。
+- `src/kotoba/lexicon.txt`：子站新增的字，格式同主字典。日文日和已有的字直接使用，不用重複。
+- `public/kotoba/`：插圖，480×480 的 webp，白底，檔名是「張號-格號」。
+- 圖的寫法：`01-1` 插圖、`n5` 數字、`x3:08-1` 同一張重複 3 個、`c#d8432f:09-1` 色塊加插圖。
+
+`npm run check` 會一起檢查查不到的字、缺圖和缺中文。
+
 ## 測試
 
 `tests/e2e.py` 使用 Playwright 和模擬語音：
@@ -72,6 +83,7 @@ npm run build    # 檢查教材、型別並建置到 dist
 ```bash
 npm run build && npx vite preview --port 8123
 python tests/e2e.py http://localhost:8123/ 截圖資料夾
+python tests/kotoba.py http://localhost:8123/ 截圖資料夾
 ```
 
 ## 已知限制

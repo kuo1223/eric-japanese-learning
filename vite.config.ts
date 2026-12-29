@@ -6,7 +6,7 @@ import { viteSingleFile } from 'vite-plugin-singlefile'
 // 使用相對路徑，放在任何 GitHub Pages 儲存庫底下都能運作
 export default defineConfig(({ mode }) => ({
   base: './',
-  build: { outDir: mode === 'single' ? 'dist-single' : 'dist', target: 'es2022' },
+  build: { outDir: mode === 'single' ? 'dist-single' : 'dist', target: 'es2022', rollupOptions: { input: mode === 'single' ? 'index.html' : { main: 'index.html', kotoba: 'kotoba/index.html' } } },
   plugins: [
     react(),
     VitePWA({
@@ -16,7 +16,7 @@ export default defineConfig(({ mode }) => ({
         id: './', name: 'Eric Japanese Learning 日文日和', short_name: '日文日和', description: 'Eric 的日文學習 App', lang: 'zh-Hant', start_url: './', scope: './', display: 'standalone', background_color: '#f7f4ed', theme_color: '#f7f4ed',
         icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png' }, { src: 'icon-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }],
       },
-      workbox: { cacheId: 'eric-japanese-learning', globPatterns: ['**/*.{js,css,html,png}'], navigateFallback: 'index.html', cleanupOutdatedCaches: true },
+      workbox: { cacheId: 'eric-japanese-learning', globPatterns: ['**/*.{js,css,html,png,webp}'], navigateFallback: 'index.html', cleanupOutdatedCaches: true, maximumFileSizeToCacheInBytes: 3e6 },
     }),
     ...(mode === 'single' ? [viteSingleFile()] : []),
   ],

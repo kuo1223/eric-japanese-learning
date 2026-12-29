@@ -1,12 +1,12 @@
 {
   "name": "eric-japanese-learning",
   "private": true,
-  "version": "1.1.1",
+  "version": "1.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "check": "node --experimental-strip-types --no-warnings scripts/check.ts",
-    "build": "npm run check && tsc --noEmit && vite build",
+    "build": "npm run check && tsc --noEmit && vite build && node scripts/fix-manifest.mjs",
     "build:preview": "vite build --mode single",
     "preview": "vite preview"
   },

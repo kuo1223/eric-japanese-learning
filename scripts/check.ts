@@ -13,3 +13,11 @@ const missing = c.errors.filter(e => e.startsWith('缺少漢字')).map(e => e.sl
 if (missing) console.log('缺漢字：' + missing)
 const e = c.errors.filter(e => !e.startsWith('缺少漢字'))
 console.log(c.errors.length ? e.join('\n') + `\n共 ${c.errors.length} 個問題` : '教材檢查通過'); process.exitCode = c.errors.length ? 1 : 0
+{
+  const { parseThemes } = await import('../src/kotoba/parse.ts'), { existsSync } = await import('node:fs')
+  const k = (f: string) => readFileSync(new URL('../src/kotoba/' + f, import.meta.url), 'utf8'), t = parseThemes(r('lexicon.txt'), k('lexicon.txt'), k('themes.txt'))
+  for (const w of t.themes.flatMap(x => x.words)) if (w.pic.img && !existsSync(new URL(`../public/kotoba/${w.pic.img}.webp`, import.meta.url))) t.errors.push('缺圖：' + w.pic.img)
+  console.log('ことば小学校', Object.fromEntries(t.themes.map(x => [x.zh, x.words.length])), '合計', t.themes.reduce((a, x) => a + x.words.length, 0), t.errors.length ? t.errors.join('\n') : '檢查通過')
+  if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify({ s: t.themes.flatMap(x => x.words.map(w => [w.tokens.map(a => a.surface).join(''), w.tokens.map(a => a.kana).join(''), w.id])) }))
+  if (t.errors.length) process.exitCode = 1
+}

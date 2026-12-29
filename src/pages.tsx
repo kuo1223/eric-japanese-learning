@@ -5,7 +5,7 @@ import { answered } from './lib/store.ts'
 import { build, checkOrder, shuffle, TYPES, type Question } from './lib/quiz.ts'
 import { normKana, parts, type Lemma } from './lib/japanese.ts'
 import { lineOf, play, speak, stop, useSpeech } from './lib/speech.ts'
-import { Bar, Icon, lemmaToken, PlayBar, Rate, Ruby, Seg, SentenceRow, Tokens, useApp, Voices } from './ui.tsx'
+import { Bar, Icon, lemmaToken, PlayBar, Rate, ReadOpts, Ruby, Seg, SentenceRow, Tokens, useApp, Voices, Zh } from './ui.tsx'
 
 const mins = (sec: number) => sec < 3600 ? `${Math.floor(sec / 60)} 分鐘` : `${Math.floor(sec / 3600)} 小時 ${Math.floor(sec % 3600 / 60)} 分`
 const total = (s: State, k: 'sec' | 'right' | 'review') => Object.values(s.days).reduce((a, d) => a + (d[k] ?? 0), 0)
@@ -60,7 +60,7 @@ export function Lesson({ id }: { id: string }) {
   const s = useStore(), { go, open, toast } = useApp(), i = itemOf(id), l = lessonOf(id), k = kanaLessons.find(x => x.id === id), [mask, setM] = useState(false), [seen, setSeen] = useState<Record<string, 1>>({})
   useEffect(() => { if (i) set({ last: id }); setM(false); setSeen({}); return stop }, [id])
   if (!i) return <><h1>找不到這一課</h1><button onClick={() => go('course')}>回課程列表</button></>
-  const same = items.filter(x => x.course === i.course), nx = same[same.indexOf(i) + 1], m = s.settings.mode, words = l?.kind === 'words' ? l.extra.split(' ').map(w => C.lex.get(w)!) : []
+  const same = items.filter(x => x.course === i.course), nx = same[same.indexOf(i) + 1], st = s.settings, words = l?.kind === 'words' ? l.extra.split(' ').map(w => C.lex.get(w)!) : []
   const finish = () => {
     if (!s.done[id]) bump({ lessons: 1 })
     set({ done: { ...s.done, [id]: Date.now() } })
@@ -73,9 +73,8 @@ export function Lesson({ id }: { id: string }) {
     {k && <><p>{k.note}點任何一格聽發音。</p><div className="kana">{k.rows.map((r, a) => <div key={a} style={{ gridTemplateColumns: `repeat(${r.length},minmax(0,1fr))` }}>{r.map((x, b) => x ? <button key={b} onClick={() => speak(x.k)}><span lang="ja">{x.k}</span><small>{x.ro}</small></button> : <i key={b} />)}</div>)}</div><Err /></>}
     {l && <>
       {l.kind === 'pattern' && <p className="box">{l.extra}</p>}
-      {words.length > 0 && <div className="chips">{words.map(w => <button key={w.id} onClick={() => { open(lemmaToken(w)); speak(w.say) }}><Ruby m={w.markup} off={m !== 'beginner'} />{m === 'beginner' && <small>{w.zh.split(/[、；（]/)[0] || w.zh}</small>}</button>)}</div>}
-      <Seg label="閱讀模式" value={m} set={v => setting({ mode: v })} items={[['beginner', '初學'], ['advanced', '進階'], ['challenge', '挑戰']]} />
-      <div className="row wrap opts">{m === 'beginner' && <button aria-pressed={s.settings.romaji} onClick={() => setting({ romaji: !s.settings.romaji })}>羅馬字</button>}<button aria-pressed={mask} onClick={() => { setM(!mask); setSeen({}) }}>聽力測驗</button></div>
+      {words.length > 0 && <div className="chips">{words.map(w => <button key={w.id} data-word onClick={e => open(lemmaToken(w), e.currentTarget)}><Ruby m={w.markup} off={!st.ruby} />{st.zh && <small>{w.zh.split(/[、；（]/)[0] || w.zh}</small>}</button>)}</div>}
+      <ReadOpts><button aria-pressed={mask} onClick={() => { setM(!mask); setSeen({}) }}>聽力測驗</button></ReadOpts>
       <div className="story">{l.sentences.map(x => <SentenceRow key={x.id} s={x} mask={mask && !seen[x.id]} onMask={() => setSeen({ ...seen, [x.id]: 1 })} />)}</div></>}
     <div className="row wrap end"><button className={s.done[id] ? '' : 'main'} onClick={finish}>{s.done[id] ? '再次完成' : '完成這一課'}</button><button onClick={() => go('quiz-lesson-' + id)}>本課練習</button>{nx && <button onClick={() => go('lesson-' + nx.id)}>下一課</button>}</div>
     {l && <PlayBar key={id} sentences={l.sentences.map(x => ({ key: x.id, tokens: x.tokens }))} />}</>
@@ -145,8 +144,8 @@ export function Words() {
   return <><h1>單字庫</h1><Seg label="單字庫分類" value={tab} set={v => { setTab(v); setN(60) }} items={[['all', '全部'], ['fav', '收藏'], ['srs', '複習'], ['mine', '我的教材']]} />
     {tab === 'mine' ? <Mine /> : <><input id="find" type="search" aria-label="搜尋單字" placeholder="搜尋日文、讀音或中文" value={f} onChange={e => { setF(e.target.value); setN(60) }} />
       {tab === 'srs' && due(s).length > 0 && <button className="main" onClick={() => go('review')}>複習到期的 {due(s).length} 張</button>}
-      <p className="muted">{hit.length} 個詞</p>
-      {hit.length ? <ul className="list">{hit.slice(0, n).map(l => <li className="les" key={l.id}><button className="grow" onClick={() => open(lemmaToken(l))}><span><span className="t"><Ruby m={l.markup} /></span><span className="muted">{l.zh}{tab === 'srs' && '｜' + when(s.srs['w:' + l.id].due)}</span></span></button><button className="ic" aria-label={'播放 ' + l.surface} onClick={() => speak(l.say)}><Icon n="play" fill /></button></li>)}</ul> : <p>{tab === 'fav' && !q ? '還沒有收藏。閱讀時點單字，再按「收藏」。' : tab === 'srs' && !q ? '還沒有複習單字。完成單字課後會自動加入。' : '找不到符合的單字。可以到「我的教材」自行新增。'}</p>}
+      <div className="row"><p className="muted grow">{hit.length} 個詞</p><ReadOpts only="zh" /></div>
+      {hit.length ? <ul className="list">{hit.slice(0, n).map(l => <li className="les" key={l.id}><button className="grow" data-word onClick={e => open(lemmaToken(l), e.currentTarget)}><span><span className="t"><Ruby m={l.markup} /></span><span className="muted">{s.settings.zh && l.zh}{s.settings.zh && tab === 'srs' && '｜'}{tab === 'srs' && when(s.srs['w:' + l.id].due)}</span></span></button><button className="ic" aria-label={'播放 ' + l.surface} onClick={() => speak(l.say)}><Icon n="play" fill /></button></li>)}</ul> : <p>{tab === 'fav' && !q ? '還沒有收藏。閱讀時點單字，再按「收藏」。' : tab === 'srs' && !q ? '還沒有複習單字。完成單字課後會自動加入。' : '找不到符合的單字。可以到「我的教材」自行新增。'}</p>}
       {hit.length > n && <button onClick={() => setN(n + 100)}>顯示更多</button>}<Err /></>}</>
 }
 function Mine() {
@@ -167,7 +166,7 @@ function Mine() {
     <div className="row"><button className="main grow">{ed ? '儲存變更' : '新增'}</button><button type="button" onClick={() => { setShow(false); setEd(''); setD(blank) }}>取消</button></div></form> : <button className="main" onClick={() => setShow(true)}>新增教材</button>}
     {s.custom.length > 0 && <div className="row wrap" role="group" aria-label="篩選分類"><button aria-pressed={!cat} onClick={() => setCat('')}>全部</button>{[...new Set(s.custom.map(c => c.cat))].map(c => <button key={c} aria-pressed={cat === c} onClick={() => setCat(c)}>{c}</button>)}</div>}
     {sp.error && <p className="err" role="alert">{sp.error}</p>}
-    {list.length ? <ul className="list">{list.map(c => { const l = lem.find(x => x.id === 'custom:' + c.id), fav = !!s.fav['custom:' + c.id], r = !!s.srs['c:' + c.id]; return <li key={c.id} className="mine"><div>{l ? <span className="t"><Ruby m={l.markup} /></span> : <><Tokens tokens={segment(c.ja, lem)} />{c.kana && <p lang="ja" className="muted">{c.kana}</p>}</>}<p>{c.zh}</p>{c.note && <p className="muted">{c.note}</p>}<span className="tag">{c.cat}</span></div>
+    {list.length ? <ul className="list">{list.map(c => { const l = lem.find(x => x.id === 'custom:' + c.id), fav = !!s.fav['custom:' + c.id], r = !!s.srs['c:' + c.id]; return <li key={c.id} className="mine"><div>{l ? <span className="t"><Ruby m={l.markup} /></span> : <><Tokens tokens={segment(c.ja, lem)} ruby={s.settings.ruby} romaji={s.settings.romaji} />{c.kana && <p lang="ja" className="muted">{c.kana}</p>}</>}<Zh text={c.zh} />{c.note && <p className="muted">{c.note}</p>}<span className="tag">{c.cat}</span></div>
       <div className="row wrap"><button className="ic main" aria-label={'播放 ' + c.ja} onClick={() => speak(c.kind === 'word' && c.kana ? c.kana : c.ja)}><Icon n="play" fill /></button><button className={'ic' + (fav ? ' on' : '')} aria-pressed={fav} aria-label={'收藏 ' + c.ja} onClick={() => { const f = { ...s.fav }; if (fav) delete f['custom:' + c.id]; else f['custom:' + c.id] = Date.now(); set({ fav: f }) }}><Icon n="star" fill={fav} /></button><button className={r ? 'on' : ''} onClick={() => { if (r) dropSrs('c:' + c.id); else addSrs(['c:' + c.id]) }}>{r ? '已在複習' : '加入複習'}</button><button onClick={() => { setD({ kind: c.kind, ja: c.ja, kana: c.kana, zh: c.zh, note: c.note, cat: c.cat }); setEd(c.id); setShow(true); scrollTo(0, 0) }}>編輯</button><button onClick={() => del(c)}>刪除</button></div></li> })}</ul> : !show && <p>還沒有自己的教材。</p>}
     <p className="muted">例句會用內建字典自動拆解，點字解說僅供參考；沒有收錄的詞不能點，可以先把它新增成單字。</p></>
 }
@@ -182,6 +181,7 @@ export function Settings({ applyUpdate }: { applyUpdate?: () => void }) {
   return <><h1>設定</h1>{applyUpdate && <div className="box"><p>有新版本可用，更新不會影響學習進度。</p><button className="main" onClick={applyUpdate}>立即更新</button></div>}
     <section><h2>學習</h2><h3>每日目標</h3><Seg label="每日目標" value={x.goal} set={v => setting({ goal: v })} items={[[5, '5 分'], [10, '10 分'], [15, '15 分'], [30, '30 分']]} /><h3>目前程度</h3><Seg label="目前程度" value={x.level} set={v => setting({ level: v })} items={COURSES.map(c => [c.id, c.name])} /><p className="muted">影響首頁推薦的下一課與今日短文。</p></section>
     <section><h2>語音</h2><label htmlFor="voice">日文聲線</label><Voices /><h3>播放速度</h3><Seg label="播放速度" value={x.rate} set={v => setting({ rate: v })} items={[[.5, '0.5×'], [.75, '0.75×'], [1, '1.0×']]} /><button onClick={() => speak('この壁の仕上げは木材です。')}><Icon n="play" fill />試聽</button>{sp.error && <p className="err" role="alert">{sp.error}</p>}</section>
+    <section><h2>閱讀</h2><h3>點單字時的解說</h3><Seg label="點單字時的解說" value={x.panel} set={v => setting({ panel: v })} items={[['pop', '單字旁小視窗'], ['dock', '下方固定視窗']]} /><p className="muted">兩種都會直接發音。固定視窗預設不顯示中文，按「中譯」才出現。</p><h3>預設顯示</h3><ReadOpts /></section>
     <section><h2>顯示</h2><h3>外觀</h3><Seg label="外觀" value={x.theme} set={v => setting({ theme: v })} items={[['auto', '跟隨系統'], ['light', '淺色'], ['dark', '深色']]} /><h3>日文字級</h3><Seg label="日文字級" value={x.size} set={v => setting({ size: v })} items={[[.88, '小'], [1, '中'], [1.18, '大'], [1.36, '特大']]} /><p className="sample"><Ruby m="この{壁|かべ}の{仕|し}{上|あ}げは{木|もく}{材|ざい}です。" /></p></section>
     <section><h2>備份與還原</h2><p>進度只存在這台裝置的瀏覽器。建議每週匯出一次，換手機或在 Mac 使用時再匯入。</p>{storageError && <p className="err" role="alert">{storageError}</p>}
       <div className="row wrap">{!framed && <button className="main" onClick={out}>匯出 JSON 備份</button>}<button onClick={async () => { try { await navigator.clipboard.writeText(exportJson()); toast('備份內容已複製') } catch { setErr('無法複製，請改用匯出檔案。') } }}>複製備份內容</button><button onClick={() => file.current?.click()}>選擇備份檔</button></div>
@@ -192,5 +192,5 @@ export function Settings({ applyUpdate }: { applyUpdate?: () => void }) {
       {pend && <div className="box"><p>備份內有 {Object.keys(pend.done).length} 課完成、{Object.keys(pend.srs).length} 張複習卡、{pend.custom.length} 筆自訂教材。還原會取代這台裝置目前的資料。</p><div className="row"><button className="main" onClick={() => swap(pend, '已還原備份')}>還原並取代</button><button onClick={() => setP(null)}>取消</button></div></div>}</section>
     <section><h2>加入 iPhone 主畫面</h2><ol><li>用 Safari 開啟正式網址。</li><li>點「分享」，選「加入主畫面」。</li><li>從主畫面開啟一次並保持連線，等畫面載入完成後即可離線使用。</li></ol><p className="muted">主畫面 App 和 Safari 的進度可能分開儲存，建議固定從主畫面開啟。</p></section>
     <section><h2>清除資料</h2>{wipe ? <div className="box"><p>會清除這台裝置的進度、收藏、錯題和自訂教材。</p><div className="row"><button className="danger" onClick={() => swap(fresh(), '已清除全部資料')}>確定清除</button><button onClick={() => setW(false)}>取消</button></div></div> : <button onClick={() => setW(true)}>清除全部學習資料</button>}</section>
-    <p className="muted">版本 1.0.0｜{C.lex.size} 個詞條、{C.lessons.reduce((a, l) => a + l.sentences.length, 0)} 句原創教材</p></>
+    <p className="muted">版本 1.1.0｜{C.lex.size} 個詞條、{C.lessons.reduce((a, l) => a + l.sentences.length, 0)} 句原創教材</p></>
 }

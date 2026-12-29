@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { parts, forms, POS, isVerb, type Lemma } from './lib/japanese.ts'
 import type { Sentence, Token } from './lib/content.ts'
 import { C } from './lib/data.ts'
@@ -15,7 +15,7 @@ const ICON: Record<string, string> = {
 export const Icon = ({ n, fill }: { n: string; fill?: boolean }) => <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill={fill ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d={ICON[n]} /></svg>
 
 /* 全域操作：開啟單字、導覽、提示 */
-interface Ctx { open: (t: Token) => void; go: (h: string) => void; toast: (m: string, undo?: () => void) => void; sel?: Token }
+interface Ctx { open: (t: Token, el?: HTMLElement) => void; go: (h: string) => void; toast: (m: string, undo?: () => void) => void; sel?: Token }
 export const App = createContext<Ctx>(null!)
 export const useApp = () => useContext(App)
 export const lemmaToken = (l: Lemma): Token => ({ markup: l.markup, surface: l.surface, kana: l.kana, lemma: l })
@@ -23,9 +23,8 @@ export const lemmaToken = (l: Lemma): Token => ({ markup: l.markup, surface: l.s
 /** 可逐詞點擊的日文句子 */
 export function Tokens({ tokens, ruby = true, romaji, active = -1 }: { tokens: Token[]; ruby?: boolean; romaji?: boolean; active?: number }) {
   const { open, sel } = useApp()
-  const tap = (t: Token, el: HTMLElement) => { open(t); if (innerWidth < 900 && !el.closest('.sheet')) setTimeout(() => { const over = el.getBoundingClientRect().bottom - innerHeight * .36; if (over > 0) scrollBy({ top: over }) }, 60) }
   const one = (t: Token, i: number) => t.lemma
-    ? <button key={i} className={'tk' + (active === i ? ' now' : '') + (sel === t ? ' sel' : '')} onClick={e => tap(t, e.currentTarget)}><Ruby m={t.markup} off={!ruby} />{romaji && <small>{toRomaji(sayToken(t))}</small>}</button>
+    ? <button key={i} className={'tk' + (active === i ? ' now' : '') + (sel === t ? ' sel' : '')} data-word onClick={e => open(t, e.currentTarget)}><Ruby m={t.markup} off={!ruby} />{romaji && <small>{toRomaji(sayToken(t))}</small>}</button>
     : <span key={i} className="pn">{t.surface}</span>
   /* 標點和前一個詞綁在一起，避免出現在行首 */
   return <span className="toks" lang="ja">{tokens.map((t, i) => PUNCT.test(t.surface) && i ? null : tokens[i + 1] && PUNCT.test(tokens[i + 1].surface) ? <span className="grp" key={i}>{one(t, i)}{one(tokens[i + 1], i + 1)}</span> : one(t, i))}</span>
@@ -58,7 +57,7 @@ export function WordSheet({ t, close }: { t: Token; close: () => void }) {
       {!custom && <button className={inSrs ? 'on' : ''} onClick={() => { if (inSrs) { const o = s.srs[key]; dropSrs(key); toast('已移出複習', () => set({ srs: { ...s.srs, [key]: o } })) } else { addSrs([key]); toast('已加入複習') } }}>{inSrs ? '已在複習' : '加入複習'}</button>}</div>
     {ks.length > 0 && <><h3>漢字</h3><div className="row wrap">{ks.map(c => <button key={c} className={'kj' + (k === c ? ' on' : '')} lang="ja" aria-expanded={k === c} onClick={() => setK(k === c ? '' : c)}>{c}</button>)}</div>
       {kinfo && <div className="box"><b>{kinfo.zh}</b>{kinfo.note && <>　台灣字形：{kinfo.note}</>}<br />{use(k)}{same.length > 0 && <p>同字詞彙：{same.map((x, i) => <span key={x.id}>{i > 0 && '、'}<Ruby m={x.markup} />（{x.zh.split(/[、；]/)[0]}）</span>)}</p>}</div>}</>}
-    {ex.length > 0 && <><h3>例句</h3>{ex.map(e => <div className="ex" key={e.id}><button className="ic" aria-label={'播放例句：' + e.text} onClick={() => play([lineOf('ex' + e.id, e.tokens)])}><Icon n="play" fill /></button><div><Tokens tokens={e.tokens} active={sp.key === 'ex' + e.id ? sp.tok : -1} /><p className="muted">{e.zh}</p></div></div>)}</>}
+    {ex.length > 0 && <><h3>例句</h3>{ex.map(e => <div className="ex" key={e.id}><button className="ic" aria-label={'播放例句：' + e.text} onClick={() => play([lineOf('ex' + e.id, e.tokens)])}><Icon n="play" fill /></button><div><Tokens tokens={e.tokens} ruby={s.settings.ruby} active={sp.key === 'ex' + e.id ? sp.tok : -1} /><Zh text={e.zh} /></div></div>)}</>}
     {fs.length > 0 && <details open={isVerb(l.pos) && !!t.form}><summary>{isVerb(l.pos) ? '動詞變化' : '詞形變化'}</summary><table><tbody>{fs.map(f => <tr key={f.name} className={f.surface === t.surface ? 'hit' : ''}><th scope="row">{f.name}</th><td><Ruby m={f.markup} /></td></tr>)}</tbody></table></details>}
   </Sheet>
 }
@@ -84,15 +83,56 @@ export const Voices = () => { const s = useStore(), v = useVoices(); return v.le
 export const Seg = <T extends string | number>({ value, set, items, label }: { value: T; set: (v: T) => void; items: [T, string][]; label: string }) => <div className="seg" role="group" aria-label={label}>{items.map(([v, n]) => <button key={v} aria-pressed={v === value} onClick={() => set(v)}>{n}</button>)}</div>
 export const Bar = ({ v, label }: { v: number; label: string }) => <div className="pg" role="progressbar" aria-label={label} aria-valuenow={Math.round(v * 100)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: Math.min(100, v * 100) + '%' }} /></div>
 
+/** 中譯：依全頁開關顯示，也可以單獨開關 */
+export function Zh({ text }: { text: string }) {
+  const g = useStore().settings.zh, [own, setOwn] = useState<boolean | null>(null), on = own ?? g
+  useEffect(() => { setOwn(null) }, [g, text])
+  return <div className="zhl"><button className="zhb" aria-pressed={on} onClick={() => setOwn(!on)}>中譯</button>{on && <p className="zh">{text}</p>}</div>
+}
+/** 閱讀顯示開關 */
+export function ReadOpts({ children, only }: { children?: ReactNode; only?: 'zh' }) {
+  const s = useStore().settings
+  return <div className="row wrap opts" role="group" aria-label="顯示內容">{!only && <><button aria-pressed={s.ruby} onClick={() => setting({ ruby: !s.ruby })}>假名</button><button aria-pressed={s.romaji} onClick={() => setting({ romaji: !s.romaji })}>羅馬字</button></>}<button aria-pressed={s.zh} onClick={() => setting({ zh: !s.zh })}>{only ? '顯示中譯' : '中譯'}</button>{children}</div>
+}
+
+/** 單字旁的小視窗，跟著頁面捲動 */
+export function WordPop({ t, el, detail, close }: { t: Token; el: HTMLElement; detail: () => void; close: () => void }) {
+  const r = useRef<HTMLDivElement>(null), [p, setP] = useState({ left: 0, top: 0, up: false, tip: 0 }), sp = useSpeech()
+  useLayoutEffect(() => {
+    const place = () => {
+      if (!el.isConnected) return close()
+      const a = (el.querySelector('ruby,.t') ?? el).getBoundingClientRect(), box = el.getBoundingClientRect(), w = r.current!.offsetWidth, h = r.current!.offsetHeight, m = 12
+      const wide = innerWidth >= 900, floor = Math.min(innerHeight, document.querySelector('.bar')?.getBoundingClientRect().top ?? innerHeight, wide ? innerHeight : document.querySelector('nav')!.getBoundingClientRect().top)
+      const mid = el.classList.contains('tk') ? box.left + box.width / 2 : a.left + a.width / 2, left = Math.max(wide ? 200 : m, Math.min(mid - w / 2, document.documentElement.clientWidth - w - m))
+      const up = box.bottom + h + 14 > floor && box.top - h - 14 > 0
+      setP({ left, top: scrollY + (up ? box.top - h - 10 : box.bottom + 10), up, tip: Math.max(16, Math.min(mid - left, w - 16)) })
+    }
+    place(); addEventListener('resize', place); return () => removeEventListener('resize', place)
+  }, [t, el, sp.error])
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }, c = (e: MouseEvent) => { const x = e.target as Element; if (!r.current?.contains(x) && !x.closest('[data-word]')) close() }
+    addEventListener('keydown', k); document.addEventListener('click', c); return () => { removeEventListener('keydown', k); document.removeEventListener('click', c) }
+  }, [])
+  return <div className={'pop' + (p.up ? ' up' : '')} ref={r} role="dialog" aria-label={t.surface + ' 的解說'} style={{ left: p.left, top: p.top, '--tip': p.tip + 'px' } as React.CSSProperties}>
+    <div className="row"><div className="grow"><b lang="ja">{t.kana}</b><span className="muted">{toRomaji(sayToken(t))}</span></div><button className="ic main" aria-label="播放發音" onClick={() => speak(sayToken(t))}><Icon n="play" fill /></button><button className="ic" aria-label="關閉" onClick={close}><Icon n="close" /></button></div>
+    <div className="row"><p className="grow">{t.gloss ?? t.lemma!.zh}</p><button className="link" onClick={detail}>詳細</button></div>
+    {sp.error && <p className="err" role="alert">{sp.error}</p>}
+  </div>
+}
+/** 下方固定視窗，預設不顯示中文 */
+export function WordDock({ t, detail }: { t?: Token; detail: () => void }) {
+  const [zh, setZh] = useState(false), sp = useSpeech(); useEffect(() => { setZh(false) }, [t])
+  return <aside className="dock" aria-label="單字解說">{t ? <><div className="grow"><Ruby m={t.markup} off /><span className="muted"><span lang="ja">{t.kana}</span>　{toRomaji(sayToken(t))}</span>{sp.error ? <p className="err" role="alert">{sp.error}</p> : zh && <p>{t.gloss ?? t.lemma!.zh}</p>}</div>
+    <button className="ic main" aria-label="播放發音" onClick={() => speak(sayToken(t))}><Icon n="play" fill /></button><button aria-pressed={zh} onClick={() => setZh(!zh)}>中譯</button><button onClick={detail}>詳細</button></> : <p className="muted">點任何單字，讀音會顯示在這裡</p>}</aside>
+}
+
 export function SentenceRow({ s, mask, onMask }: { s: Sentence; mask: boolean; onMask?: () => void }) {
-  const st = useStore().settings, sp = useSpeech(), on = sp.key === s.id, r = useRef<HTMLDivElement>(null), [zh, setZh] = useState(false)
-  useEffect(() => { setZh(false) }, [st.mode])
-  useEffect(() => { if (on && r.current) { const b = r.current.getBoundingClientRect(); if (b.top < 60 || b.bottom > innerHeight - 230) r.current.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }) } }, [on])
+  const st = useStore().settings, sp = useSpeech(), on = sp.key === s.id, r = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (on && r.current) { const b = r.current.getBoundingClientRect(); if (b.top < 60 || b.bottom > innerHeight - (st.panel === 'dock' ? 330 : 230)) r.current.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }) } }, [on])
   return <div className={'sen' + (on ? ' on' : '')} ref={r}>
     <button className="ic" aria-label={mask ? '播放這一句' : '播放：' + s.text} onClick={() => on ? stop() : play([lineOf(s.id, s.tokens)])}><Icon n={on ? 'pause' : 'play'} fill={!on} /></button>
     <div>{s.speaker && <span className="tag">{s.speaker}</span>}
-      {mask ? <button className="mask" onClick={onMask}>文字已遮蔽，聽完點這裡顯示</button> : <><Tokens tokens={s.tokens} ruby={st.mode === 'beginner'} romaji={st.romaji && st.mode === 'beginner'} active={on ? sp.tok : -1} />
-        {st.mode === 'beginner' || zh ? <p className="zh">{s.zh}</p> : st.mode === 'challenge' && <button className="link" onClick={() => setZh(true)}>看中文</button>}</>}</div></div>
+      {mask ? <button className="mask" onClick={onMask}>文字已遮蔽，聽完點這裡顯示</button> : <><Tokens tokens={s.tokens} ruby={st.ruby} romaji={st.romaji} active={on ? sp.tok : -1} /><Zh text={s.zh} /></>}</div></div>
 }
 
 /* 假名轉羅馬字（平文式） */

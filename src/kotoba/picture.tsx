@@ -16,6 +16,6 @@ export function Picture({ p, alt = '' }: { p: Pic; alt?: string }) {
   if (p.day) return box(<Cal head="日期" big={String(p.day)} day={p.day} />, p.day + ' 號')
   if (p.clock) return box(<Clock h={p.clock[0]} m={p.clock[1]} />, `${p.clock[0]} 點${p.clock[1] ? '半' : ''}`)
   if (p.half) return box(<Half pm={p.half === 'pm'} />, p.half === 'pm' ? '下午' : '上午')
-  if (p.week !== undefined) return p.img && HAS.has(p.img) ? <span className="pic t1"><Img i={p.img} alt={alt || '週' + WD[p.week]} /><span className="wk">週{WD[p.week]}</span></span> : box(<span className="cal"><i>星期</i><b>週{WD[p.week]}</b><span className="cg w">{Array.from({ length: 7 }, (_, i) => <u key={i} className={i === p.week ? 'on' : ''} />)}</span></span>, '週' + WD[p.week])
+  if (p.week !== undefined) return p.img && HAS.has(p.img) && HAS.has('12-1') ? <span className="pic t1"><Img i={p.img} alt={alt || '週' + WD[p.week]} /><span className="wk">週{WD[p.week]}</span></span> : box(<span className="cal"><i>星期</i><b>週{WD[p.week]}</b><span className="cg w">{Array.from({ length: 7 }, (_, i) => <u key={i} className={i === p.week ? 'on' : ''} />)}</span></span>, '週' + WD[p.week])
   return <span className={'pic t' + (p.times ?? 1)}>{Array.from({ length: p.times ?? 1 }, (_, i) => <Img key={i} i={p.img!} alt={i ? '' : alt} />)}{p.color && <span className="sw" style={{ background: p.color }} />}</span>
 }

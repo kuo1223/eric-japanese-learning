@@ -28,7 +28,7 @@ export function GrammarLesson({ id }: { id: string }) {
   return <><button className="link back" onClick={() => go('grammar')}><Icon n="back" />基礎文法</button><p className="muted">第 {i + 1} 課｜{l.zh}</p><h1><Ruby m={mk(l.title)} off={!g.ruby} /></h1><p className="box">{l.tip}</p><ReadOpts />
     {cover && <div className="gcover"><Picture p={cover} /></div>}
     <section><h2>例句</h2><div className="story">{l.ex.map(x => <div className={'gx' + (sp.key === x.id ? ' on' : '') + (x.pic ? '' : ' np')} key={x.id}>{x.pic && <Picture p={x.pic} />}<div><Tokens tokens={x.tokens} ruby={g.ruby} romaji={g.romaji} active={sp.key === x.id ? sp.tok : -1} /><div className="row"><button className="ic" aria-label={'播放例句：' + say(x.tokens)} onClick={() => play([lineOf(x.id, x.tokens)])}><Icon n="play" fill /></button><Zh text={x.zh} /></div></div></div>)}</div>
-      <button className="main" onClick={() => play(l.ex.map(x => lineOf(x.id, x.tokens)))}><Icon n="play" fill />播放三句</button></section>
+      <button className="main" onClick={() => play(l.ex.map(x => lineOf(x.id, x.tokens)))}><Icon n="play" fill />播放全部例句</button></section>
     <section><h2>換單字</h2><p className="muted">點下面的字，句子會跟著換並唸出來。</p><div className="drill">{sl.pic && <Picture p={sl.pic} />}<Tokens tokens={full} ruby={g.ruby} romaji={g.romaji} active={sp.key === 'drill' && sp.tok >= 0 ? sp.tok : d.pre.length} /><Zh text={d.zh.replace('＿', sl.zh)} /></div>
       <div className="row wrap">{d.slots.map((x, j) => <button key={j} className="slotb" aria-pressed={j === k} onClick={() => { setK(j); play([lineOf('drill', [...d.pre, x.token, ...d.post])]) }}><Ruby m={x.token.markup} off={!g.ruby} /></button>)}</div></section>
     <div className="row wrap end"><button className="main" onClick={() => go('gq-' + l.id)}>做 5 題練習</button>{nx && <button onClick={() => go('g-' + nx.id)}>下一課</button>}</div></>
@@ -39,8 +39,8 @@ function make(l: Lesson): Q[] {
   const f: Q[] = l.fills.map(x => ({ kind: 'fill', ask: '空格要填哪一個？', pre: mk(x.pre), post: mk(x.post), ops: shuffle([x.ans, ...x.others].map(t => t.markup)), ans: x.ans.markup, full: mk([...x.pre, x.ans, ...x.post]), say: say([...x.pre, x.ans, ...x.post]), zh: x.zh, why: x.why }))
   const o = shuffle(l.ex.filter(x => x.tokens.filter(t => !PUNCT.test(t.surface)).length <= 7 && !x.tokens.some(t => t.surface === '、')))[0] ?? l.ex[0], a = o.tokens.filter(t => !PUNCT.test(t.surface)).map(t => t.markup)
   let m = shuffle(a); if (m.join('|') === a.join('|')) m = [...m.slice(1), m[0]]
-  const e = shuffle(l.ex)[0]
-  return [f[0], { kind: 'listen', ask: '聽到的是哪一句？', pre: '', post: '', ops: shuffle(l.ex.map(x => mk(x.tokens))), ans: mk(e.tokens), full: mk(e.tokens), say: say(e.tokens), zh: e.zh, why: '' }, f[1], { kind: 'order', ask: '排成正確的句子', pre: '', post: '', ops: m, ans: a.join('|'), full: mk(o.tokens), say: say(o.tokens), zh: o.zh, why: l.tip }, f[2]]
+  const e = shuffle(l.ex)[0], ls = shuffle([e, ...shuffle(l.ex.filter(x => x !== e)).slice(0, 2)])
+  return [f[0], { kind: 'listen', ask: '聽到的是哪一句？', pre: '', post: '', ops: ls.map(x => mk(x.tokens)), ans: mk(e.tokens), full: mk(e.tokens), say: say(e.tokens), zh: e.zh, why: '' }, f[1], { kind: 'order', ask: '排成正確的句子', pre: '', post: '', ops: m, ans: a.join('|'), full: mk(o.tokens), say: say(o.tokens), zh: o.zh, why: l.tip }, f[2]]
 }
 export function GrammarQuiz({ id }: { id: string }) {
   const l = lessons.find(x => x.id === id), { go } = useApp(), g = useStore().settings, [round, setR] = useState(0), qs = useMemo(() => l ? make(l) : [], [id, round]), [i, setI] = useState(0), [ans, setA] = useState<string | null>(null), [got, setG] = useState<number[]>([]), [ok, setOk] = useState(0), nx = useRef<HTMLButtonElement>(null), q = qs[i], off = !g.ruby

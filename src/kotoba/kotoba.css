@@ -18,3 +18,4 @@
 .kotoba .logo{font-size:21px;white-space:nowrap}
 @media(min-width:900px){.khero{aspect-ratio:auto;height:400px}.khero div{left:36px;top:40px}.khero p{font-size:19px}}
 .pic img{height:auto}.tile .pic.t1 img{position:absolute;inset:4%;width:92%;height:92%;max-width:none;max-height:none}
+.tile>.pic{display:flex;padding:4%;gap:2%}

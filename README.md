@@ -78,6 +78,10 @@ npm run build    # 檢查教材、型別並建置到 dist
 
 `npm run check` 會一起檢查查不到的字、缺圖和缺中文。
 
+## 學五十音
+
+教材在 `src/kotoba/kana.txt`（格式寫在檔案開頭），畫面在 `kana.tsx`。進度存在子站資料庫的 `kana`、`kdone`，不影響單字複習。
+
 ## 全站選單
 
 `src/menu.tsx` 是兩個網站共用的選單（桌面在左側，手機按「單元」開啟）。單元名稱由 `vite.config.ts` 從 `themes.txt`、`grammar.txt` 產生，新增教材後會自動出現。

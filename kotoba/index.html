@@ -9,6 +9,18 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" href="../favicon.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<script>
+addEventListener('error', function (e) {
+  if (!e.target || e.target.tagName !== 'SCRIPT') return
+  var p = document.querySelector('#root p'), n = 0
+  try { n = +(sessionStorage.getItem('reload') || 0); sessionStorage.setItem('reload', n + 1) } catch (x) { n = 9 }
+  if (n > 0 || !navigator.onLine) { if (p) p.textContent = '載入失敗。請確認網路後重新整理；學習進度不受影響。'; return }
+  if (p) p.textContent = '正在重新載入…'
+  var go = function () { location.reload() }
+  if (!navigator.serviceWorker) return go()
+  navigator.serviceWorker.getRegistration().then(function (r) { if (r && r.waiting) r.waiting.postMessage({ type: 'SKIP_WAITING' }); setTimeout(go, 1500) }, go)
+}, true)
+</script>
 </head>
 <body class="kotoba">
 <div id="root"><p style="padding:40px 20px">載入中…</p></div>

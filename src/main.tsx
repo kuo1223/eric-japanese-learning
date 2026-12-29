@@ -36,7 +36,7 @@ function Main() {
   useEffect(() => { document.documentElement.classList.toggle('docked', dock) }, [dock])
   const page = r.startsWith('lesson-') ? <Lesson key={r} id={r.slice(7)} /> : r.startsWith('quiz-') ? <Quiz key={r} kind={r.slice(5)} /> : r === 'review-all' ? <Review key={r} all /> : r.startsWith('review') ? <Review key={r} /> : r === 'course' ? <Course /> : r === 'practice' ? <Practice /> : r === 'words' ? <Words /> : r === 'config' ? <Settings applyUpdate={upd} /> : <Home />
   return <App.Provider value={{ open, go, toast, sel: w?.t }}>
-    <nav aria-label="主選單"><span className="logo" lang="ja">日文日和</span>{NAV.map(([h, n]) => <button key={h} aria-current={tab === h ? 'page' : undefined} onClick={() => go(h)}><Icon n={h === 'config' ? 'settings' : h} />{n}</button>)}<a className="sub" href="./kotoba/index.html"><Icon n="kids" />ことば小学校</a></nav>
+    <nav aria-label="主選單"><span className="logo" lang="ja">日文日和</span>{NAV.map(([h, n]) => <button key={h} aria-current={tab === h ? 'page' : undefined} onClick={() => go(h)}><Icon n={h === 'config' ? 'settings' : h} />{n}</button>)}<a className="sub" href="./kotoba/index.html"><Icon n="kids" />基礎單字</a><a className="sub two" href="./kotoba/index.html#grammar"><Icon n="course" />基礎文法</a></nav>
     <main className={full && w ? 'with' : ''}>{storageError && <p className="err" role="alert">{storageError}</p>}{page}</main>
     {dock && <WordDock t={w?.t} detail={() => setFull(true)} />}
     {w && full && <WordSheet t={w.t} close={() => dock ? setFull(false) : shut()} />}

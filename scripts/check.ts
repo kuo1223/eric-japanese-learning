@@ -14,10 +14,12 @@ if (missing) console.log('缺漢字：' + missing)
 const e = c.errors.filter(e => !e.startsWith('缺少漢字'))
 console.log(c.errors.length ? e.join('\n') + `\n共 ${c.errors.length} 個問題` : '教材檢查通過'); process.exitCode = c.errors.length ? 1 : 0
 {
-  const { parseThemes } = await import('../src/kotoba/parse.ts'), { existsSync } = await import('node:fs')
-  const k = (f: string) => readFileSync(new URL('../src/kotoba/' + f, import.meta.url), 'utf8'), t = parseThemes(r('lexicon.txt'), k('lexicon.txt'), k('themes.txt'))
-  for (const w of t.themes.flatMap(x => x.words)) if (w.pic.img && !existsSync(new URL(`../public/kotoba/${w.pic.img}.webp`, import.meta.url))) t.errors.push('缺圖：' + w.pic.img)
-  console.log('ことば小学校', Object.fromEntries(t.themes.map(x => [x.zh, x.words.length])), '合計', t.themes.reduce((a, x) => a + x.words.length, 0), t.errors.length ? t.errors.join('\n') : '檢查通過')
-  if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify({ s: t.themes.flatMap(x => x.words.map(w => [w.tokens.map(a => a.surface).join(''), w.tokens.map(a => a.kana).join(''), w.id])) }))
-  if (t.errors.length) process.exitCode = 1
+  const { parseGrammar, parseThemes } = await import('../src/kotoba/parse.ts'), { existsSync } = await import('node:fs')
+  const k = (f: string) => readFileSync(new URL('../src/kotoba/' + f, import.meta.url), 'utf8'), has = (i: string) => existsSync(new URL(`../public/kotoba/${i}.webp`, import.meta.url))
+  const t = parseThemes(r('lexicon.txt'), k('lexicon.txt'), k('themes.txt'), has), g = parseGrammar(k('grammar.txt'), t.lex, has), e = [...t.errors, ...g.errors], wait = [...new Set([...t.waiting, ...g.waiting])].sort()
+  for (const x of wait) if (+x.slice(0, 2) < 12) e.push('缺圖：' + x)
+  console.log('基礎單字', Object.fromEntries(t.themes.map(x => [x.zh + (x.ready ? '' : '（等插圖）'), x.words.length])), '合計', t.themes.reduce((a, x) => a + x.words.length, 0)); console.log('基礎文法', g.lessons.length, '課', g.lessons.reduce((a, l) => a + l.fills.length, 0), '題'); if (wait.length) console.log('等待插圖：', wait.join(' '))
+  const J = (a: { surface: string }[]) => a.map(x => x.surface).join(''), Kn = (a: { kana: string }[]) => a.map(x => x.kana).join('')
+  if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify({ s: [...t.themes.flatMap(x => x.words.map(w => [J(w.tokens), Kn(w.tokens), w.id])), ...g.lessons.flatMap(l => [...l.ex.map(x => [J(x.tokens), Kn(x.tokens), x.id]), ...l.fills.map(f => { const a = [...f.pre, f.ans, ...f.post]; return [J(a), Kn(a), f.id] }), ...l.drill!.slots.map((s, i) => { const a = [...l.drill!.pre, s.token, ...l.drill!.post]; return [J(a), Kn(a), l.id + '~' + i] })])] }))
+  console.log(e.length ? e.join('\n') : '子站檢查通過'); if (e.length) process.exitCode = 1
 }

@@ -5,32 +5,34 @@ import './kotoba.css'
 import mainLex from '../content/lexicon.txt?raw'
 import ownLex from './lexicon.txt?raw'
 import themeRaw from './themes.txt?raw'
-import { parseThemes, type Pic, type Word } from './parse.ts'
+import gramRaw from './grammar.txt?raw'
+import { parseGrammar, parseThemes, type Pic, type Word } from './parse.ts'
+import { GrammarHome, GrammarLesson, GrammarQuiz, setLessons } from './grammar.tsx'
+import { Picture } from './picture.tsx'
 import { empty, kAnswer, kDue, kError, kExport, kFinish, kget, kGrade, kInit, kParse, kset, kToday, useK, type KState } from './store.ts'
 import { ttsToken, type Token } from '../lib/content.ts'
 import { dayKey, init, setting, useStore } from '../lib/store.ts'
 import { lineOf, play, speak, stop, useSpeech } from '../lib/speech.ts'
 import { App, Bar, Icon, lemmaToken, ReadOpts, Ruby, Seg, Tokens, toRomaji, useApp, VoiceNotice, Voices, WordDock, WordPop, Zh } from '../ui.tsx'
 
-const { themes, errors } = parseThemes(mainLex, ownLex, themeRaw); if (errors.length) console.warn(errors)
+const has = (i: string) => __PICS__.includes(i), parsed = parseThemes(mainLex, ownLex, themeRaw, has), gram = parseGrammar(gramRaw, parsed.lex, has)
+if (parsed.errors.length + gram.errors.length) console.warn(parsed.errors, gram.errors)
+const themes = parsed.themes.filter(t => t.ready), waiting = parsed.themes.filter(t => !t.ready); setLessons(gram.lessons)
+const CATS = [...new Set(parsed.themes.map(t => t.cat))]
 const words = themes.flatMap(t => t.words), byId = new Map(words.map(w => [w.id, w]))
-const SOON = ['星期', '月份與日期', '時刻', '季節天氣', '節日', '食物', '味道', '生活用品', '動物', '感受', '日常動作', '簡易文法', '常用短句', '一年級漢字', '擬聲擬態語']
+const SOON = ['食物', '味道', '生活用品', '動物', '感受', '日常動作', '常用短句', '一年級漢字', '擬聲擬態語']
 const shuffle = <T,>(a: T[]) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
 const tok = (w: Word) => lemmaToken(w.lemma), say = (w: Word) => speak(ttsToken(tok(w)))
 
-/** 圖：插圖、重複數量、數字、色塊 */
-function Picture({ p, alt = '' }: { p: Pic; alt?: string }) {
-  if (p.num !== undefined) return <span className="pic" role="img" aria-label={alt || String(p.num)}><span className="nm"><b>{p.num.toLocaleString('en-US')}</b>{p.num <= 10 && <span className="dots">{Array.from({ length: p.num }, (_, i) => <i key={i} />)}</span>}</span></span>
-  return <span className={'pic t' + (p.times ?? 1)}>{Array.from({ length: p.times ?? 1 }, (_, i) => <img key={i} src={`./${p.img}.webp`} alt={i ? '' : alt} width="480" height="480" loading="lazy" />)}{p.color && <span className="sw" style={{ background: p.color }} />}</span>
-}
 const stat = (s: KState, ws: Word[]) => ws.filter(w => s.srs[w.id]).length
 
 function Home() {
   const s = useK(), { go } = useApp(), d = kDue(s).length, t = kToday(s), last = themes.find(x => x.id === s.last && !s.done[x.id]) ?? themes.find(x => !s.done[x.id]) ?? themes[0]
-  return <><div className="khero"><img src="./hero.webp" alt="木造小學與上學的孩子們" width="1200" height="800" /><div><h1 lang="ja">ことば小学校</h1><p>看圖學日常單字</p></div></div>
+  return <><div className="khero"><img src="./hero.webp" alt="木造小學與上學的孩子們" width="1200" height="800" /><div><h1>基礎單字</h1><p>看圖學日常單字</p></div></div>
+    <nav className="tlinks" aria-label="主題連結">{CATS.map(c => <div key={c}><b>{c}</b><p>{parsed.themes.filter(x => x.cat === c).map(x => x.ready ? <a key={x.id} href={'#theme-' + x.id} className={s.done[x.id] ? 'ok' : ''}>{x.zh}</a> : <span key={x.id}>{x.zh}（插圖準備中）</span>)}</p></div>)}<div><b>其他</b><p><a href="#grammar">基礎文法 12 課</a><a href="../index.html">日文日和</a></p></div></nav>
     <div className="kstat"><div><b>{stat(s, words)}／{words.length}</b><span>學過的字</span></div><button onClick={() => go('review')}><b>{d}</b><span>待複習</span></button><div><b>{t.right}</b><span>今天答對</span></div></div>
     <button className="next" onClick={() => go('theme-' + last.id)}><span className="muted">{s.last === last.id ? '繼續上次' : '從這裡開始'}</span><strong lang="ja">{last.ja}</strong><span>{last.zh}</span></button>
-    <section><h2>主題</h2><div className="tiles">{themes.map(x => <button className="tile" key={x.id} onClick={() => go('theme-' + x.id)}><Picture p={x.cover} /><span><strong lang="ja">{x.ja}</strong><span className="muted">{x.zh}｜{s.done[x.id] ? '已完成' : `${stat(s, x.words)}／${x.words.length}`}</span><Bar v={stat(s, x.words) / x.words.length} label={x.zh + '進度'} /></span></button>)}</div></section>
+    {CATS.map(c => <section key={c}><h2>{c}</h2><div className="tiles">{themes.filter(x => x.cat === c).map(x => <button className="tile" key={x.id} onClick={() => go('theme-' + x.id)}><Picture p={x.cover} /><span><strong lang="ja">{x.ja}</strong><span className="muted">{x.zh}｜{s.done[x.id] ? '已完成' : `${stat(s, x.words)}／${x.words.length}`}</span><Bar v={stat(s, x.words) / x.words.length} label={x.zh + '進度'} /></span></button>)}</div>{waiting.some(x => x.cat === c) && <p className="muted">{waiting.filter(x => x.cat === c).map(x => x.zh).join('、')}：插圖完成後就會出現。</p>}</section>)}
     <section><h2>之後可以加入</h2><ul className="soon">{SOON.map(x => <li key={x}>{x}</li>)}</ul></section></>
 }
 
@@ -97,7 +99,7 @@ function Practice() {
   const s = useK(), { go } = useApp(), d = kDue(s).length, wr = words.filter(w => (s.srs[w.id]?.wrong ?? 0) > 0).length
   return <><h1>練習</h1><button className="next" onClick={() => go('quiz-all')}><span className="muted">綜合練習</span><strong>10 題混合主題</strong><span>聽音選圖、看圖選字</span></button><section className="duo"><button className="card" disabled={!d} onClick={() => go('review')}><b className="num">{d}</b><span>待複習</span></button><button className="card" disabled={!wr} onClick={() => go('quiz-wrong')}><b className="num">{wr}</b><span>答錯過的字</span></button></section>
     <section><h2>選擇題型</h2><ul className="list">{[['listen', '聽音選圖', '聽發音，選出正確的圖'], ['look', '看圖選字', '看圖，選出正確的日文'], ['match', '圖字配對', '把 5 組圖和字配起來']].map(([k, n, x]) => <li className="les" key={k}><button className="grow" onClick={() => go('quiz-' + k)}><span><span className="t">{n}</span><span className="muted">{x}</span></span></button></li>)}</ul></section>
-    <section><h2>依主題練習</h2><div className="row wrap">{themes.map(t => <button key={t.id} onClick={() => go('quiz-' + t.id)}>{t.zh}</button>)}</div></section></>
+    <section><h2>依主題練習</h2>{CATS.map(c => <div key={c}><h3>{c}</h3><div className="row wrap">{themes.filter(t => t.cat === c).map(t => <button key={t.id} onClick={() => go('quiz-' + t.id)}>{t.zh}</button>)}</div></div>)}</section></>
 }
 function Review() {
   const { go } = useApp(), s = useK(), [list] = useState(() => kDue(kget()).map(k => byId.get(k)).filter((w): w is Word => !!w).slice(0, 20)), [i, setI] = useState(0), [f, setF] = useState(false), [ok, setOk] = useState(0), w = list[i]
@@ -110,15 +112,15 @@ function Config() {
   const g = useStore().settings, { toast } = useApp(), [txt, setT] = useState(''), [pend, setP] = useState<KState | null>(null), [err, setE] = useState(''), [wipe, setW] = useState(false), file = useRef<HTMLInputElement>(null)
   const read = (t: string) => { try { setP(kParse(t)); setE('') } catch (e) { setP(null); setE((e as Error).message) } }
   const swap = (n: KState, m: string) => { const o = kget(); kset(n); setP(null); setT(''); setW(false); toast(m, () => kset(o)) }
-  const out = async () => { const f = new File([kExport()], `ことば小学校備份-${dayKey()}.json`, { type: 'application/json' }); try { if (/iPhone|iPad/.test(navigator.userAgent) && navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return } } catch (e) { if ((e as Error).name === 'AbortError') return } const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); toast('已送出備份檔下載') }
-  return <><h1>設定</h1><p className="muted">語音、字級和顯示方式與日文日和共用；學習進度分開儲存。</p>
+  const out = async () => { const f = new File([kExport()], `基礎單字備份-${dayKey()}.json`, { type: 'application/json' }); try { if (/iPhone|iPad/.test(navigator.userAgent) && navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return } } catch (e) { if ((e as Error).name === 'AbortError') return } const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); toast('已送出備份檔下載') }
+  return <><h1>設定</h1><a className="btn" href="../index.html"><Icon n="back" />回到日文日和</a><p className="muted">語音、字級和顯示方式與日文日和共用；學習進度分開儲存。</p>
     <section id="voice-sec"><h2>語音</h2><label htmlFor="voice">日文聲線</label><Voices /><h3>播放速度</h3><Seg label="播放速度" value={g.rate} set={v => setting({ rate: v })} items={[[.5, '0.5×'], [.75, '0.75×'], [1, '1.0×']]} /><button onClick={() => speak('おはようございます。')}><Icon n="play" fill />試聽</button></section>
     <section><h2>顯示</h2><ReadOpts /><h3>點字時的解說</h3><Seg label="點字時的解說" value={g.panel} set={v => setting({ panel: v })} items={[['pop', '單字旁小視窗'], ['dock', '下方固定視窗']]} /><h3>日文字級</h3><Seg label="日文字級" value={g.size} set={v => setting({ size: v })} items={[[.88, '小'], [1, '中'], [1.18, '大'], [1.36, '特大']]} /></section>
-    <section><h2>備份與還原</h2><p>這裡只備份ことば小学校的進度，和日文日和的備份分開。</p><div className="row wrap"><button className="main" onClick={out}>匯出 JSON 備份</button><button onClick={() => file.current?.click()}>選擇備份檔</button></div><input ref={file} id="k-file" type="file" accept=".json,application/json" hidden onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) read(await f.text()) }} /><label>或貼上備份內容<textarea id="k-paste" rows={3} value={txt} onChange={e => setT(e.target.value)} /></label>{txt.trim() && <button onClick={() => read(txt)}>讀取貼上的內容</button>}{err && <p className="err" role="alert">{err}</p>}{pend && <div className="box"><p>備份內有 {Object.keys(pend.srs).length} 個學過的字。還原會取代目前進度。</p><div className="row"><button className="main" onClick={() => swap(pend, '已還原備份')}>還原並取代</button><button onClick={() => setP(null)}>取消</button></div></div>}</section>
-    <section><h2>清除進度</h2>{wipe ? <div className="box"><p>只清除ことば小学校的進度，不影響日文日和。</p><div className="row"><button className="danger" onClick={() => swap(empty(), '已清除進度')}>確定清除</button><button onClick={() => setW(false)}>取消</button></div></div> : <button onClick={() => setW(true)}>清除ことば小学校進度</button>}</section></>
+    <section><h2>備份與還原</h2><p>這裡備份基礎單字和基礎文法的進度，和日文日和的備份分開。</p><div className="row wrap"><button className="main" onClick={out}>匯出 JSON 備份</button><button onClick={() => file.current?.click()}>選擇備份檔</button></div><input ref={file} id="k-file" type="file" accept=".json,application/json" hidden onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) read(await f.text()) }} /><label>或貼上備份內容<textarea id="k-paste" rows={3} value={txt} onChange={e => setT(e.target.value)} /></label>{txt.trim() && <button onClick={() => read(txt)}>讀取貼上的內容</button>}{err && <p className="err" role="alert">{err}</p>}{pend && <div className="box"><p>備份內有 {Object.keys(pend.srs).length} 個學過的字。還原會取代目前進度。</p><div className="row"><button className="main" onClick={() => swap(pend, '已還原備份')}>還原並取代</button><button onClick={() => setP(null)}>取消</button></div></div>}</section>
+    <section><h2>清除進度</h2>{wipe ? <div className="box"><p>清除基礎單字和基礎文法的進度，不影響日文日和。</p><div className="row"><button className="danger" onClick={() => swap(empty(), '已清除進度')}>確定清除</button><button onClick={() => setW(false)}>取消</button></div></div> : <button onClick={() => setW(true)}>清除單字與文法進度</button>}</section></>
 }
 
-const NAV = [['home', '首頁', 'home'], ['practice', '練習', 'practice'], ['review', '複習', 'words'], ['config', '設定', 'settings']] as const
+const NAV = [['home', '基礎單字', 'kids'], ['grammar', '基礎文法', 'course'], ['practice', '練習', 'practice'], ['review', '複習', 'words'], ['config', '設定', 'settings']] as const
 const read = () => location.hash.slice(1) || 'home'
 function Main() {
   const g = useStore().settings; useK()
@@ -128,13 +130,13 @@ function Main() {
   useEffect(() => { const f = () => { setW(undefined); setR(read()) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
   useEffect(() => { scrollTo(0, 0) }, [r])
   useEffect(() => { const d = document.documentElement; if (g.theme === 'auto') delete d.dataset.mode; else d.dataset.mode = g.theme; d.style.setProperty('--ja', String(g.size)) }, [g.theme, g.size])
-  const dock = g.panel === 'dock' && /^(theme|learn)-/.test(r); useEffect(() => { document.documentElement.classList.toggle('docked', dock) }, [dock])
+  const dock = g.panel === 'dock' && /^(theme|learn|g)-/.test(r); useEffect(() => { document.documentElement.classList.toggle('docked', dock) }, [dock])
   const here = w && words.find(x => x.lemma === w.t.lemma), detail = here && !r.startsWith('learn-') ? () => go(`learn-${here.theme}-${themes.find(t => t.id === here.theme)!.words.indexOf(here)}`) : undefined
-  const m = r.match(/^learn-(\w+)-(\d+)$/), tab = r.startsWith('quiz') ? 'practice' : r.startsWith('review') ? 'review' : NAV.some(n => n[0] === r) ? r : 'home'
+  const m = r.match(/^learn-(\w+)-(\d+)$/), tab = r.startsWith('g') ? 'grammar' : r.startsWith('quiz') ? 'practice' : r.startsWith('review') ? 'review' : NAV.some(n => n[0] === r) ? r : 'home'
   let page: ReactNode = <Home />
-  if (m) page = <Learn key={r} id={m[1]} n={+m[2]} />; else if (r.startsWith('theme-')) page = <ThemePage key={r} id={r.slice(6)} />; else if (r.startsWith('quiz-')) page = <Quiz key={r} kind={r.slice(5)} />; else if (r.startsWith('review')) page = <Review key={r} />; else if (r === 'practice') page = <Practice />; else if (r === 'config') page = <Config />
+  if (m) page = <Learn key={r} id={m[1]} n={+m[2]} />; else if (r.startsWith('theme-')) page = <ThemePage key={r} id={r.slice(6)} />; else if (r.startsWith('quiz-')) page = <Quiz key={r} kind={r.slice(5)} />; else if (r.startsWith('review')) page = <Review key={r} />; else if (r === 'grammar') page = <GrammarHome />; else if (r.startsWith('g-')) page = <GrammarLesson key={r} id={r.slice(2)} />; else if (r.startsWith('gq-')) page = <GrammarQuiz key={r} id={r.slice(3)} />; else if (r === 'practice') page = <Practice />; else if (r === 'config') page = <Config />
   return <App.Provider value={{ open, go, toast, sel: w?.t }}>
-    <nav aria-label="主選單"><span className="logo" lang="ja">ことば小学校</span>{NAV.map(([h, n, i]) => <button key={h} aria-current={tab === h ? 'page' : undefined} onClick={() => go(h)}><Icon n={i} />{n}</button>)}<a href="../index.html"><Icon n="back" />日文日和</a></nav>
+    <nav aria-label="主選單"><span className="logo">基礎日文</span>{NAV.map(([h, n, i]) => <button key={h} aria-current={tab === h ? 'page' : undefined} onClick={() => go(h)}><Icon n={i} />{n}</button>)}<a href="../index.html"><Icon n="back" />日文日和</a></nav>
     <main>{kError && <p className="err" role="alert">{kError}</p>}{page}</main>
     {dock && <WordDock t={w?.t} detail={detail} />}{w?.el && !dock && <WordPop t={w.t} el={w.el} detail={detail} close={() => setW(undefined)} />}
     <VoiceNotice settings={() => { go('config'); setTimeout(() => document.getElementById('voice-sec')?.scrollIntoView(), 80) }} />

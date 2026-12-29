@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -6,6 +7,8 @@ import { viteSingleFile } from 'vite-plugin-singlefile'
 // 使用相對路徑，放在任何 GitHub Pages 儲存庫底下都能運作
 export default defineConfig(({ mode }) => ({
   base: './',
+  // 已有的子站插圖：還沒有插圖的主題先不開放，補上檔案後會自動出現
+  define: { __PICS__: JSON.stringify(readdirSync('public/kotoba').filter(f => f.endsWith('.webp')).map(f => f.slice(0, -5))) },
   build: { outDir: mode === 'single' ? 'dist-single' : 'dist', target: 'es2022', rollupOptions: { input: mode === 'single' ? 'index.html' : { main: 'index.html', kotoba: 'kotoba/index.html' } } },
   plugins: [
     react(),

@@ -3,10 +3,12 @@ import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import './style.css'
 import type { Token } from './lib/content.ts'
-import { bump, init, storageError, useStore } from './lib/store.ts'
+import { bump, init, setting, storageError, useStore } from './lib/store.ts'
 import { ttsToken } from './lib/content.ts'
 import { speak, stop, useSpeech } from './lib/speech.ts'
 import { App, Icon, VoiceNotice, WordDock, WordPop, WordSheet } from './ui.tsx'
+import { Copyright, Menu, TopBar } from './menu.tsx'
+import { kInit } from './kotoba/store.ts'
 import { Course, Home, Lesson, Practice, Quiz, Review, Settings, Words } from './pages.tsx'
 
 const NAV = [['home', '首頁'], ['course', '課程'], ['practice', '練習'], ['words', '單字庫'], ['config', '設定']] as const
@@ -20,7 +22,7 @@ function Main() {
   const open = useCallback((t: Token, el?: HTMLElement) => { speak(ttsToken(t)); if (el?.closest('.sheet')) setW({ t }); else { setFull(false); setW({ t, el }) } }, [])
   const go = useCallback((h: string) => { stop(); shut(); location.hash = h; setR(h) }, [])
   const toast = useCallback((m: string, undo?: () => void) => { clearTimeout(tm.current); setMsg({ m, undo }); tm.current = window.setTimeout(() => setMsg(undefined), undo ? 7000 : 2500) }, [])
-  useEffect(() => { const f = () => { shut(); setR(read()) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
+  useEffect(() => { const f = () => { stop(); shut(); setR(read()) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
   useEffect(() => { scrollTo(0, 0) }, [r])
   useEffect(() => { const u = registerSW({ onNeedRefresh: () => setU(() => () => u(true)) }) }, [])
   useEffect(() => { const d = document.documentElement, { theme, size } = s.settings; if (theme === 'auto') delete d.dataset.mode; else d.dataset.mode = theme; d.style.setProperty('--ja', String(size)) }, [s.settings.theme, s.settings.size])
@@ -31,13 +33,16 @@ function Main() {
     const v = () => { if (document.visibilityState === 'hidden') stop() }; document.addEventListener('visibilitychange', v)
     return () => { clearInterval(i); document.removeEventListener('visibilitychange', v); for (const e of ['pointerdown', 'keydown', 'scroll']) removeEventListener(e, a) }
   }, [])
-  const tab = r.startsWith('lesson') ? 'course' : /^(quiz|review)/.test(r) ? 'practice' : NAV.some(n => n[0] === r) ? r : 'home'
+  /* 從選單直接開某個程度的課程 */
+  useEffect(() => { if (r.startsWith('course-') && r.slice(7) !== s.settings.level) setting({ level: r.slice(7) }) }, [r])
+  const tab = r.startsWith('lesson') || r.startsWith('course') ? 'course' : /^(quiz|review)/.test(r) ? 'practice' : NAV.some(n => n[0] === r) ? r : 'home'
   const dock = s.settings.panel === 'dock' && (r.startsWith('lesson') || r === 'words')
   useEffect(() => { document.documentElement.classList.toggle('docked', dock) }, [dock])
-  const page = r.startsWith('lesson-') ? <Lesson key={r} id={r.slice(7)} /> : r.startsWith('quiz-') ? <Quiz key={r} kind={r.slice(5)} /> : r === 'review-all' ? <Review key={r} all /> : r.startsWith('review') ? <Review key={r} /> : r === 'course' ? <Course /> : r === 'practice' ? <Practice /> : r === 'words' ? <Words /> : r === 'config' ? <Settings applyUpdate={upd} /> : <Home />
+  const page = r.startsWith('lesson-') ? <Lesson key={r} id={r.slice(7)} /> : r.startsWith('quiz-') ? <Quiz key={r} kind={r.slice(5)} /> : r === 'review-all' ? <Review key={r} all /> : r.startsWith('review') ? <Review key={r} /> : r.startsWith('course') ? <Course /> : r === 'practice' ? <Practice /> : r === 'words' ? <Words /> : r === 'config' ? <Settings applyUpdate={upd} /> : <Home />
   return <App.Provider value={{ open, go, toast, sel: w?.t }}>
-    <nav aria-label="主選單"><span className="logo" lang="ja">日文日和</span>{NAV.map(([h, n]) => <button key={h} aria-current={tab === h ? 'page' : undefined} onClick={() => go(h)}><Icon n={h === 'config' ? 'settings' : h} />{n}</button>)}<a className="sub" href="./kotoba/index.html"><Icon n="kids" />基礎單字</a><a className="sub two" href="./kotoba/index.html#grammar"><Icon n="course" />基礎文法</a></nav>
-    <main className={full && w ? 'with' : ''}>{storageError && <p className="err" role="alert">{storageError}</p>}{page}</main>
+    <nav className="side" aria-label="全站選單"><Menu site="main" route={r} /></nav><TopBar site="main" route={r} title="日文日和" />
+    <nav className="bot" aria-label="主選單">{NAV.map(([h, n]) => <button key={h} aria-current={tab === h ? 'page' : undefined} onClick={() => go(h)}><Icon n={h === 'config' ? 'settings' : h} />{n}</button>)}</nav>
+    <main className={full && w ? 'with' : ''}>{storageError && <p className="err" role="alert">{storageError}</p>}{page}<Copyright /></main>
     {dock && <WordDock t={w?.t} detail={() => setFull(true)} />}
     {w && full && <WordSheet t={w.t} close={() => dock ? setFull(false) : shut()} />}
     {w?.el && !full && !dock && <WordPop t={w.t} el={w.el} detail={() => setFull(true)} close={shut} />}
@@ -45,4 +50,4 @@ function Main() {
     {msg && <div className="toast" role="status">{msg.m}{msg.undo && <button onClick={() => { msg.undo!(); setMsg(undefined) }}>復原</button>}</div>}
   </App.Provider>
 }
-init().then(() => createRoot(document.getElementById('root')!).render(<StrictMode><Main /></StrictMode>))
+Promise.all([init(), kInit()]).then(() => createRoot(document.getElementById('root')!).render(<StrictMode><Main /></StrictMode>))

@@ -9,6 +9,7 @@ import gramRaw from './grammar.txt?raw'
 import { parseGrammar, parseThemes, type Pic, type Word } from './parse.ts'
 import { GrammarHome, GrammarLesson, GrammarQuiz, setLessons } from './grammar.tsx'
 import { Picture } from './picture.tsx'
+import { Copyright, Menu, TopBar } from '../menu.tsx'
 import { empty, kAnswer, kDue, kError, kExport, kFinish, kget, kGrade, kInit, kParse, kset, kToday, useK, type KState } from './store.ts'
 import { ttsToken, type Token } from '../lib/content.ts'
 import { dayKey, init, setting, useStore } from '../lib/store.ts'
@@ -29,7 +30,7 @@ const stat = (s: KState, ws: Word[]) => ws.filter(w => s.srs[w.id]).length
 function Home() {
   const s = useK(), { go } = useApp(), d = kDue(s).length, t = kToday(s), last = themes.find(x => x.id === s.last && !s.done[x.id]) ?? themes.find(x => !s.done[x.id]) ?? themes[0]
   return <><div className="khero"><img src="./hero.webp" alt="木造小學與上學的孩子們" width="1200" height="800" /><div><h1>基礎單字</h1><p>看圖學日常單字</p></div></div>
-    <nav className="tlinks" aria-label="主題連結">{CATS.map(c => <div key={c}><b>{c}</b><p>{parsed.themes.filter(x => x.cat === c).map(x => x.ready ? <a key={x.id} href={'#theme-' + x.id} className={s.done[x.id] ? 'ok' : ''}>{x.zh}</a> : <span key={x.id}>{x.zh}（插圖準備中）</span>)}</p></div>)}<div><b>其他</b><p><a href="#grammar">基礎文法 12 課</a><a href="../index.html">日文日和</a></p></div></nav>
+    <div role="navigation" className="tlinks" aria-label="主題連結">{CATS.map(c => <div key={c}><b>{c}</b><p>{parsed.themes.filter(x => x.cat === c).map(x => x.ready ? <a key={x.id} href={'#theme-' + x.id} className={s.done[x.id] ? 'ok' : ''}>{x.zh}</a> : <span key={x.id}>{x.zh}（插圖準備中）</span>)}</p></div>)}<div><b>其他</b><p><a href="#grammar">基礎文法 12 課</a><a href="../index.html">日文日和</a></p></div></div>
     <div className="kstat"><div><b>{stat(s, words)}／{words.length}</b><span>學過的字</span></div><button onClick={() => go('review')}><b>{d}</b><span>待複習</span></button><div><b>{t.right}</b><span>今天答對</span></div></div>
     <button className="next" onClick={() => go('theme-' + last.id)}><span className="muted">{s.last === last.id ? '繼續上次' : '從這裡開始'}</span><strong lang="ja">{last.ja}</strong><span>{last.zh}</span></button>
     {CATS.map(c => <section key={c}><h2>{c}</h2><div className="tiles">{themes.filter(x => x.cat === c).map(x => <button className="tile" key={x.id} onClick={() => go('theme-' + x.id)}><Picture p={x.cover} /><span><strong lang="ja">{x.ja}</strong><span className="muted">{x.zh}｜{s.done[x.id] ? '已完成' : `${stat(s, x.words)}／${x.words.length}`}</span><Bar v={stat(s, x.words) / x.words.length} label={x.zh + '進度'} /></span></button>)}</div>{waiting.some(x => x.cat === c) && <p className="muted">{waiting.filter(x => x.cat === c).map(x => x.zh).join('、')}：插圖完成後就會出現。</p>}</section>)}
@@ -127,7 +128,7 @@ function Main() {
   const [r, setR] = useState(read), [w, setW] = useState<{ t: Token; el?: HTMLElement }>(), [msg, setMsg] = useState<{ m: string; undo?: () => void }>(), tm = useRef(0)
   const go = useCallback((h: string) => { stop(); setW(undefined); location.hash = h; setR(h) }, []), open = useCallback((t: Token, el?: HTMLElement) => { speak(ttsToken(t)); setW({ t, el }) }, [])
   const toast = useCallback((m: string, undo?: () => void) => { clearTimeout(tm.current); setMsg({ m, undo }); tm.current = window.setTimeout(() => setMsg(undefined), undo ? 7000 : 2500) }, [])
-  useEffect(() => { const f = () => { setW(undefined); setR(read()) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
+  useEffect(() => { const f = () => { stop(); setW(undefined); setR(read()) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
   useEffect(() => { scrollTo(0, 0) }, [r])
   useEffect(() => { const d = document.documentElement; if (g.theme === 'auto') delete d.dataset.mode; else d.dataset.mode = g.theme; d.style.setProperty('--ja', String(g.size)) }, [g.theme, g.size])
   const dock = g.panel === 'dock' && /^(theme|learn|g)-/.test(r); useEffect(() => { document.documentElement.classList.toggle('docked', dock) }, [dock])
@@ -136,8 +137,9 @@ function Main() {
   let page: ReactNode = <Home />
   if (m) page = <Learn key={r} id={m[1]} n={+m[2]} />; else if (r.startsWith('theme-')) page = <ThemePage key={r} id={r.slice(6)} />; else if (r.startsWith('quiz-')) page = <Quiz key={r} kind={r.slice(5)} />; else if (r.startsWith('review')) page = <Review key={r} />; else if (r === 'grammar') page = <GrammarHome />; else if (r.startsWith('g-')) page = <GrammarLesson key={r} id={r.slice(2)} />; else if (r.startsWith('gq-')) page = <GrammarQuiz key={r} id={r.slice(3)} />; else if (r === 'practice') page = <Practice />; else if (r === 'config') page = <Config />
   return <App.Provider value={{ open, go, toast, sel: w?.t }}>
-    <nav aria-label="主選單"><span className="logo">基礎日文</span>{NAV.map(([h, n, i]) => <button key={h} aria-current={tab === h ? 'page' : undefined} onClick={() => go(h)}><Icon n={i} />{n}</button>)}<a href="../index.html"><Icon n="back" />日文日和</a></nav>
-    <main>{kError && <p className="err" role="alert">{kError}</p>}{page}</main>
+    <nav className="side" aria-label="全站選單"><Menu site="kotoba" route={r} /></nav><TopBar site="kotoba" route={r} title={tab === 'grammar' ? '基礎文法' : '基礎單字'} />
+    <nav className="bot" aria-label="主選單">{NAV.map(([h, n, i]) => <button key={h} aria-current={tab === h ? 'page' : undefined} onClick={() => go(h)}><Icon n={i} />{n}</button>)}</nav>
+    <main>{kError && <p className="err" role="alert">{kError}</p>}{page}<Copyright /></main>
     {dock && <WordDock t={w?.t} detail={detail} />}{w?.el && !dock && <WordPop t={w.t} el={w.el} detail={detail} close={() => setW(undefined)} />}
     <VoiceNotice settings={() => { go('config'); setTimeout(() => document.getElementById('voice-sec')?.scrollIntoView(), 80) }} />
     {msg && <div className="toast" role="status">{msg.m}{msg.undo && <button onClick={() => { msg.undo!(); setMsg(undefined) }}>復原</button>}</div>}

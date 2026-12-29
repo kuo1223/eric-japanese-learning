@@ -1,14 +1,19 @@
-import { readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
+import { parseThemes, parseGrammar } from './src/kotoba/parse.ts'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 
 // 使用相對路徑，放在任何 GitHub Pages 儲存庫底下都能運作
+const PICS = readdirSync('public/kotoba').filter(f => f.endsWith('.webp')).map(f => f.slice(0, -5)), has = (i: string) => PICS.includes(i), txt = (f: string) => readFileSync('src/' + f, 'utf8')
+const T = parseThemes(txt('content/lexicon.txt'), txt('kotoba/lexicon.txt'), txt('kotoba/themes.txt'), has), G = parseGrammar(txt('kotoba/grammar.txt'), T.lex, has)
+const MENU = { themes: T.themes.map(t => ({ id: t.id, zh: t.zh, cat: t.cat, ready: t.ready })), lessons: G.lessons.map(l => ({ id: l.id, zh: l.zh })) }
+
 export default defineConfig(({ mode }) => ({
   base: './',
   // 已有的子站插圖：還沒有插圖的主題先不開放，補上檔案後會自動出現
-  define: { __PICS__: JSON.stringify(readdirSync('public/kotoba').filter(f => f.endsWith('.webp')).map(f => f.slice(0, -5))) },
+  define: { __PICS__: JSON.stringify(PICS), __MENU__: JSON.stringify(MENU) },
   build: { outDir: mode === 'single' ? 'dist-single' : 'dist', target: 'es2022', rollupOptions: { input: mode === 'single' ? 'index.html' : { main: 'index.html', kotoba: 'kotoba/index.html' } } },
   plugins: [
     react(),

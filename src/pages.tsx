@@ -50,7 +50,7 @@ export function Course() {
   const s = useStore(), c = s.settings.level, [edit, setE] = useState(false), cur = COURSES.find(x => x.id === c)!, [a, b] = doneIn(s, c), { toast } = useApp()
   const move = (i: number, d: number) => { const p = [...s.plan]; [p[i], p[i + d]] = [p[i + d], p[i]]; set({ plan: p }) }
   const plan = s.plan.map(itemOf).filter((x): x is Item => !!x)
-  return <><h1>課程</h1><Seg label="選擇程度" value={c} set={v => setting({ level: v })} items={COURSES.map(x => [x.id, x.name])} />
+  return <><h1>課程</h1><Seg label="選擇程度" value={c} set={v => { setting({ level: v }); history.replaceState(null, '', '#course-' + v); dispatchEvent(new HashChangeEvent('hashchange')) }} items={COURSES.map(x => [x.id, x.name])} />
     <p>{cur.desc}</p><div className="row"><div className="grow"><Bar v={a / b} label={cur.name + '完成率'} /></div><span>{a}／{b}</span></div>
     <ul className="list">{items.filter(i => i.course === c).map(i => <Row key={i.id} i={i} extra={<button className={s.plan.includes(i.id) ? 'on' : ''} aria-label={`${i.title}：${s.plan.includes(i.id) ? '移出' : '加入'}學習順序`} aria-pressed={s.plan.includes(i.id)} onClick={() => { const has = s.plan.includes(i.id); set({ plan: has ? s.plan.filter(x => x !== i.id) : [...s.plan, i.id] }); toast(has ? '已移出學習順序' : '已加入學習順序') }}>{s.plan.includes(i.id) ? '已排入' : '排入'}</button>} />)}</ul>
     <section><div className="row"><h2 className="grow">我的學習順序</h2>{plan.length > 0 && <button onClick={() => setE(!edit)}>{edit ? '完成' : '調整順序'}</button>}</div>
@@ -86,7 +86,7 @@ export function Practice() {
   return <><h1>練習</h1><button className="next" onClick={() => go('quiz-daily')}><span className="muted">每日綜合練習</span><strong>10 題混合題型</strong><span>聽力、單字、助詞、排列、情境</span></button>
     <section className="duo"><button className="card" disabled={!d} onClick={() => go('review')}><b className="num">{d}</b><span>複習到期單字</span></button><button className="card" disabled={!w} onClick={() => go('quiz-wrong')}><b className="num">{w}</b><span>錯題重練</span></button></section>
     <section><h2>選擇題型</h2><ul className="list">{TYPES.map(t => <li className="les" key={t.id}><button className="grow" onClick={() => go(t.id === 'flash' ? 'review-all' : 'quiz-' + t.id)}><span><span className="t">{t.name}</span><span className="muted">{t.desc}</span></span></button></li>)}</ul></section>
-    <section><h2>課程關卡</h2>{COURSES.map(c => { const [a, b] = doneIn(s, c.id); return <button className="stage" key={c.id} onClick={() => { setting({ level: c.id }); go('course') }}><span>{c.name}</span><Bar v={a / b} label={c.name} /><span>{a === b ? '通關' : `${a}／${b}`}</span></button> })}</section>
+    <section><h2>課程關卡</h2>{COURSES.map(c => { const [a, b] = doneIn(s, c.id); return <button className="stage" key={c.id} onClick={() => { go('course-' + c.id) }}><span>{c.name}</span><Bar v={a / b} label={c.name} /><span>{a === b ? '通關' : `${a}／${b}`}</span></button> })}</section>
     <section><h2>徽章</h2><ul className="badges">{BADGES.map(([n, d, f]) => { const ok = f(s); return <li key={n} className={ok ? 'got' : ''}><b>{n}</b><span>{d}</span><small>{ok ? '已取得' : '未取得'}</small></li> })}</ul></section></>
 }
 
@@ -193,5 +193,5 @@ export function Settings({ applyUpdate }: { applyUpdate?: () => void }) {
     <section><h2>加入 iPhone 主畫面</h2><ol><li>用 Safari 開啟正式網址。</li><li>點「分享」，選「加入主畫面」。</li><li>從主畫面開啟一次並保持連線，等畫面載入完成後即可離線使用。</li></ol><p className="muted">主畫面 App 和 Safari 的進度可能分開儲存，建議固定從主畫面開啟。</p></section>
     <section><h2>其他學習網頁</h2><div className="row wrap"><a className="btn" href="./kotoba/index.html"><Icon n="kids" />基礎單字</a><a className="btn" href="./kotoba/index.html#grammar"><Icon n="course" />基礎文法</a></div></section>
     <section><h2>清除資料</h2>{wipe ? <div className="box"><p>會清除這台裝置的進度、收藏、錯題和自訂教材。</p><div className="row"><button className="danger" onClick={() => swap(fresh(), '已清除全部資料')}>確定清除</button><button onClick={() => setW(false)}>取消</button></div></div> : <button onClick={() => setW(true)}>清除全部學習資料</button>}</section>
-    <p className="muted">版本 1.3.1｜{C.lex.size} 個詞條、{C.lessons.reduce((a, l) => a + l.sentences.length, 0)} 句原創教材</p></>
+    <p className="muted">版本 1.4.0｜{C.lex.size} 個詞條、{C.lessons.reduce((a, l) => a + l.sentences.length, 0)} 句原創教材</p></>
 }

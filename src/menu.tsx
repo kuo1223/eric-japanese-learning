@@ -1,0 +1,57 @@
+/** 全站共用選單：電腦在左側，手機從「單元」按鈕開啟。單字與文法單元由建置時的教材自動產生 */
+import { useEffect, useRef, useState } from 'react'
+import { COURSES, items, itemOf } from './lib/data.ts'
+import { useStore } from './lib/store.ts'
+import { useK } from './kotoba/store.ts'
+import { Icon } from './ui.tsx'
+
+type Site = 'main' | 'kotoba'
+const { themes, lessons } = __MENU__, CATS = [...new Set(themes.map(t => t.cat))]
+/** 目前位置：[區塊, 單元] */
+function where(site: Site, r: string, level: string): [string, string] {
+  if (r === 'config') return ['config', 'config']
+  if (site === 'main') {
+    if (r.startsWith('lesson-')) return ['main', 'course-' + (itemOf(r.slice(7))?.course ?? level)]
+    if (r.startsWith('course')) return ['main', 'course-' + (r.slice(7) || level)]
+    return ['main', /^(quiz|review|practice)/.test(r) ? 'practice' : r === 'words' ? 'words' : 'home']
+  }
+  const g = r.match(/^gq?-(\w+)/); if (g) return ['gram', g[1]]
+  if (r === 'grammar') return ['gram', '']
+  const t = r.match(/^(?:theme|learn|quiz)-([a-z]+)/); if (t && themes.some(x => x.id === t[1])) return ['word', t[1]]
+  if (/^(practice|quiz)/.test(r)) return ['drill', 'practice']
+  return r.startsWith('review') ? ['drill', 'review'] : ['word', '']
+}
+export function Menu({ site, route }: { site: Site; route: string }) {
+  const s = useStore(), k = useK(), [sec, unit] = where(site, route, s.settings.level), [open, setOpen] = useState<Record<string, boolean>>({}), box = useRef<HTMLDivElement>(null)
+  useEffect(() => { setOpen(o => ({ ...o, [sec]: true })) }, [sec])
+  useEffect(() => { const el = box.current?.querySelector('[aria-current]'), p = box.current?.closest('.side,.usheet'); if (el && p) { const a = el.getBoundingClientRect(), b = p.getBoundingClientRect(); if (a.top < b.top + 60 || a.bottom > b.bottom - 20) p.scrollTop += a.top - b.top - b.height / 3 } }, [route, open])
+  const to = (w: Site, h: string) => w === site ? '#' + h : (w === 'main' ? '../index.html#' : './kotoba/index.html#') + h
+  const link = (w: Site, h: string, name: string, on: boolean, done = false, cls = '') => <a key={h} href={to(w, h)} className={cls} aria-current={on ? 'page' : undefined}><span>{name}</span>{done && <span className="ok" role="img" aria-label="已完成"><Icon n="check" /></span>}</a>
+  const head = (id: string, w: Site, h: string, name: string) => <div className={'mh' + (sec === id ? ' cur' : '')}>{link(w, h, name, sec === id && !unit)}<button aria-expanded={!!open[id]} aria-label={(open[id] ? '收合' : '展開') + name} onClick={() => setOpen({ ...open, [id]: !open[id] })}><Icon n={open[id] ? 'up' : 'down'} /></button></div>
+  const fin = (c: string) => items.filter(i => i.course === c).every(i => s.done[i.id])
+  return <div className="menu" ref={box}>
+    {head('main', 'main', 'home', '日文日和')}
+    {open.main && <div className="mb">{link('main', 'home', '首頁', sec === 'main' && unit === 'home')}<b>課程</b>{COURSES.map(c => link('main', 'course-' + c.id, c.name, sec === 'main' && unit === 'course-' + c.id, fin(c.id)))}<b>其他</b>{link('main', 'practice', '練習', sec === 'main' && unit === 'practice')}{link('main', 'words', '單字庫', sec === 'main' && unit === 'words')}</div>}
+    {head('word', 'kotoba', 'home', '基礎單字')}
+    {open.word && <div className="mb">{CATS.map(c => <div key={c}><b>{c}</b>{themes.filter(t => t.cat === c).map(t => t.ready ? link('kotoba', 'theme-' + t.id, t.zh, sec === 'word' && unit === t.id, !!k.done[t.id]) : <span key={t.id} className="wait">{t.zh}（準備中）</span>)}</div>)}</div>}
+    {head('gram', 'kotoba', 'grammar', '基礎文法')}
+    {open.gram && <div className="mb num">{lessons.map((l, i) => link('kotoba', 'g-' + l.id, `${i + 1}　${l.zh}`, sec === 'gram' && unit === l.id, !!k.gram[l.id]))}</div>}
+    <div className="mb flat"><b>單字與文法</b>{link('kotoba', 'practice', '練習', sec === 'drill' && unit === 'practice')}{link('kotoba', 'review', '複習', sec === 'drill' && unit === 'review')}</div>
+    <div className="mb flat last">{link(site, 'config', '設定', sec === 'config')}</div>
+  </div>
+}
+/** 手機上方列與單元選單 */
+export function TopBar({ site, route, title }: { site: Site; route: string; title: string }) {
+  const [on, setOn] = useState(false), ref = useRef<HTMLDivElement>(null), btn = useRef<HTMLButtonElement>(null)
+  useEffect(() => { setOn(false) }, [route])
+  useEffect(() => {
+    if (!on) return
+    ref.current?.focus(); document.body.style.overflow = 'hidden'
+    const e = (x: KeyboardEvent) => { if (x.key === 'Escape') { setOn(false); btn.current?.focus() } }; addEventListener('keydown', e)
+    return () => { document.body.style.overflow = ''; removeEventListener('keydown', e) }
+  }, [on])
+  return <><header className="topbar"><button ref={btn} aria-expanded={on} onClick={() => setOn(true)}><Icon n="menu" />單元</button><span>{title}</span></header>
+    {on && <div className="uback" onClick={() => setOn(false)}><div className="usheet" role="dialog" aria-modal="true" aria-label="選擇單元" tabIndex={-1} ref={ref} onClick={e => { e.stopPropagation(); if ((e.target as Element).closest('a')) setOn(false) }}><div className="uhead"><strong>選擇單元</strong><button className="ic" aria-label="關閉選單" onClick={() => { setOn(false); btn.current?.focus() }}><Icon n="close" /></button></div><Menu site={site} route={route} /></div></div>}</>
+}
+/** 每頁頁尾的版權聲明 */
+export const Copyright = () => <footer className="copy"><p>© 2026 Eric・日文日和　版權所有</p><p>本站的教材編排、文字與插圖僅供個人學習。未經書面同意，請勿轉載、改作、散布或用於商業用途。</p></footer>

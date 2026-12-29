@@ -78,6 +78,10 @@ npm run build    # 檢查教材、型別並建置到 dist
 
 `npm run check` 會一起檢查查不到的字、缺圖和缺中文。
 
+## 全站選單
+
+`src/menu.tsx` 是兩個網站共用的選單（桌面在左側，手機按「單元」開啟）。單元名稱由 `vite.config.ts` 從 `themes.txt`、`grammar.txt` 產生，新增教材後會自動出現。
+
 ## 測試
 
 `tests/e2e.py` 使用 Playwright 和模擬語音：
@@ -100,3 +104,9 @@ python tests/kotoba.py http://localhost:8123/ 截圖資料夾
 - 真人錄音：`src/lib/speech.ts` 的 `utter`，可依句子代號改播音檔。
 - 教材匯入：`src/lib/content.ts` 的 `parseContent`。
 - AI 對話與發音評估需要額外服務，第一版沒有包含。
+
+## 版權
+
+© 2026 Eric・日文日和，版權所有。
+
+這個儲存庫公開只是為了部署網站，沒有授權任何人使用。未經書面同意，請勿複製、改作、散布教材、插圖與程式，或用於商業用途。

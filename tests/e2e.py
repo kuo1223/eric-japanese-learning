@@ -77,6 +77,11 @@ with sync_playwright() as p:
             elif not x[3]: bad.append(x)
     ok(f'固定視窗：{len(seen)} 種詞形的中譯都完整顯示', not bad and len(seen) > 400, bad[:8]); go('config'); g.get_by_role('button', name='單字旁小視窗').click(); go('lesson-d1')
     g.get_by_role('button', name='聽力測驗').click(); ok('聽力遮蔽文字', g.locator('.mask').count() == 5); g.locator('.mask').first.click(); ok('點擊揭示', g.locator('.mask').count() == 4)
+    miss = []
+    for h in ['home', 'course', 'lesson-r1', 'practice', 'quiz-daily', 'review', 'words', 'config']:
+        go(h)
+        if g.locator('.copy').count() != 1: miss.append(h)
+    ok('每頁都有版權聲明', not miss, miss)
     # 所有課程可開啟、所有詞可點
     ids = g.evaluate("fetch('.').then(()=>0)") or None
     bad = []

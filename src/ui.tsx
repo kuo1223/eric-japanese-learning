@@ -9,7 +9,7 @@ import { PUNCT, sayToken, ttsToken } from './lib/content.ts'
 export const Ruby = ({ m, off }: { m: string; off?: boolean }) => <span lang="ja">{parts(m).map((p, i) => p.ruby && !off ? <ruby key={i}>{p.text}<rt>{p.ruby}</rt></ruby> : p.text)}</span>
 
 const ICON: Record<string, string> = {
-  kids: 'M3 11 12 5l9 6M5 10v10h14V10M10 20v-5h4v5M12 5V2h4v2h-4', home: 'M4 11 12 4l8 7v9h-5v-6H9v6H4z', course: 'M4 5h7a2 2 0 0 1 1 2v13a2 2 0 0 0-2-1H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-1h6z', practice: 'M5 4h10l4 4v12H5zM9 13l2 2 4-5', words: 'M4 6h16v13H4zM8 10h8M8 14h5M7 3h10',
+  kids: 'M3 11 12 5l9 6M5 10v10h14V10M10 20v-5h4v5M12 5V2h4v2h-4', menu: 'M4 7h16M4 12h16M4 17h16', home: 'M4 11 12 4l8 7v9h-5v-6H9v6H4z', course: 'M4 5h7a2 2 0 0 1 1 2v13a2 2 0 0 0-2-1H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-1h6z', practice: 'M5 4h10l4 4v12H5zM9 13l2 2 4-5', words: 'M4 6h16v13H4zM8 10h8M8 14h5M7 3h10',
   settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5', play: 'M8 5l11 7-11 7z', pause: 'M8 5v14M16 5v14', star: 'M12 4l2.5 5.2 5.5.7-4 3.9 1 5.7-5-2.8-5 2.8 1-5.7-4-3.9 5.5-.7z', close: 'M6 6l12 12M18 6 6 18', back: 'M14 5l-7 7 7 7', up: 'M6 14l6-6 6 6', down: 'M6 10l6 6 6-6', check: 'M5 12l5 5 9-11', mute: 'M4 10v4h3l5 4V6L7 10zM16 10l5 5M21 10l-5 5',
 }
 export const Icon = ({ n, fill }: { n: string; fill?: boolean }) => <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill={fill ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d={ICON[n]} /></svg>
@@ -104,8 +104,8 @@ export function WordPop({ t, el, detail, close }: { t: Token; el: HTMLElement; d
     const place = () => {
       if (!el.isConnected) return close()
       const a = (el.querySelector('ruby,.t') ?? el).getBoundingClientRect(), box = el.getBoundingClientRect(), w = r.current!.offsetWidth, h = r.current!.offsetHeight, m = 12
-      const wide = innerWidth >= 900, floor = Math.min(innerHeight, document.querySelector('.bar')?.getBoundingClientRect().top ?? innerHeight, wide ? innerHeight : document.querySelector('nav')!.getBoundingClientRect().top)
-      const mid = el.classList.contains('tk') ? box.left + box.width / 2 : a.left + a.width / 2, left = Math.max(wide ? 200 : m, Math.min(mid - w / 2, document.documentElement.clientWidth - w - m))
+      const wide = innerWidth >= 900, floor = Math.min(innerHeight, document.querySelector('.bar')?.getBoundingClientRect().top ?? innerHeight, wide ? innerHeight : document.querySelector('.bot')!.getBoundingClientRect().top)
+      const mid = el.classList.contains('tk') ? box.left + box.width / 2 : a.left + a.width / 2, left = Math.max(wide ? 246 : m, Math.min(mid - w / 2, document.documentElement.clientWidth - w - m))
       const up = box.bottom + h + 14 > floor && box.top - h - 14 > 0
       setP({ left, top: scrollY + (up ? box.top - h - 10 : box.bottom + 10), up, tip: Math.max(16, Math.min(mid - left, w - 16)) })
     }

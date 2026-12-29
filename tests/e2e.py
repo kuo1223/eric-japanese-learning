@@ -1,0 +1,118 @@
+"""端對端測試。先建置並以 http 伺服器提供 dist，語音引擎以模擬物件取代。
+用法：python tests/e2e.py http://localhost:8123/eric-japanese-learning/ 截圖資料夾"""
+import sys, json, re
+from playwright.sync_api import sync_playwright
+URL, SHOT = sys.argv[1], sys.argv[2]
+MOCK = """window.L=[];window.NOVOICE=false;(()=>{let q=0,cur;const s=speechSynthesis;
+s.getVoices=()=>[{name:'Kyoko',lang:'ja-JP',voiceURI:'kyoko'},{name:'Otoya',lang:'ja-JP',voiceURI:'otoya'}];
+window.SpeechSynthesisUtterance=class{constructor(t){this.text=t}};
+s.speak=u=>{L.push([u.text,u.rate,u.voice&&u.voice.name]);if(NOVOICE){setTimeout(()=>u.onerror&&u.onerror({error:'synthesis-failed'}),5);return}const me=++q;cur=u;setTimeout(()=>{if(me!==q)return;u.onstart&&u.onstart();u.onboundary&&u.onboundary({charIndex:0})},5);setTimeout(()=>{if(me===q)u.onend&&u.onend()},window.DUR||40)};
+s.cancel=()=>{q++;const u=cur;cur=null;if(u&&u.onerror)setTimeout(()=>u.onerror({error:'canceled'}),1)};
+Object.defineProperty(s,'speaking',{get:()=>!!cur});})()"""
+fails = []; n = 0
+def ok(name, c, info=''):
+    global n; n += 1; print(('通過 ' if c else '失敗 ') + name, '' if c else info)
+    if not c: fails.append(name)
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    cx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
+    cx.add_init_script(MOCK); g = cx.new_page(); errs = []
+    g.on('pageerror', lambda e: errs.append(str(e))); g.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
+    go = lambda h: (g.evaluate(f"location.hash='{h}'"), g.wait_for_timeout(150))
+    st = lambda: json.loads(g.evaluate("""()=>new Promise(r=>{const o=indexedDB.open('eric-japanese-learning');o.onsuccess=()=>{const t=o.result.transaction('state').objectStore('state'),x={},k=t.getAllKeys(),v=t.getAll();v.onsuccess=()=>{k.result.forEach((a,i)=>x[a]=v.result[i]);o.result.close();r(JSON.stringify(x))}}})"""))
+    said = lambda: g.evaluate('L.splice(0).map(x=>x[0])')
+    shot = lambda f, full=False: g.screenshot(path=f'{SHOT}/{f}.png', full_page=full)
+    g.goto(URL); g.wait_for_selector('.hero'); shot('home')
+    # 閱讀與點字
+    go('lesson-d1'); g.wait_for_selector('.sen'); shot('reader')
+    g.locator('.sen').first.locator('.tk', has_text='壁').click(); t = g.inner_text('.sheet')
+    ok('點「壁」顯示讀音、中文、詞性、例句', all(x in t for x in ['かべ', '牆壁', '名詞', '例句', '收藏']), t); shot('word')
+    g.locator('.kj').first.click(); ok('漢字可看字義與詞中讀音', '在這個詞裡唸「かべ」' in g.inner_text('.sheet'))
+    g.locator('.sheet .main').click(); g.wait_for_timeout(60); ok('單字播放', said()[-1:] == ['かべ'])
+    g.get_by_role('button', name='收藏', exact=True).click(); g.get_by_role('button', name='加入複習').click(); g.wait_for_timeout(100)
+    s = st(); ok('收藏與複習寫入 IndexedDB', '壁' in s['fav'] and 'w:壁' in s['srs'])
+    g.get_by_role('button', name='關閉解說').click(); g.locator('.sen').first.locator('.tk', has_text='仕').click(); t = g.inner_text('.sheet'); ok('點「仕上げ」', 'しあげ' in t and '飾面、收尾、完成' in t); g.keyboard.press('Escape'); ok('Esc 關閉解說', g.locator('.sheet').count() == 0)
+    g.locator('.tk', has_text='使').first.click(); t = g.inner_text('.sheet'); ok('變化形顯示原形與動詞變化', '使う' in g.eval_on_selector('.sheet', "e=>{const c=e.cloneNode(true);c.querySelectorAll('rt').forEach(x=>x.remove());return c.textContent}") and 'て形' in t); shot('verb'); g.keyboard.press('Escape')
+    # 播放
+    said(); g.get_by_role('button', name='播放全文').click(); g.wait_for_timeout(700); a = said(); ok('全文播放依序 5 句', len(a) == 5, a)
+    g.get_by_role('button', name=re.compile('播放：')).nth(1).click(); g.wait_for_timeout(100); a = said(); ok('逐句播放', a == ['どんな木ですか。'], a)
+    g.get_by_role('button', name='逐字', exact=True).click(); g.get_by_role('button', name='下一句').click(); g.wait_for_timeout(900); a = said(); ok('逐字播放逐詞唸', len(a) > 4 and a[0] == 'オーク', a)
+    g.get_by_role('button', name='逐字', exact=True).click()
+    g.get_by_role('button', name='單句循環').click(); g.wait_for_timeout(1500); a = said(); ok('單句循環重複同一句', len(a) >= 2 and len(set(a)) == 1, a); g.get_by_role('button', name='單句循環').click(); g.wait_for_timeout(700); said(); g.wait_for_timeout(700); ok('關閉循環後停止', said() == [])
+    g.get_by_role('button', name='跟讀停頓').click(); g.get_by_role('button', name=re.compile('^(播放全文|繼續播放)$')).click(); g.wait_for_timeout(300); ok('跟讀停頓提示', '換你跟著唸' in g.inner_text('.bar')); g.get_by_role('button', name='暫停', exact=True).click(); g.get_by_role('button', name='跟讀停頓').click()
+    g.get_by_role('button', name=re.compile('播放速度')).click(); g.evaluate('L.length=0'); g.get_by_role('button', name=re.compile('播放：')).first.click(); g.wait_for_timeout(100); ok('切換倍速生效', g.evaluate('L[0][1]') == 0.5, g.evaluate('L'))
+    ok('優先日文聲線', g.evaluate('L[0][2]') == 'Kyoko')
+    g.evaluate('NOVOICE=true'); g.get_by_role('button', name=re.compile('播放：')).first.click(); g.wait_for_timeout(100); ok('播放失敗有提示', '沒有播出聲音' in g.inner_text('.bar')); g.evaluate('NOVOICE=false')
+    # 模式
+    ok('初學：假名＋中文', g.locator('.sen rt').count() > 0 and g.locator('.zh').count() == 5)
+    g.get_by_role('button', name='進階', exact=True).click(); ok('進階：無假名、無中文', g.locator('.sen rt').count() == 0 and g.locator('.zh').count() == 0)
+    g.get_by_role('button', name='挑戰', exact=True).click(); g.get_by_role('button', name='看中文').first.click(); ok('挑戰：按鈕開中文', g.locator('.zh').count() == 1)
+    g.get_by_role('button', name='聽力測驗').click(); ok('聽力遮蔽文字', g.locator('.mask').count() == 5); g.locator('.mask').first.click(); ok('點擊揭示', g.locator('.mask').count() == 4)
+    g.get_by_role('button', name='初學', exact=True).click()
+    # 所有課程可開啟、所有詞可點
+    ids = g.evaluate("fetch('.').then(()=>0)") or None
+    bad = []
+    for l in [f'{c}{i}' for c, k in [('w', 10), ('p', 20), ('t', 10), ('d', 10), ('r', 20), ('hira', 5), ('kata', 5)] for i in range(1, k + 1)]:
+        go('lesson-' + l)
+        if not g.get_by_role('button', name=re.compile('完成這一課|再次完成')).count(): bad.append(l)
+        un = g.evaluate("[...document.querySelectorAll('.sen .pn')].map(e=>e.textContent).filter(x=>!/^[。、]+$/.test(x))")
+        if un: bad.append((l, un))
+        if g.evaluate('document.documentElement.scrollWidth') > 390: bad.append((l, '橫向捲動'))
+    ok('80 課全部可開啟，所有詞可點，無橫向捲動', not bad, bad)
+    # 單字課完成 → 複習
+    go('lesson-w1'); shot('wordlesson', True); g.get_by_role('button', name='完成這一課').click(); g.wait_for_timeout(100); s = st(); ok('完成課程後加入複習', 'w1' in s['done'] and 'w:私' in s['srs'])
+    go('lesson-hira1'); shot('kana'); go('course'); shot('course')
+    g.get_by_role('button', name=re.compile('加入學習順序')).nth(2).click(); g.get_by_role('button', name=re.compile('加入學習順序')).nth(4).click(); g.wait_for_timeout(100); a = st()['plan']; g.get_by_role('button', name='調整順序').click(); g.get_by_role('button', name=re.compile('下移')).first.click(); g.wait_for_timeout(100); ok('自訂學習順序可調整', st()['plan'] == a[::-1], [a, st()['plan']])
+    # 練習：每題型答完
+    def answer(right=True):
+        q = g.inner_text('.ask')
+        if g.locator('.ops').count(): g.locator('.ops button').first.click()
+        elif g.locator('.slot').count():
+            while g.locator('.slot+.row button').count(): g.locator('.slot+.row button').first.click()
+            g.get_by_role('button', name='確認答案').click()
+        else: g.fill('#kana-in', 'zzz'); g.get_by_role('button', name='確認').click()
+        g.wait_for_selector('.fb')
+    for k in ['listen', 'particle', 'scene', 'input', 'kana', 'order', 'daily', 'lesson-w3', 'lesson-t1', 'lesson-r1', 'lesson-hira5']:
+        go('quiz-' + k); g.wait_for_timeout(100); m = 0; first = True
+        while g.locator('.ask').count() and m < 20:
+            answer()
+            if first: shot('quiz-' + k); first = False
+            if '看結果' in g.inner_text('.fb'): g.locator('.fb .main').click(); break
+            g.locator('.fb .main').click(); m += 1
+        ok('題型可完成：' + k, g.locator('.result').count() == 1)
+    s = st(); w0 = len(s['wrong']); ok('答錯進入錯題與複習', w0 > 5 and any(v['wrong'] > 0 for v in s['srs'].values()), w0)
+    # 正確答案路徑
+    go('quiz-input'); g.wait_for_timeout(80); ja = g.inner_text('.q'); kana = {l.split('|')[0]: l for l in open('src/content/lexicon.txt')}
+    mk = next(k for k in kana if re.sub(r'\{(.*?)\|.*?\}', r'\1', k.split('#')[0]) == ja) if False else None
+    lex = {}
+    for l in open('src/content/lexicon.txt'):
+        m = re.match(r'((?:\{[^}]*\}|[^|{])+)\|', l)
+        if m: lex.setdefault(re.sub(r'\{(.*?)\|(.*?)\}', r'\1', m[1]), re.sub(r'\{(.*?)\|(.*?)\}', r'\2', m[1]))
+    g.fill('#kana-in', lex[ja]); g.get_by_role('button', name='確認').click(); ok('正確讀音判對', '答對了' in g.inner_text('.fb'))
+    go('quiz-wrong'); g.wait_for_selector('.ask'); ok('錯題重練可開始', True)
+    # 複習卡
+    go('review'); g.get_by_role('button', name='看答案').click(); shot('review'); g.get_by_role('button', name='記得', exact=True).click(); g.wait_for_timeout(100); ok('複習卡推進', any(v['box'] == 1 for v in st()['srs'].values()))
+    # 自訂教材
+    go('words'); shot('words'); g.fill('#find', '牆'); ok('單字搜尋（中文）', '壁' in g.inner_text('.list')); g.fill('#find', 'kabe'); ok('單字搜尋（羅馬字）', '壁' in g.inner_text('.list'))
+    g.get_by_role('button', name='我的教材').click(); g.fill('#c-ja', '巾木'); g.fill('#c-kana', 'はばき'); g.fill('#c-zh', '踢腳板'); g.get_by_role('button', name='室內設計', exact=True).click(); g.get_by_role('button', name='新增', exact=True).click()
+    g.get_by_role('button', name='例句', exact=True).click(); g.fill('#c-ja', '白い巾木を使います。'); g.fill('#c-zh', '使用白色踢腳板。'); g.get_by_role('button', name='新增', exact=True).click(); g.wait_for_timeout(100); shot('mine', True)
+    g.locator('.mine .tk', has_text='巾木').click(); ok('自訂例句可點字，且認得自訂單字', '踢腳板' in g.inner_text('.sheet')); g.keyboard.press('Escape')
+    g.get_by_role('button', name='加入複習').first.click(); g.wait_for_timeout(100); ok('自訂教材加入複習', any(k.startswith('c:') for k in st()['srs']))
+    g.get_by_role('button', name='刪除').first.click(); g.get_by_role('button', name='復原').click(); g.wait_for_timeout(100); ok('刪除可復原', len(st()['custom']) == 2)
+    # 備份還原
+    go('config'); shot('config', True)
+    with g.expect_download() as d: g.get_by_role('button', name='匯出 JSON 備份').click()
+    f = d.value.path(); before = st(); J = json.load(open(f)); ok('匯出備份檔', J['data']['custom'] == before['custom'])
+    g.get_by_role('button', name='清除全部學習資料').click(); g.get_by_role('button', name='確定清除').click(); g.wait_for_timeout(200); ok('清除資料', st()['custom'] == [])
+    g.fill('#paste', '{"app":"x"}'); g.get_by_role('button', name='讀取貼上的內容').click(); ok('拒絕錯誤備份', '不是本 App 的備份檔' in g.inner_text('main')); g.fill('#paste', '')
+    g.set_input_files('#backup-file', {'name': 'b.json', 'mimeType': 'application/json', 'buffer': open(f, 'rb').read()}); g.get_by_role('button', name='還原並取代').click(); g.wait_for_timeout(300); a = st(); ok('還原後完全一致', all(a[k] == before[k] for k in ['custom', 'srs', 'fav', 'done', 'wrong', 'plan', 'settings']), '')
+    # 深色
+    g.get_by_role('button', name='深色').click(); go('home'); shot('home-dark', True); go('config'); g.get_by_role('button', name='跟隨系統').click()
+    # 關閉後保留、離線
+    g.wait_for_timeout(500); g.close(); g = cx.new_page(); g.on('pageerror', lambda e: errs.append(str(e))); g.goto(URL); g.wait_for_selector('.hero'); s = st(); ok('關閉網頁後進度保留', 'w1' in s['done'] and len(s['custom']) == 2)
+    g.evaluate('navigator.serviceWorker.ready.then(()=>1)'); g.wait_for_timeout(1500); cx.set_offline(True); g.reload(); g.wait_for_selector('.hero'); go('lesson-r20'); ok('離線重新載入並開啟課程', g.locator('.sen').count() == 5); go('lesson-d5'); ok('離線可開啟沒看過的課程', g.locator('.sen').count() == 5); cx.set_offline(False)
+    m = g.evaluate("fetch('manifest.webmanifest').then(r=>r.json())"); ok('PWA 資訊清單', m['display'] == 'standalone' and len(m['icons']) == 3)
+    ok('無程式錯誤', not errs, errs)
+    # 桌面
+    dx = b.new_context(viewport={'width': 1280, 'height': 800}); dx.add_init_script(MOCK); g = dx.new_page(); g.goto(URL + '#lesson-r12'); g.wait_for_selector('.sen'); g.locator('.tk', has_text='照').first.click(); shot('desktop'); ok('桌面版無橫向捲動', g.evaluate('document.documentElement.scrollWidth') <= 1280); b.close()
+print(f'\n{n - len(fails)}/{n} 通過'); sys.exit(bool(fails))

@@ -1,0 +1,98 @@
+/** 學習資料：記憶體狀態 + IndexedDB。資料庫名稱獨立，不會碰到同網域的其他系統。 */
+import { useSyncExternalStore } from 'react'
+import type { Question } from './quiz.ts'
+
+export interface Srs { box: number; due: number; right: number; wrong: number }
+export interface Custom { id: string; kind: 'word' | 'sentence'; ja: string; kana: string; zh: string; note: string; cat: string; at: number }
+export interface Day { sec: number; right: number; total: number; review: number; lessons: number }
+export interface Settings { goal: number; theme: 'auto' | 'light' | 'dark'; size: number; voice: string; rate: number; romaji: boolean; mode: 'beginner' | 'advanced' | 'challenge'; level: string }
+export interface State {
+  settings: Settings; done: Record<string, number>; last: string; plan: string[]
+  srs: Record<string, Srs>; fav: Record<string, number>; wrong: Record<string, { q: Question; n: number; at: number }>
+  custom: Custom[]; days: Record<string, Day>
+}
+export const fresh = (): State => ({ settings: { goal: 10, theme: 'auto', size: 1, voice: '', rate: 1, romaji: false, mode: 'beginner', level: 'n5' }, done: {}, last: '', plan: [], srs: {}, fav: {}, wrong: {}, custom: [], days: {} })
+const DB = 'eric-japanese-learning', ST = 'state', KEYS = Object.keys(fresh()) as (keyof State)[]
+let state = fresh(), db: IDBDatabase | undefined
+const subs = new Set<() => void>(); const emit = () => subs.forEach(f => f())
+export let storageError = ''
+const chan = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(DB) : undefined
+
+function openDb() {
+  return new Promise<IDBDatabase>((ok, no) => { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore(ST); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); r.onblocked = () => no(new Error('資料庫被佔用')) })
+}
+function readAll() {
+  return new Promise<Partial<State>>((ok, no) => {
+    const out: any = {}, t = db!.transaction(ST), s = t.objectStore(ST)
+    for (const k of KEYS) { const r = s.get(k); r.onsuccess = () => { if (r.result !== undefined) out[k] = r.result } }
+    t.oncomplete = () => ok(out); t.onerror = () => no(t.error)
+  })
+}
+const merge = (p: Partial<State>): State => { const f = fresh(); return { ...f, ...p, settings: { ...f.settings, ...p.settings } } }
+export async function init() {
+  try {
+    db = await openDb(); state = merge(await readAll())
+    db.onclose = () => { db = undefined }
+    navigator.storage?.persist?.().catch(() => {})
+    if (chan) chan.onmessage = async () => { if (db) { state = merge(await readAll()); emit() } }
+  } catch { storageError = '這個瀏覽器目前無法儲存資料，關閉後進度會消失。請關閉無痕模式，或改用 Safari、Chrome 開啟。' }
+  emit()
+}
+async function persist(keys: (keyof State)[]) {
+  try {
+    db ??= await openDb()
+    const t = db.transaction(ST, 'readwrite'); for (const k of keys) t.objectStore(ST).put(state[k], k)
+    await new Promise<void>((ok, no) => { t.oncomplete = () => ok(); t.onerror = t.onabort = () => no(t.error) }); chan?.postMessage(1)
+  } catch { storageError = '剛才的進度沒有存成功。請先到設定匯出備份，再重新開啟。'; emit() }
+}
+export const get = () => state
+export function set(p: Partial<State>) { state = { ...state, ...p }; emit(); return persist(Object.keys(p) as (keyof State)[]) }
+export const useStore = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f) }, get)
+export const setting = (p: Partial<Settings>) => set({ settings: { ...state.settings, ...p } })
+
+export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const zero: Day = { sec: 0, right: 0, total: 0, review: 0, lessons: 0 }
+export const today = (s = state) => s.days[dayKey()] ?? zero
+export function bump(p: Partial<Day>) { const d = { ...today() }; for (const k of Object.keys(p) as (keyof Day)[]) d[k] += p[k]!; return set({ days: { ...state.days, [dayKey()]: d } }) }
+export function streak(s: State) {
+  const on = (d: Date) => { const x = s.days[dayKey(d)]; return !!x && (x.sec >= 60 || x.total > 0 || x.review > 0 || x.lessons > 0) }
+  const d = new Date(); let n = 0; if (!on(d)) d.setDate(d.getDate() - 1)
+  while (on(d)) { n++; d.setDate(d.getDate() - 1) } return n
+}
+
+export const GAP = [1, 3, 7, 14, 30, 60], DAY = 864e5
+/** 到期日以當地日期計算，明天的卡片明天凌晨 4 點就會出現 */
+export const dueIn = (days: number) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(4, 0, 0, 0); return +d }
+export const due = (s: State, now = Date.now()) => Object.keys(s.srs).filter(k => s.srs[k].due <= now).sort((a, b) => s.srs[a].due - s.srs[b].due)
+export const familiar = (s: State) => Object.entries(s.srs).filter(([k, v]) => k[0] !== 'k' && v.box >= 3).length
+export function addSrs(keys: string[], when = Date.now()) { const srs = { ...state.srs }; for (const k of keys) if (!srs[k]) srs[k] = { box: 0, due: when, right: 0, wrong: 0 }; return set({ srs }) }
+export function dropSrs(k: string) { const srs = { ...state.srs }; delete srs[k]; return set({ srs }) }
+export function grade(k: string, ok: boolean) {
+  const o = state.srs[k] ?? { box: 0, due: 0, right: 0, wrong: 0 }
+  const n = ok ? { ...o, box: Math.min(o.box + 1, 6), due: dueIn(GAP[Math.min(o.box, 5)]), right: o.right + 1 } : { ...o, box: 0, due: dueIn(1), wrong: o.wrong + 1 }
+  set({ srs: { ...state.srs, [k]: n } }); return bump({ review: 1 })
+}
+export function answered(q: Question, ok: boolean) {
+  bump({ total: 1, right: ok ? 1 : 0 })
+  const wrong = { ...state.wrong }
+  if (ok) delete wrong[q.id]; else wrong[q.id] = { q, n: (wrong[q.id]?.n ?? 0) + 1, at: Date.now() }
+  const srs = { ...state.srs }
+  if (!ok) for (const k of q.keys) srs[k] = { ...(srs[k] ?? { right: 0 }), box: 0, due: Date.now(), wrong: (srs[k]?.wrong ?? 0) + 1 }
+  return set({ wrong, srs })
+}
+
+export const exportJson = () => JSON.stringify({ app: DB, version: 1, exportedAt: new Date().toISOString(), data: state }, null, 1)
+const obj = (x: unknown): x is Record<string, any> => !!x && typeof x === 'object' && !Array.isArray(x)
+export function parseBackup(text: string): State {
+  let j: any; try { j = JSON.parse(text) } catch { throw new Error('檔案不是有效的 JSON，請確認選到正確的備份檔。') }
+  if (j?.app !== DB || !obj(j.data)) throw new Error('這不是本 App 的備份檔。')
+  if (j.version > 1) throw new Error('備份來自較新版本，請先更新 App。')
+  const d = j.data, str = (x: unknown) => typeof x === 'string', num = (x: unknown) => typeof x === 'number' && isFinite(x as number)
+  const all = (o: unknown, f: (v: any) => boolean) => obj(o) && Object.values(o).every(f)
+  const good = obj(d.settings) && str(d.last) && all(d.done, num) && all(d.fav, num) && Array.isArray(d.plan) && d.plan.every(str)
+    && all(d.srs, v => obj(v) && num(v.box) && num(v.due)) && all(d.days, v => obj(v) && num(v.sec) && num(v.total))
+    && all(d.wrong, v => obj(v) && obj(v.q) && str(v.q.id) && Array.isArray(v.q.keys)) && Array.isArray(d.custom) && d.custom.every((c: any) => obj(c) && ['id', 'ja', 'kana', 'zh', 'note', 'cat', 'kind'].every(k => str(c[k])))
+  if (!good) throw new Error('備份內容不完整，沒有變更任何資料。')
+  return merge(Object.fromEntries(KEYS.map(k => [k, d[k]])))
+}
+export async function replaceAll(s: State) { state = s; emit(); await persist(KEYS) }

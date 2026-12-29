@@ -1,0 +1,114 @@
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { parts, forms, POS, isVerb, type Lemma } from './lib/japanese.ts'
+import type { Sentence, Token } from './lib/content.ts'
+import { C } from './lib/data.ts'
+import { addSrs, dropSrs, set, setting, useStore } from './lib/store.ts'
+import { lineOf, play, speak, stop, useSpeech, useVoices } from './lib/speech.ts'
+import { PUNCT, sayToken } from './lib/content.ts'
+
+export const Ruby = ({ m, off }: { m: string; off?: boolean }) => <span lang="ja">{parts(m).map((p, i) => p.ruby && !off ? <ruby key={i}>{p.text}<rt>{p.ruby}</rt></ruby> : p.text)}</span>
+
+const ICON: Record<string, string> = {
+  home: 'M4 11 12 4l8 7v9h-5v-6H9v6H4z', course: 'M4 5h7a2 2 0 0 1 1 2v13a2 2 0 0 0-2-1H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-1h6z', practice: 'M5 4h10l4 4v12H5zM9 13l2 2 4-5', words: 'M4 6h16v13H4zM8 10h8M8 14h5M7 3h10',
+  settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5', play: 'M8 5l11 7-11 7z', pause: 'M8 5v14M16 5v14', star: 'M12 4l2.5 5.2 5.5.7-4 3.9 1 5.7-5-2.8-5 2.8 1-5.7-4-3.9 5.5-.7z', close: 'M6 6l12 12M18 6 6 18', back: 'M14 5l-7 7 7 7', up: 'M6 14l6-6 6 6', down: 'M6 10l6 6 6-6', check: 'M5 12l5 5 9-11',
+}
+export const Icon = ({ n, fill }: { n: string; fill?: boolean }) => <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill={fill ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d={ICON[n]} /></svg>
+
+/* 全域操作：開啟單字、導覽、提示 */
+interface Ctx { open: (t: Token) => void; go: (h: string) => void; toast: (m: string, undo?: () => void) => void; sel?: Token }
+export const App = createContext<Ctx>(null!)
+export const useApp = () => useContext(App)
+export const lemmaToken = (l: Lemma): Token => ({ markup: l.markup, surface: l.surface, kana: l.kana, lemma: l })
+
+/** 可逐詞點擊的日文句子 */
+export function Tokens({ tokens, ruby = true, romaji, active = -1 }: { tokens: Token[]; ruby?: boolean; romaji?: boolean; active?: number }) {
+  const { open, sel } = useApp()
+  const tap = (t: Token, el: HTMLElement) => { open(t); if (innerWidth < 900 && !el.closest('.sheet')) setTimeout(() => { const over = el.getBoundingClientRect().bottom - innerHeight * .36; if (over > 0) scrollBy({ top: over }) }, 60) }
+  const one = (t: Token, i: number) => t.lemma
+    ? <button key={i} className={'tk' + (active === i ? ' now' : '') + (sel === t ? ' sel' : '')} onClick={e => tap(t, e.currentTarget)}><Ruby m={t.markup} off={!ruby} />{romaji && <small>{toRomaji(sayToken(t))}</small>}</button>
+    : <span key={i} className="pn">{t.surface}</span>
+  /* 標點和前一個詞綁在一起，避免出現在行首 */
+  return <span className="toks" lang="ja">{tokens.map((t, i) => PUNCT.test(t.surface) && i ? null : tokens[i + 1] && PUNCT.test(tokens[i + 1].surface) ? <span className="grp" key={i}>{one(t, i)}{one(tokens[i + 1], i + 1)}</span> : one(t, i))}</span>
+}
+
+export function Sheet({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
+  const r = useRef<HTMLDivElement>(null)
+  useEffect(() => { const prev = document.activeElement as HTMLElement | null; r.current?.focus({ preventScroll: true }); const k = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }; addEventListener('keydown', k); return () => { removeEventListener('keydown', k); prev?.focus?.({ preventScroll: true }) } }, [])
+  return <aside className="sheet" role="dialog" aria-label={title} tabIndex={-1} ref={r}>{children}</aside>
+}
+
+export function WordSheet({ t, close }: { t: Token; close: () => void }) {
+  const s = useStore(), { toast } = useApp(), l = t.lemma!, key = 'w:' + l.id, custom = l.id.startsWith('custom:')
+  const [k, setK] = useState(''), fs = forms(l), ex = C.examples.get(l.id)?.slice(0, 3) ?? [], sp = useSpeech()
+  useEffect(() => { setK('') }, [t])
+  const ks = [...new Set([...l.surface].filter(c => C.kanji.has(c)))]
+  const seg = parts(l.markup), use = (c: string) => { const p = seg.find(p => p.text.includes(c)); return p?.ruby ? (p.text.length > 1 ? `「${p.text}」整組唸「${p.ruby}」，是特別讀法` : `在這個詞裡唸「${p.ruby}」`) : '' }
+  const kinfo = k ? C.kanji.get(k) : undefined
+  const same = k ? [...C.lex.values()].filter(x => x.id !== l.id && x.surface.includes(k)).slice(0, 5) : []
+  const fav = !!s.fav[l.id], inSrs = !!s.srs[key]
+  return <Sheet title={t.surface + ' 的解說'} close={close}>
+    <div className="sh-top"><div><div className="sh-w"><Ruby m={t.markup} /></div><div className="muted"><span lang="ja">{t.kana}</span>　{toRomaji(sayToken(t))}</div></div>
+      <div className="row"><button className="ic main" aria-label="播放發音" onClick={() => speak(sayToken(t))}><Icon n="play" fill /></button><button className="ic" aria-label="關閉解說" onClick={close}><Icon n="close" /></button></div></div>
+    {sp.error && <p className="err" role="alert">{sp.error}</p>}
+    <p className="sh-zh">{t.gloss ?? l.zh}</p>
+    <p><span className="tag">{POS[l.pos] ?? l.pos}</span>{t.form && <>　這裡是<b>{t.form.name}</b></>}</p>
+    {l.surface !== t.surface && <p>原形：<Ruby m={l.markup} />（<span lang="ja">{l.kana}</span>）</p>}
+    {l.note && <p>{l.note}</p>}
+    <div className="row wrap"><button aria-pressed={fav} className={fav ? 'on' : ''} onClick={() => { const f = { ...s.fav }; if (fav) delete f[l.id]; else f[l.id] = Date.now(); set({ fav: f }) }}><Icon n="star" fill={fav} />{fav ? '已收藏' : '收藏'}</button>
+      {!custom && <button className={inSrs ? 'on' : ''} onClick={() => { if (inSrs) { const o = s.srs[key]; dropSrs(key); toast('已移出複習', () => set({ srs: { ...s.srs, [key]: o } })) } else { addSrs([key]); toast('已加入複習') } }}>{inSrs ? '已在複習' : '加入複習'}</button>}</div>
+    {ks.length > 0 && <><h3>漢字</h3><div className="row wrap">{ks.map(c => <button key={c} className={'kj' + (k === c ? ' on' : '')} lang="ja" aria-expanded={k === c} onClick={() => setK(k === c ? '' : c)}>{c}</button>)}</div>
+      {kinfo && <div className="box"><b>{kinfo.zh}</b>{kinfo.note && <>　台灣字形：{kinfo.note}</>}<br />{use(k)}{same.length > 0 && <p>同字詞彙：{same.map((x, i) => <span key={x.id}>{i > 0 && '、'}<Ruby m={x.markup} />（{x.zh.split(/[、；]/)[0]}）</span>)}</p>}</div>}</>}
+    {ex.length > 0 && <><h3>例句</h3>{ex.map(e => <div className="ex" key={e.id}><button className="ic" aria-label={'播放例句：' + e.text} onClick={() => play([lineOf('ex' + e.id, e.tokens)])}><Icon n="play" fill /></button><div><Tokens tokens={e.tokens} active={sp.key === 'ex' + e.id ? sp.tok : -1} /><p className="muted">{e.zh}</p></div></div>)}</>}
+    {fs.length > 0 && <details open={isVerb(l.pos) && !!t.form}><summary>{isVerb(l.pos) ? '動詞變化' : '詞形變化'}</summary><table><tbody>{fs.map(f => <tr key={f.name} className={f.surface === t.surface ? 'hit' : ''}><th scope="row">{f.name}</th><td><Ruby m={f.markup} /></td></tr>)}</tbody></table></details>}
+  </Sheet>
+}
+
+export function PlayBar({ sentences }: { sentences: { key: string; tokens: Token[] }[] }) {
+  const s = useStore(), sp = useSpeech(), [words, setW] = useState(false), [shadow, setS] = useState(false), [loop, setL] = useState(false), at = useRef(0)
+  const i = sentences.findIndex(x => x.key === sp.key); if (i >= 0) at.current = i
+  const start = (from: number) => play(sentences.slice(from).map(x => lineOf(x.key, x.tokens)), { words, shadow, done: () => { at.current = 0 } })
+  const one = (n: number) => { at.current = n; play([lineOf(sentences[n].key, sentences[n].tokens)], { words, shadow, loop }) }
+  const mine = sp.playing && i >= 0, n = sentences.length
+  return <div className="bar">
+    {sp.error && <p className="err" role="alert">{sp.error}</p>}
+    {sp.waiting && <p role="status">換你跟著唸</p>}
+    <div className="row"><button className="main grow" onClick={() => mine ? stop() : start(at.current)}><Icon n={mine ? 'pause' : 'play'} fill={!mine} />{mine ? '暫停' : at.current ? '繼續播放' : '播放全文'}</button>
+      <button className="ic" aria-label="上一句" onClick={() => one(Math.max(0, at.current - 1))}><Icon n="up" /></button><button className="ic" aria-label="下一句" onClick={() => one(Math.min(n - 1, at.current + 1))}><Icon n="down" /></button>
+      <Rate /></div>
+    <div className="row opts"><button aria-pressed={words} onClick={() => { stop(); setW(!words) }}>逐字</button><button aria-pressed={shadow} onClick={() => { stop(); setS(!shadow) }}>跟讀停頓</button><button aria-pressed={loop} onClick={() => { if (mine && !loop) { setL(true); play([lineOf(sentences[at.current].key, sentences[at.current].tokens)], { words, shadow, loop: true }) } else { stop(); setL(!loop); if (!loop) { const c = sentences[at.current]; play([lineOf(c.key, c.tokens)], { words, shadow, loop: true }) } } }}>單句循環</button></div>
+  </div>
+}
+export const Rate = () => { const r = useStore().settings.rate, a = [.5, .75, 1]; return <button aria-label={`播放速度 ${r}，按下切換`} onClick={() => setting({ rate: a[(a.indexOf(r) + 1) % 3] })}>{r === 1 ? '1.0' : r}×</button> }
+export const Voices = () => { const s = useStore(), v = useVoices(); return v.length ? <select id="voice" value={s.settings.voice} onChange={e => { setting({ voice: e.target.value }); speak('こんにちは。今日はいい天気です。') }}><option value="">自動選擇</option>{v.map(x => <option key={x.voiceURI} value={x.voiceURI}>{x.name}</option>)}</select> : <p className="muted">目前沒有偵測到日文聲線。iPhone 請到「設定 → 輔助使用 → 朗讀內容 → 聲音 → 日文」下載。</p> }
+
+export const Seg = <T extends string | number>({ value, set, items, label }: { value: T; set: (v: T) => void; items: [T, string][]; label: string }) => <div className="seg" role="group" aria-label={label}>{items.map(([v, n]) => <button key={v} aria-pressed={v === value} onClick={() => set(v)}>{n}</button>)}</div>
+export const Bar = ({ v, label }: { v: number; label: string }) => <div className="pg" role="progressbar" aria-label={label} aria-valuenow={Math.round(v * 100)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: Math.min(100, v * 100) + '%' }} /></div>
+
+export function SentenceRow({ s, mask, onMask }: { s: Sentence; mask: boolean; onMask?: () => void }) {
+  const st = useStore().settings, sp = useSpeech(), on = sp.key === s.id, r = useRef<HTMLDivElement>(null), [zh, setZh] = useState(false)
+  useEffect(() => { setZh(false) }, [st.mode])
+  useEffect(() => { if (on && r.current) { const b = r.current.getBoundingClientRect(); if (b.top < 60 || b.bottom > innerHeight - 230) r.current.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }) } }, [on])
+  return <div className={'sen' + (on ? ' on' : '')} ref={r}>
+    <button className="ic" aria-label={mask ? '播放這一句' : '播放：' + s.text} onClick={() => on ? stop() : play([lineOf(s.id, s.tokens)])}><Icon n={on ? 'pause' : 'play'} fill={!on} /></button>
+    <div>{s.speaker && <span className="tag">{s.speaker}</span>}
+      {mask ? <button className="mask" onClick={onMask}>文字已遮蔽，聽完點這裡顯示</button> : <><Tokens tokens={s.tokens} ruby={st.mode === 'beginner'} romaji={st.romaji && st.mode === 'beginner'} active={on ? sp.tok : -1} />
+        {st.mode === 'beginner' || zh ? <p className="zh">{s.zh}</p> : st.mode === 'challenge' && <button className="link" onClick={() => setZh(true)}>看中文</button>}</>}</div></div>
+}
+
+/* 假名轉羅馬字（平文式） */
+const RT: Record<string, string> = {}
+'あa いi うu えe おo かka きki くku けke こko さsa しshi すsu せse そso たta ちchi つtsu てte とto なna にni ぬnu ねne のno はha ひhi ふfu へhe ほho まma みmi むmu めme もmo やya ゆyu よyo らra りri るru れre ろro わwa をo んn がga ぎgi ぐgu げge ごgo ざza じji ずzu ぜze ぞzo だda ぢji づzu でde どdo ばba びbi ぶbu べbe ぼbo ぱpa ぴpi ぷpu ぺpe ぽpo ぁa ぃi ぅu ぇe ぉo'.split(' ').forEach(x => { RT[x[0]] = x.slice(1) })
+export function toRomaji(k: string) {
+  const h = k.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 96)); let o = '', dbl = false
+  for (let i = 0; i < h.length; i++) {
+    const c = h[i], n = h[i + 1]
+    if (c === 'っ') { dbl = true; continue }
+    if (c === 'ー') { o += o.slice(-1); continue }
+    let r = RT[c] ?? c
+    if (n && 'ゃゅょ'.includes(n)) { const y = { ゃ: 'a', ゅ: 'u', ょ: 'o' }[n]!; r = /^(sh|ch|j)/.test(r) ? r.slice(0, -1) + y : r.slice(0, -1) + 'y' + y; i++ }
+    else if (n && 'ぁぃぇぉ'.includes(n) && r.length > 1) { r = r.slice(0, -1) + RT[n]; i++ }
+    if (dbl) { r = (r.startsWith('ch') ? 't' : r[0]) + r; dbl = false }
+    o += r
+  }
+  return o
+}

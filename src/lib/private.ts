@@ -1,35 +1,35 @@
-/** 管理者用的私人教材：內容只存在使用者的裝置，不在這個公開儲存庫。這裡只有解析格式和密碼比對 */
+/** 管理者用的私人教材。儲存庫是公開的，所以內容用密碼加密後才放進 src/content/private.json。
+ * 四位數密碼只能避免別人隨手看到，擋不住有心破解的人，機密資料不要放在這裡 */
 import { parseLexicon, parseTokens, type Sentence } from './content.ts'
-import { POS, type Lemma } from './japanese.ts'
+import type { Lemma } from './japanese.ts'
 
+export interface PrivateDoc { title: string; zh: string; sentences: Sentence[]; errors: string[] }
 /** 以 | 分欄，略過注音標記裡的 | */
 const cols = (s: string) => s.replace(/\{([^|}]+)\|([^}]+)\}/g, '{$1¦$2}').split('|').map(x => x.replace(/¦/g, '|').trim())
-const isWord = (s: string) => { const c = cols(s); return c.length > 2 && c[1].replace(/!$/, '') in POS }
-export interface PrivateDoc { title: string; zh: string; sentences: Sentence[]; errors: string[] }
-/** 內容碼格式：第一行「# 日文標題|中文標題」；「+ 」開頭是補充字典，格式同 lexicon.txt；其餘每行「日文|中文」，寫法同 lessons.txt。
- * 從預覽畫面複製時，行首的「# 」「+ 」可能不見或變成清單符號，所以第一行一律當標題，字典行看第二欄是不是詞性 */
+/** 格式：第一行「# 日文標題|中文標題」；「+ 」開頭是補充字典，格式同 lexicon.txt；其餘每行「日文|中文」，寫法同 lessons.txt */
 export function parsePrivate(raw: string, base: Map<string, Lemma>): PrivateDoc {
-  const errors: string[] = [], out: PrivateDoc = { title: '', zh: '', sentences: [], errors }
-  const lines = raw.split('\n').map(x => x.trim()).filter(x => x && !x.startsWith('```')).map(x => x.replace(/^[+＋•●◦▪‣·*\-–]\s*/, '')).filter(Boolean), head = lines.shift() ?? ''
-  if (isWord(head) || !cols(head)[1]) { errors.push('找不到開頭的標題，可能沒有複製到第一行。'); return out }
-  ;[out.title, out.zh = ''] = cols(head.replace(/^[#＃]+/, ''))
+  const errors: string[] = [], lines = raw.split('\n').map(x => x.trim()).filter(Boolean), [title, zh = ''] = cols((lines.shift() ?? '').replace(/^#/, ''))
   /* 主字典日後可能收錄同一個字，所以重複時以補充字典為準，不算錯 */
-  const lex = new Map([...base, ...parseLexicon(lines.filter(isWord).join('\n'), errors)])
-  for (const line of lines) {
-    if (isWord(line)) continue
-    const p = cols(line)
-    if (!p[0] || !p[1]) { errors.push('缺少日文或中文：' + line); continue }
-    try {
-      const tokens = parseTokens(p[0], lex, errors)
-      out.sentences.push({ id: `priv-${out.sentences.length + 1}`, tokens, text: tokens.map(t => t.surface).join(''), kana: tokens.map(t => t.kana).join(''), zh: p[1], lesson: 'priv' })
-    } catch (e) { errors.push((e as Error).message) }
-  }
-  if (!out.sentences.length) errors.push('內容碼裡沒有句子。')
-  return out
+  const lex = new Map([...base, ...parseLexicon(lines.filter(x => x[0] === '+').map(x => x.slice(1).trim()).join('\n'), errors)])
+  const sentences = lines.filter(x => x[0] !== '+').map((line, i): Sentence => {
+    const [ja, zh] = cols(line), tokens = parseTokens(ja, lex, errors); if (!zh) errors.push('缺少中文：' + line)
+    return { id: `priv-${i + 1}`, tokens, text: tokens.map(t => t.surface).join(''), kana: tokens.map(t => t.kana).join(''), zh: zh ?? '', lesson: 'priv' }
+  })
+  return { title, zh, sentences, errors }
 }
-/** 密碼只存雜湊值。四位數只能擋隨手翻看，真正的保護是內容不上網 */
-export async function pinHash(pin: string, salt: string) {
-  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin))
-  return Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('')
+
+export interface Sealed { n: number; salt: string; iv: string; data: string }
+const b64 = (b: Uint8Array) => btoa(Array.from(b, x => String.fromCharCode(x)).join('')), raw = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0))
+async function key(pin: string, salt: Uint8Array<ArrayBuffer>, n: number) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey'])
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: n }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
 }
-export const newSalt = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), x => x.toString(16).padStart(2, '0')).join('')
+export async function seal(text: string, pin: string, n = 600_000): Promise<Sealed> {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12))
+  return { n, salt: b64(salt), iv: b64(iv), data: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await key(pin, salt, n), new TextEncoder().encode(text)))) }
+}
+/** 密碼不對時回傳 undefined */
+export async function unseal(s: Sealed, pin: string) {
+  const k = await key(pin, raw(s.salt), s.n)
+  try { return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw(s.iv) }, k, raw(s.data))) } catch { return undefined }
+}

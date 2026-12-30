@@ -130,11 +130,12 @@ npm run build    # 檢查教材、型別並建置到 dist
 
 ## 管理者用
 
-選單的「管理者用」（`#admin`，畫面在 `src/admin.tsx`）用四位數密碼進入，閱讀方式和短文教材相同。這個儲存庫和網站都是公開的，所以**內容、譯文和密碼都不要寫進程式、測試、開發歷程或 commit 訊息**。
+選單的「管理者用」（`#admin`，畫面在 `src/admin.tsx`）用四位數密碼進入，閱讀方式和短文教材相同。這個儲存庫和網站都是公開的，所以**內容、譯文和密碼都不要用明文寫進程式、測試、開發歷程或 commit 訊息**。
 
-- 內容以「內容碼」貼進頁面，和密碼的雜湊值一起存在日文日和資料庫的 `priv`，會進備份檔。換裝置時還原備份，或重新設定密碼再貼一次。
-- 內容碼第一行是 `# 日文標題|中文標題`；`+ ` 開頭是補充字典，格式同 `lexicon.txt`；其餘每行 `日文|中文`，寫法同 `lessons.txt`。行首符號在複製時不見也能辨認。解析在 `src/lib/private.ts`。
-- 四位數密碼只能擋隨手翻看的人，不是加密。
+- 內容加密後放在 `src/content/private.json`，輸入密碼時在瀏覽器解開。四位數密碼只能避免別人隨手看到，有心的人仍可試出來，所以機密資料不要放。
+- 更新內容：明文檔放在儲存庫外面，執行 `PIN=密碼 npm run seal -- 明文檔路徑`，會先檢查字典和讀音再加密。
+- 明文檔第一行是 `# 日文標題|中文標題`；`+ ` 開頭是補充字典，格式同 `lexicon.txt`；其餘每行 `日文|中文`，寫法同 `lessons.txt`。
+- 測試時用環境變數 `PIN` 提供密碼。
 
 ## 開發歷程
 
@@ -157,7 +158,7 @@ python tests/today.py http://localhost:8123/ 截圖資料夾
 python tests/home.py http://localhost:8123/ 截圖資料夾
 python tests/keep.py http://localhost:8123/ 截圖資料夾
 python tests/typing_.py http://localhost:8123/ 截圖資料夾
-python tests/admin.py http://localhost:8123/ 截圖資料夾
+PIN=密碼 python tests/admin.py http://localhost:8123/ 截圖資料夾
 ```
 
 ## 已知限制

@@ -128,6 +128,14 @@ npm run build    # 檢查教材、型別並建置到 dist
 
 聽到或看到不熟的字詞，按「加入不熟」收進來，練熟後按「熟了」移除，不會自動加入或移除。畫面在 `src/hard.tsx`，兩個網站共用，網址都是 `#hard`。資料存在日文日和資料庫的 `hard`，以日文標記為鍵，並存下朗讀文字和中文，所以不必查字典就能顯示。在這一區連續聽時，途中移除的字會在下一輪跳過。
 
+## 管理者用
+
+選單的「管理者用」（`#admin`，畫面在 `src/admin.tsx`）用四位數密碼進入，閱讀方式和短文教材相同。這個儲存庫和網站都是公開的，所以**內容、譯文和密碼都不要寫進程式、測試、開發歷程或 commit 訊息**。
+
+- 內容以「內容碼」貼進頁面，和密碼的雜湊值一起存在日文日和資料庫的 `priv`，會進備份檔。換裝置時還原備份，或重新設定密碼再貼一次。
+- 內容碼第一行是 `# 日文標題|中文標題`；`+ ` 開頭是補充字典，格式同 `lexicon.txt`；其餘每行 `日文|中文`，寫法同 `lessons.txt`。解析在 `src/lib/private.ts`。
+- 四位數密碼只能擋隨手翻看的人，不是加密。
+
 ## 開發歷程
 
 設定頁的「開發歷程」和版本號來自 `src/content/changelog.txt`。每次上線都要更新 `package.json` 的版本，並在這個檔案最上面加一筆重點，一兩句就好；沒加的話 `npm run check` 會擋下，不會部署。
@@ -149,6 +157,7 @@ python tests/today.py http://localhost:8123/ 截圖資料夾
 python tests/home.py http://localhost:8123/ 截圖資料夾
 python tests/keep.py http://localhost:8123/ 截圖資料夾
 python tests/typing_.py http://localhost:8123/ 截圖資料夾
+python tests/admin.py http://localhost:8123/ 截圖資料夾
 ```
 
 ## 已知限制

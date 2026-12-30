@@ -11,6 +11,7 @@ const { themes, lessons, kana, typing } = __MENU__, SETS = [...new Set(kana.map(
 function where(site: Site, r: string, level: string): [string, string] {
   if (r === 'config') return ['config', 'config']
   if (r.startsWith('hard')) return ['hard', '']
+  if (r === 'admin') return ['admin', '']
   if (site === 'main') {
     if (r.startsWith('lesson-')) return ['main', 'course-' + (itemOf(r.slice(7))?.course ?? level)]
     if (r.startsWith('course')) return ['main', 'course-' + (r.slice(7) || level)]
@@ -46,7 +47,7 @@ export function Menu({ site, route }: { site: Site; route: string }) {
     {head('type', 'kotoba', 'type', '日打學習')}
     {open.type && <div className="mb">{link('kotoba', 'type-map', '鍵盤對照表', sec === 'type' && unit === 'map')}{typing.map(u => link('kotoba', 'y-' + u.id, +u.id ? `${u.id}　${u.zh}` : u.zh, sec === 'type' && unit === u.id, !!k.tdone[u.id]))}{link('kotoba', 'type-words', '教材單字練習', sec === 'type' && unit === 'words')}</div>}
     <div className="mb flat"><b>單字與文法</b>{link('kotoba', 'practice', '練習', sec === 'drill' && unit === 'practice')}{link('kotoba', 'review', '複習', sec === 'drill' && unit === 'review')}</div>
-    <div className="mb flat last">{link(site, 'hard', `不熟複習區${Object.keys(s.hard).length ? `（${Object.keys(s.hard).length}）` : ''}`, sec === 'hard')}{link(site, 'config', '設定', sec === 'config')}</div>
+    <div className="mb flat last">{link(site, 'hard', `不熟複習區${Object.keys(s.hard).length ? `（${Object.keys(s.hard).length}）` : ''}`, sec === 'hard')}{link('main', 'admin', '管理者用', sec === 'admin')}{link(site, 'config', '設定', sec === 'config')}</div>
   </div>
 }
 /** 手機上方列與單元選單 */

@@ -14,7 +14,7 @@ function where(site: Site, r: string, level: string): [string, string] {
   if (site === 'main') {
     if (r.startsWith('lesson-')) return ['main', 'course-' + (itemOf(r.slice(7))?.course ?? level)]
     if (r.startsWith('course')) return ['main', 'course-' + (r.slice(7) || level)]
-    return ['main', /^(quiz|review|practice)/.test(r) ? 'practice' : r === 'words' ? 'words' : 'home']
+    return ['main', /^(quiz|review|practice|talk)/.test(r) ? 'practice' : r === 'words' ? 'words' : r === 'plan' ? 'plan' : /^today/.test(r) ? 'today' : 'home']
   }
   const a = r.match(/^kq?-(\w+)/); if (a) return ['kana', kana.some(x => x.id === a[1]) ? a[1] : '']
   if (r === 'kana') return ['kana', '']
@@ -34,7 +34,7 @@ export function Menu({ site, route }: { site: Site; route: string }) {
   const fin = (c: string) => items.filter(i => i.course === c).every(i => s.done[i.id])
   return <div className="menu" ref={box}>
     {head('main', 'main', 'home', '日文日和')}
-    {open.main && <div className="mb">{link('main', 'home', '首頁', sec === 'main' && unit === 'home')}<b>課程</b>{COURSES.map(c => link('main', 'course-' + c.id, c.name, sec === 'main' && unit === 'course-' + c.id, fin(c.id)))}<b>其他</b>{link('main', 'practice', '練習', sec === 'main' && unit === 'practice')}{link('main', 'words', '單字庫', sec === 'main' && unit === 'words')}</div>}
+    {open.main && <div className="mb">{link('main', 'home', '首頁', sec === 'main' && unit === 'home')}{link('main', 'today', '今天的 10 分鐘', sec === 'main' && unit === 'today')}{link('main', 'plan', '四週進度表', sec === 'main' && unit === 'plan')}<b>課程</b>{COURSES.map(c => link('main', 'course-' + c.id, c.name, sec === 'main' && unit === 'course-' + c.id, fin(c.id)))}<b>其他</b>{link('main', 'practice', '練習', sec === 'main' && unit === 'practice')}{link('main', 'words', '單字庫', sec === 'main' && unit === 'words')}</div>}
     {head('kana', 'kotoba', 'kana', '學五十音')}
     {open.kana && <div className="mb">{SETS.map(c => <div key={c}><b>{c}</b>{kana.filter(t => t.set === c).map(t => link('kotoba', 'k-' + t.id, t.zh, sec === 'kana' && unit === t.id, !!k.kdone[t.id]))}</div>)}</div>}
     {head('word', 'kotoba', 'home', '基礎單字')}

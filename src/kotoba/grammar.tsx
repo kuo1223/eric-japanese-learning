@@ -1,16 +1,15 @@
 /** 基礎文法：看圖、例句、換單字、5 題練習 */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { PUNCT, spoken, type Token } from '../lib/content.ts'
-import { useStore } from '../lib/store.ts'
+import { mark, useStore } from '../lib/store.ts'
 import { lineOf, play, speak, stop, useSpeech } from '../lib/speech.ts'
 import { sentItem } from '../lib/listen.ts'
 import { Bar, Icon, ListenBtns, ListenView, ReadOpts, Ruby, Tokens, useApp, Zh } from '../ui.tsx'
 import type { Lesson } from './parse.ts'
+import { lessons } from './content.ts'
 import { Picture } from './picture.tsx'
 import { gAnswer, gFinish, kget, kset, useK } from './store.ts'
 
-let lessons: Lesson[] = []
-export const setLessons = (l: Lesson[]) => { lessons = l }
 const mk = (t: Token[]) => t.map(x => x.markup).join(''), say = (t: Token[]) => t.map(spoken).join('')
 const shuffle = <T,>(a: T[]) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
 
@@ -27,18 +26,18 @@ export function heard(l: Lesson) {
   return a.filter((x, i) => a.findIndex(y => y.item.ja === x.item.ja) === i)
 }
 export function GrammarLesson({ id }: { id: string }) {
-  const l = lessons.find(x => x.id === id), { go } = useApp(), g = useStore().settings, sp = useSpeech(), [k, setK] = useState(0)
+  const l = lessons.find(x => x.id === id), { go, flow } = useApp(), g = useStore().settings, sp = useSpeech(), [k, setK] = useState(0)
   useEffect(() => { if (l) kset({ glast: id }); return stop }, [id])
   if (!l) return <><h1>找不到這一課</h1><button onClick={() => go('grammar')}>回基礎文法</button></>
   const i = lessons.indexOf(l), d = l.drill!, sl = d.slots[k], full = [...d.pre, sl.token, ...d.post], cover = l.ex.find(x => x.pic)?.pic, nx = lessons[i + 1]
   const hear = heard(l)
-  return <ListenView id={l.id} name={l.zh} items={hear.map(x => x.item)} pic={hear.every(x => x.pic) ? j => <Picture p={hear[j].pic!} /> : undefined}><button className="link back" onClick={() => go('grammar')}><Icon n="back" />基礎文法</button><p className="muted">第 {i + 1} 課｜{l.zh}</p><h1><Ruby m={mk(l.title)} off={!g.ruby} /></h1><p className="box">{l.tip}</p><div className="row wrap"><ListenBtns id={l.id} items={hear.map(x => x.item)} /></div><ReadOpts />
+  return <ListenView id={l.id} name={l.zh} items={hear.map(x => x.item)} pic={hear.every(x => x.pic) ? j => <Picture p={hear[j].pic!} /> : undefined}>{!flow && <button className="link back" onClick={() => go('grammar')}><Icon n="back" />基礎文法</button>}<p className="muted">第 {i + 1} 課｜{l.zh}</p><h1><Ruby m={mk(l.title)} off={!g.ruby} /></h1><p className="box">{l.tip}</p><div className="row wrap"><ListenBtns id={l.id} items={hear.map(x => x.item)} /></div><ReadOpts />
     {cover && <div className="gcover"><Picture p={cover} /></div>}
     <section><h2>例句</h2><div className="story">{l.ex.map(x => <div className={'gx' + (sp.key === x.id ? ' on' : '') + (x.pic ? '' : ' np')} key={x.id}>{x.pic && <Picture p={x.pic} />}<div><Tokens tokens={x.tokens} ruby={g.ruby} romaji={g.romaji} active={sp.key === x.id ? sp.tok : -1} /><div className="row"><button className="ic" aria-label={'播放例句：' + say(x.tokens)} onClick={() => play([lineOf(x.id, x.tokens)])}><Icon n="play" fill /></button><Zh text={x.zh} /></div></div></div>)}</div>
       <button className="main" onClick={() => play(l.ex.map(x => lineOf(x.id, x.tokens)))}><Icon n="play" fill />播放全部例句</button></section>
     <section><h2>換單字</h2><p className="muted">點下面的字，句子會跟著換並唸出來。</p><div className="drill">{sl.pic && <Picture p={sl.pic} />}<Tokens tokens={full} ruby={g.ruby} romaji={g.romaji} active={sp.key === 'drill' && sp.tok >= 0 ? sp.tok : d.pre.length} /><Zh text={d.zh.replace('＿', sl.zh)} /></div>
       <div className="row wrap">{d.slots.map((x, j) => <button key={j} className="slotb" aria-pressed={j === k} onClick={() => { setK(j); play([lineOf('drill', [...d.pre, x.token, ...d.post])]) }}><Ruby m={x.token.markup} off={!g.ruby} /></button>)}</div></section>
-    <div className="row wrap end"><button className="main" onClick={() => go('gq-' + l.id)}>做 5 題練習</button>{nx && <button onClick={() => go('g-' + nx.id)}>下一課</button>}</div></ListenView>
+    <div className="row wrap end"><button className="main" onClick={() => go('gq-' + l.id)}>做 5 題練習</button>{!flow && nx && <button onClick={() => go('g-' + nx.id)}>下一課</button>}</div></ListenView>
 }
 
 interface Q { kind: 'fill' | 'order' | 'listen'; ask: string; pre: string; post: string; ops: string[]; ans: string; full: string; say: string; zh: string; why: string }
@@ -50,11 +49,11 @@ function make(l: Lesson): Q[] {
   return [f[0], { kind: 'listen', ask: '聽到的是哪一句？', pre: '', post: '', ops: ls.map(x => mk(x.tokens)), ans: mk(e.tokens), full: mk(e.tokens), say: say(e.tokens), zh: e.zh, why: '' }, f[1], { kind: 'order', ask: '排成正確的句子', pre: '', post: '', ops: m, ans: a.join('|'), full: mk(o.tokens), say: say(o.tokens), zh: o.zh, why: l.tip }, f[2]]
 }
 export function GrammarQuiz({ id }: { id: string }) {
-  const l = lessons.find(x => x.id === id), { go } = useApp(), g = useStore().settings, [round, setR] = useState(0), qs = useMemo(() => l ? make(l) : [], [id, round]), [i, setI] = useState(0), [ans, setA] = useState<string | null>(null), [got, setG] = useState<number[]>([]), [ok, setOk] = useState(0), nx = useRef<HTMLButtonElement>(null), q = qs[i], off = !g.ruby
+  const l = lessons.find(x => x.id === id), { go, flow } = useApp(), g = useStore().settings, [round, setR] = useState(0), qs = useMemo(() => l ? make(l) : [], [id, round]), [i, setI] = useState(0), [ans, setA] = useState<string | null>(null), [got, setG] = useState<number[]>([]), [ok, setOk] = useState(0), nx = useRef<HTMLButtonElement>(null), q = qs[i], off = !g.ruby
   useEffect(() => { if (q?.kind === 'listen') speak(q.say); return stop }, [q]); useEffect(() => { if (ans !== null) nx.current?.focus() }, [ans])
   if (!l) return <><h1>找不到這一課</h1><button onClick={() => go('grammar')}>回基礎文法</button></>
-  if (!q) { const n = lessons[lessons.indexOf(l) + 1]; return <section className="result"><h1>{ok === qs.length ? '全部答對' : '練習完成'}</h1><p className="num">{ok}／{qs.length}</p><p>{ok >= 4 ? '這一課已完成。' : '答對 4 題以上才算完成，再練一次吧。'}</p><div className="row wrap">{ok >= 4 && n && <button className="main" onClick={() => go('g-' + n.id)}>下一課</button>}<button className={ok >= 4 ? '' : 'main'} onClick={() => { setI(0); setA(null); setG([]); setOk(0); setR(round + 1) }}>再練一次</button><button onClick={() => go('g-' + l.id)}>回到這一課</button></div></section> }
-  const submit = (v: string) => { if (ans !== null) return; const y = v === q.ans; setA(v); const n = ok + (y ? 1 : 0); setOk(n); gAnswer(y); speak(q.say); if (i === qs.length - 1 && (n >= 4 || kget().gram[l.id])) gFinish(l.id, n) }
+  if (!q) { const n = lessons[lessons.indexOf(l) + 1]; return <section className="result"><h1>{ok === qs.length ? '全部答對' : '練習完成'}</h1><p className="num">{ok}／{qs.length}</p><p>{ok >= 4 ? '這一課已完成。' : '答對 4 題以上才算完成，再練一次吧。'}</p><div className="row wrap">{flow ? <button className="main" onClick={flow}>繼續</button> : ok >= 4 && n && <button className="main" onClick={() => go('g-' + n.id)}>下一課</button>}<button className={flow || ok >= 4 ? '' : 'main'} onClick={() => { setI(0); setA(null); setG([]); setOk(0); setR(round + 1) }}>再練一次</button><button onClick={() => go('g-' + l.id)}>回到這一課</button></div></section> }
+  const submit = (v: string) => { if (ans !== null) return; const y = v === q.ans; setA(v); const n = ok + (y ? 1 : 0); setOk(n); gAnswer(y); mark(q.kind === 'listen' ? 'listen' : 'gram', y); speak(q.say); if (i === qs.length - 1 && (n >= 4 || kget().gram[l.id])) gFinish(l.id, n) }
   return <><div className="row"><button className="link back" onClick={() => go('g-' + l.id)}><Icon n="back" />離開</button><div className="grow"><Bar v={i / qs.length} label="練習進度" /></div><span>{i + 1}／{qs.length}</span></div><h1 className="ask">{q.ask}</h1>
     {q.kind === 'fill' && <p className="q"><Ruby m={q.pre} off={off} />（　）<Ruby m={q.post} off={off} /></p>}{q.kind !== 'listen' && <p>{q.zh}</p>}
     {q.kind === 'listen' && <div className="row"><button className="main" onClick={() => speak(q.say)}><Icon n="play" fill />再聽一次</button></div>}

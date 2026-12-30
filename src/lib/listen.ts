@@ -3,7 +3,7 @@ import { spoken, ttsToken, type Token } from './content.ts'
 import type { Lemma } from './japanese.ts'
 
 /** ja 送去唸的日文、zh 送去唸的中文（空的就不唸）、m 畫面上的日文、show 畫面上的中文、n 拍數 */
-export interface LItem { ja: string; zh: string; m: string; show: string; n: number }
+export interface LItem { ja: string; zh: string; m: string; show: string; n: number; /** 固定用這個模式播，不看設定 */ mode?: 'ja' | 'zhja' }
 export const LIMIT = 240
 /** 括號裡的說明改成聽得順的說法：（自己的）爸爸 → 自己的爸爸；你好（白天）→ 你好，白天 */
 export const sayZh = (s: string) => s.replace(/^（([^）]*)）/, '$1').replace(/（([^）]*)）/g, '，$1').replace(/[／;；]/g, '，')
@@ -26,4 +26,10 @@ export function loopSec(items: LItem[]) {
 /** 太長就平均分段，每段都在 4 分鐘內 */
 export function split(items: LItem[]): LItem[][] {
   for (let k = 1; ; k++) { const n = Math.ceil(items.length / k), a = Array.from({ length: k }, (_, i) => items.slice(i * n, i * n + n)).filter(x => x.length); if (n <= 1 || a.every(x => loopSec(x) <= LIMIT)) return a }
+}
+/** 車上聽：每段約 4 分鐘，先播日文三次，再播中文→日文，最長約 30 分鐘 */
+export function carList(items: LItem[], max = 1800): LItem[] {
+  const out: LItem[] = []; let t = 0
+  for (const x of split(items.filter((y, i) => y.zh && items.findIndex(z => z.m === y.m) === i))) { const d = loopSec(x) * 2; if (out.length && t + d > max) break; t += d; out.push(...x.map(y => ({ ...y, mode: 'ja' as const })), ...x.map(y => ({ ...y, mode: 'zhja' as const }))) }
+  return out
 }

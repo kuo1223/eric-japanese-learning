@@ -17,7 +17,7 @@ const ICON: Record<string, string> = {
 export const Icon = ({ n, fill }: { n: string; fill?: boolean }) => <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill={fill ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d={ICON[n]} /></svg>
 
 /* 全域操作：開啟單字、導覽、提示 */
-interface Ctx { open: (t: Token, el?: HTMLElement) => void; go: (h: string) => void; toast: (m: string, undo?: () => void) => void; sel?: Token }
+interface Ctx { open: (t: Token, el?: HTMLElement) => void; go: (h: string) => void; toast: (m: string, undo?: () => void) => void; sel?: Token; /** 在「今天的 10 分鐘」裡：完成目前這一步 */ flow?: () => void }
 export const App = createContext<Ctx>(null!)
 export const useApp = () => useContext(App)
 export const lemmaToken = (l: Lemma): Token => ({ markup: l.markup, surface: l.surface, kana: l.kana, lemma: l })
@@ -55,7 +55,7 @@ export function WordSheet({ t, close }: { t: Token; close: () => void }) {
     {l.surface !== t.surface && <p>原形：<Ruby m={l.markup} />（<span lang="ja">{l.kana}</span>）</p>}
     {l.note && <p>{l.note}</p>}
     <div className="row wrap"><button aria-pressed={fav} className={fav ? 'on' : ''} onClick={() => { const f = { ...s.fav }; if (fav) delete f[l.id]; else f[l.id] = Date.now(); set({ fav: f }) }}><Icon n="star" fill={fav} />{fav ? '已收藏' : '收藏'}</button>
-      {!custom && <button className={inSrs ? 'on' : ''} onClick={() => { if (inSrs) { const o = s.srs[key]; dropSrs(key); toast('已移出複習', () => set({ srs: { ...s.srs, [key]: o } })) } else { addSrs([key]); toast('已加入複習') } }}>{inSrs ? '已在複習' : '加入複習'}</button>}<HardWord t={t} /></div>
+      {!custom && C.lex.has(l.id) && <button className={inSrs ? 'on' : ''} onClick={() => { if (inSrs) { const o = s.srs[key]; dropSrs(key); toast('已移出複習', () => set({ srs: { ...s.srs, [key]: o } })) } else { addSrs([key]); toast('已加入複習') } }}>{inSrs ? '已在複習' : '加入複習'}</button>}<HardWord t={t} /></div>
     {ks.length > 0 && <><h3>漢字</h3><div className="row wrap">{ks.map(c => <button key={c} className={'kj' + (k === c ? ' on' : '')} lang="ja" aria-expanded={k === c} onClick={() => setK(k === c ? '' : c)}>{c}</button>)}</div>
       {kinfo && <div className="box"><b>{kinfo.zh}</b>{kinfo.note && <>　台灣字形：{kinfo.note}</>}<br />{use(k)}{same.length > 0 && <p>同字詞彙：{same.map((x, i) => <span key={x.id}>{i > 0 && '、'}<Ruby m={x.markup} />（{x.zh.split(/[、；]/)[0]}）</span>)}</p>}</div>}</>}
     {ex.length > 0 && <><h3>例句</h3>{ex.map(e => <div className="ex" key={e.id}><button className="ic" aria-label={'播放例句：' + e.text} onClick={() => play([lineOf('ex' + e.id, e.tokens)])}><Icon n="play" fill /></button><div><Tokens tokens={e.tokens} ruby={s.settings.ruby} active={sp.key === 'ex' + e.id ? sp.tok : -1} /><Zh text={e.zh} /></div></div>)}</>}
@@ -91,22 +91,23 @@ export function ListenBtns({ id, items, label = '連續聽' }: { id: string; ite
   const a = split(items); return <>{a.map((x, i) => <button key={i} onClick={() => listenOpen(`${id}/${i}`, x)}><Icon n="ear" />{label}{a.length > 1 && ` ${i + 1}`}</button>)}</>
 }
 /** 連續聽開始後，用播放畫面取代原本的內容 */
-export function ListenView({ id, name, items, pic, children }: { id: string; name: string; items: LItem[]; pic?: (i: number) => ReactNode; children: ReactNode }) {
+/** whole：不分段，一次播完整份清單 */
+export function ListenView({ id, name, items, pic, whole, children }: { id: string; name: string; items: LItem[]; pic?: (i: number) => ReactNode; whole?: boolean; children: ReactNode }) {
   const [own, part] = useListen().id.split('/'); if (own !== id) return <>{children}</>
-  const a = split(items), p = +part, x = a[p]; return x ? <Listen items={x} name={name + (a.length > 1 ? ` ${p + 1}` : '')} pic={pic && (i => pic(a.slice(0, p).flat().length + i))} /> : <>{children}</>
+  const a = whole ? [items] : split(items), p = +part, x = a[p]; return x ? <Listen items={x} name={name + (a.length > 1 ? ` ${p + 1}` : '')} pic={pic && (i => pic(a.slice(0, p).flat().length + i))} /> : <>{children}</>
 }
 function Listen({ items, name, pic }: { items: LItem[]; name: string; pic?: (i: number) => ReactNode }) {
-  const l = useListen(), g = useStore().settings, w = items[l.i], n = items.length, big = useRef<HTMLButtonElement>(null), rev = g.listen === 'zhja' && !!w?.zh
+  const l = useListen(), g = useStore().settings, w = items[l.i], n = items.length, big = useRef<HTMLButtonElement>(null), mode = w?.mode ?? g.listen, rev = mode === 'zhja' && !!w?.zh
   useEffect(() => { scrollTo(0, 0); big.current?.focus({ preventScroll: true }); return listenClose }, [])
   if (!w) return null
-  const msg = l.done ? '播放完畢' : !l.on ? '已暫停' : l.rep === 4 ? '中文' : l.rep === 5 ? '想一想，日文怎麼說？' : g.listen === 'zhja' ? '日文' : `第 ${l.rep || 1} 次，共 3 次`
+  const msg = l.done ? '播放完畢' : !l.on ? '已暫停' : l.rep === 4 ? '中文' : l.rep === 5 ? '想一想，日文怎麼說？' : mode === 'zhja' ? '日文' : `第 ${l.rep || 1} 次，共 3 次`
   return <div className="lis"><div className="row"><button className="link back" onClick={listenClose}><Icon n="back" />結束</button><div className="grow"><Bar v={(l.i + 1) / n} label="連續聽進度" /></div><span>{l.i + 1}／{n}</span></div>
-    <h1>連續聽：{name}</h1><div className="lcard">{pic?.(l.i)}<p className={'lja' + (w.n > 8 ? ' s' : '')} lang="ja" style={rev && l.on && l.rep !== 1 ? { visibility: 'hidden' } : undefined}><Ruby m={w.m} off={!g.ruby} /></p>{(g.zh || g.listen !== 'ja') && w.show && <p>{w.show}</p>}<p className="muted">{msg}</p></div>
+    <h1>連續聽：{name}</h1><div className="lcard">{pic?.(l.i)}<p className={'lja' + (w.n > 8 ? ' s' : '')} lang="ja" style={rev && l.on && l.rep !== 1 ? { visibility: 'hidden' } : undefined}><Ruby m={w.m} off={!g.ruby} /></p>{(g.zh || mode !== 'ja') && w.show && <p>{w.show}</p>}<p className="muted">{msg}</p></div>
     {l.note && <p className="box" role="status">{l.note}</p>}
     <button ref={big} className="main wide lbig" onClick={() => l.on ? listenPause() : void listenPlay()}><Icon n={l.on ? 'pause' : 'play'} fill={!l.on} />{l.on ? '暫停' : l.done ? '再聽一次' : '繼續'}</button>
     <div className="duo"><button className="lnav" disabled={!l.i} onClick={() => listenTo(l.i - 1)}>上一個</button><button className="lnav" disabled={l.i === n - 1} onClick={() => listenTo(l.i + 1)}>下一個</button></div>
     <HardBtn item={w} cls="wide lnav lhard" />
-    <ListenOpts /><p className="muted">{l.awake ? '播放時螢幕會保持開啟。' : '這台裝置無法自動保持螢幕開啟，請先把自動鎖定時間調長。'}用手機聽時，鎖屏或切到其他 App 會暫停。中文音量和提示音在「設定」調整。</p></div>
+    {w.mode ? <p className="box">每 4 分鐘一段，先聽日文三次，再換成「中文→日文」，趁停頓默念或說出日文。</p> : <ListenOpts />}<p className="muted">{l.awake ? '播放時螢幕會保持開啟。' : '這台裝置無法自動保持螢幕開啟，請先把自動鎖定時間調長。'}用手機聽時，鎖屏或切到其他 App 會暫停。中文音量和提示音在「設定」調整。</p></div>
 }
 export const Bar = ({ v, label }: { v: number; label: string }) => <div className="pg" role="progressbar" aria-label={label} aria-valuenow={Math.round(v * 100)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: Math.min(100, v * 100) + '%' }} /></div>
 

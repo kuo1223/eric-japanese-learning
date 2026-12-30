@@ -13,8 +13,13 @@ export interface State {
   custom: Custom[]; days: Record<string, Day>
   /** 不熟複習區：以日文標記為鍵，內容完整存下來，兩個網站都能直接使用 */
   hard: Record<string, LItem & { at: number }>
+  /** 四週主線：完成的日子；at、step 是中斷時停在哪一天的哪一步 */
+  path: { done: Record<string, number>; at?: string; step?: string }
+  /** 各項能力最近 50 次的對錯，1 對 0 錯，新的在後面 */
+  skill: Partial<Record<Skill, string>>
 }
-export const fresh = (): State => ({ settings: { goal: 10, theme: 'auto', size: 1, voice: '', rate: 1, ruby: true, romaji: false, zh: false, panel: 'pop', level: 'n5', listen: 'ja', listenLoop: true, zhVol: .6, chime: true }, done: {}, last: '', plan: [], srs: {}, fav: {}, wrong: {}, custom: [], days: {}, hard: {} })
+export type Skill = 'kana' | 'word' | 'gram' | 'listen' | 'talk'
+export const fresh = (): State => ({ settings: { goal: 10, theme: 'auto', size: 1, voice: '', rate: 1, ruby: true, romaji: false, zh: false, panel: 'pop', level: 'n5', listen: 'ja', listenLoop: true, zhVol: .6, chime: true }, done: {}, last: '', plan: [], srs: {}, fav: {}, wrong: {}, custom: [], days: {}, hard: {}, path: { done: {} }, skill: {} })
 const DB = 'eric-japanese-learning', ST = 'state', KEYS = Object.keys(fresh()) as (keyof State)[]
 let state = fresh(), db: IDBDatabase | undefined
 const subs = new Set<() => void>(); const emit = () => subs.forEach(f => f())
@@ -41,7 +46,10 @@ export async function init() {
     db = await openDb(); state = merge(await readAll())
     db.onclose = () => { db = undefined }
     navigator.storage?.persist?.().catch(() => {})
-    if (chan) chan.onmessage = async () => { if (db) { state = merge(await readAll()); emit() } }
+    const again = async () => { if (db) { state = merge(await readAll()); emit() } }
+    if (chan) chan.onmessage = again
+    /* 從另一個網頁按「上一頁」回來時，畫面可能是暫存的舊資料 */
+    addEventListener('pageshow', e => { if (e.persisted) void again() })
   } catch { storageError = '這個瀏覽器目前無法儲存資料，關閉後進度會消失。請關閉無痕模式，或改用 Safari、Chrome 開啟。' }
   emit()
 }
@@ -61,12 +69,6 @@ export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMont
 const zero: Day = { sec: 0, right: 0, total: 0, review: 0, lessons: 0 }
 export const today = (s = state) => s.days[dayKey()] ?? zero
 export function bump(p: Partial<Day>) { const d = { ...today() }; for (const k of Object.keys(p) as (keyof Day)[]) d[k] += p[k]!; return set({ days: { ...state.days, [dayKey()]: d } }) }
-export function streak(s: State) {
-  const on = (d: Date) => { const x = s.days[dayKey(d)]; return !!x && (x.sec >= 60 || x.total > 0 || x.review > 0 || x.lessons > 0) }
-  const d = new Date(); let n = 0; if (!on(d)) d.setDate(d.getDate() - 1)
-  while (on(d)) { n++; d.setDate(d.getDate() - 1) } return n
-}
-
 export const GAP = [1, 3, 7, 14, 30, 60], DAY = 864e5
 /** 到期日以當地日期計算，明天的卡片明天凌晨 4 點就會出現 */
 export const dueIn = (days: number) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(4, 0, 0, 0); return +d }
@@ -82,8 +84,11 @@ export function grade(k: string, ok: boolean) {
   const n = ok ? { ...o, box: Math.min(o.box + 1, 6), due: dueIn(GAP[Math.min(o.box, 5)]), right: o.right + 1 } : { ...o, box: 0, due: dueIn(1), wrong: o.wrong + 1 }
   set({ srs: { ...state.srs, [k]: n } }); return bump({ review: 1 })
 }
+/** 記下一次對錯，用來看強項和弱項 */
+export function mark(k: Skill, ok: boolean) { return set({ skill: { ...state.skill, [k]: ((state.skill[k] ?? '') + (ok ? 1 : 0)).slice(-50) } }) }
+const SKILL: Record<string, Skill> = { listen: 'listen', kana: 'kana', mean: 'word', input: 'word' }
 export function answered(q: Question, ok: boolean) {
-  bump({ total: 1, right: ok ? 1 : 0 })
+  bump({ total: 1, right: ok ? 1 : 0 }); mark(SKILL[q.id.split(':')[0]] ?? 'gram', ok)
   const wrong = { ...state.wrong }
   if (ok) delete wrong[q.id]; else wrong[q.id] = { q, n: (wrong[q.id]?.n ?? 0) + 1, at: Date.now() }
   const srs = { ...state.srs }
@@ -103,8 +108,9 @@ export function parseBackup(text: string): State {
     && all(d.srs, v => obj(v) && num(v.box) && num(v.due)) && all(d.days, v => obj(v) && num(v.sec) && num(v.total))
     && all(d.wrong, v => obj(v) && obj(v.q) && str(v.q.id) && Array.isArray(v.q.keys)) && Array.isArray(d.custom) && d.custom.every((c: any) => obj(c) && ['id', 'ja', 'kana', 'zh', 'note', 'cat', 'kind'].every(k => str(c[k])))
   const hard = d.hard === undefined || all(d.hard, v => obj(v) && ['ja', 'zh', 'm', 'show'].every(k => str(v[k])) && num(v.n) && num(v.at))
-  if (!good || !hard) throw new Error('備份內容不完整，沒有變更任何資料。')
-  /* 舊備份沒有不熟複習區，還原時保留這台裝置現有的 */
-  return merge({ ...Object.fromEntries(KEYS.map(k => [k, d[k]])), hard: d.hard ?? state.hard })
+  const path = d.path === undefined || obj(d.path) && all(d.path.done, num), skill = d.skill === undefined || all(d.skill, v => str(v) && /^[01]*$/.test(v))
+  if (!good || !hard || !path || !skill) throw new Error('備份內容不完整，沒有變更任何資料。')
+  /* 舊備份沒有不熟複習區、主線和強弱項，還原時保留這台裝置現有的 */
+  return merge({ ...Object.fromEntries(KEYS.map(k => [k, d[k]])), hard: d.hard ?? state.hard, path: d.path ?? state.path, skill: d.skill ?? state.skill })
 }
 export async function replaceAll(s: State) { state = s; emit(); await persist(KEYS) }

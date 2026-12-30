@@ -1,7 +1,9 @@
 /** 圖：插圖、重複數量、數字、色塊、星期、月份、日期、時鐘 */
 import type { Pic } from './parse.ts'
 const HAS = new Set(__PICS__)
-const Img = ({ i, alt }: { i: string; alt: string }) => <img src={`./${i}.webp`} alt={alt} width="480" height="480" loading="lazy" />
+/* 首頁也會用到這些圖，路徑依目前在哪個網頁決定 */
+const DIR = /\/kotoba(\/|$)/.test(location.pathname) ? './' : './kotoba/'
+const Img = ({ i, alt }: { i: string; alt: string }) => <img src={`${DIR}${i}.webp`} alt={alt} width="480" height="480" loading="lazy" />
 function Clock({ h, m }: { h: number; m: number }) {
   const at = (deg: number, r: number) => [50 + r * Math.sin(deg * Math.PI / 180), 50 - r * Math.cos(deg * Math.PI / 180)], [hx, hy] = at(h % 12 * 30 + m / 2, 21), [mx, my] = at(m * 6, 32)
   return <svg viewBox="0 0 100 100" className="fit" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#fffdf6" stroke="#3b3a37" strokeWidth="3" />{Array.from({ length: 12 }, (_, i) => { const [x, y] = at((i + 1) * 30, 38); return <text key={i} x={x} y={y + 3.4} textAnchor="middle" fontSize="9.5" fontWeight="600" fill="#3b3a37">{i + 1}</text> })}<g stroke="#3b3a37" strokeLinecap="round"><line x1="50" y1="50" x2={mx} y2={my} strokeWidth="2.6" /><line x1="50" y1="50" x2={hx} y2={hy} strokeWidth="5" stroke="#d2452f" /></g><circle cx="50" cy="50" r="3.4" fill="#3b3a37" /></svg>

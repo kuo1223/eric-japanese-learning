@@ -65,6 +65,15 @@ npm run build    # 檢查教材、型別並建置到 dist
 
 存檔後執行 `npm run check`，查不到的詞、漏標的讀音、無法判斷的變化都會列出來。
 
+## 歡迎頁與四週主線
+
+- 首頁（`src/home.tsx`）兼儀表板：今天的內容、強項弱項、整體進度、學習紀錄。統計都在 `src/stats.ts`，把兩個網站的紀錄合在一起看，不會搬動原本的資料。
+- 主線教材在 `src/content/plan.txt`，每行一天，格式寫在檔案開頭，`npm run check` 會檢查代號和單字範圍。
+- 流程在 `src/today.tsx`：複習、新內容、開口說。中途離開會記住步驟。教材頁透過 `useApp().flow` 知道自己在流程裡，完成時呼叫它進下一步。
+- 強項弱項看每一項最近 50 題的答對率，存在日文日和資料庫的 `skill`；主線進度存在 `path`。滿 10 題才判斷。
+- 複習（`src/review.tsx`）兩個網站共用：單字、基礎單字、不熟的假名同一疊，作答各自寫回原本的資料庫。
+- 「車上聽」依學過的內容排出最長約 30 分鐘的清單，每 4 分鐘一段，先只聽日文，再中文→日文。
+
 ## 子站：基礎單字、基礎文法
 
 `kotoba/` 是獨立的看圖單字網頁，網址是 `…/eric-japanese-learning/kotoba/`。進度存在自己的資料庫 `kotoba-shogakko`，備份也分開；語音、字級和顯示方式與日文日和共用。
@@ -107,6 +116,7 @@ npm run build && npx vite preview --port 8123
 python tests/e2e.py http://localhost:8123/ 截圖資料夾
 python tests/kotoba.py http://localhost:8123/ 截圖資料夾
 python tests/hard.py http://localhost:8123/ 截圖資料夾
+python tests/today.py http://localhost:8123/ 截圖資料夾
 ```
 
 ## 已知限制

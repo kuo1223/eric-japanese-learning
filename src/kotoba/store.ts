@@ -5,17 +5,20 @@ export interface Srs { box: number; due: number; right: number; wrong: number }
 export interface KState { srs: Record<string, Srs>; done: Record<string, number>; days: Record<string, { right: number; total: number }>; last: string; gram: Record<string, { at: number; best: number }>; glast: string; kana: Record<string, { r: number; w: number; s: number }>; kdone: Record<string, { at: number; best: number }>; klast: string }
 export const empty = (): KState => ({ srs: {}, done: {}, days: {}, last: '', gram: {}, glast: '', kana: {}, kdone: {}, klast: '' })
 const DB = 'kotoba-shogakko'; let st = empty(), db: IDBDatabase | undefined; export let kError = ''
-const subs = new Set<() => void>(), emit = () => subs.forEach(f => f())
+const subs = new Set<() => void>(), emit = () => subs.forEach(f => f()), chan = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(DB) : undefined
+const load = async () => { st = { ...empty(), ...await new Promise<object>((ok, no) => { const r = db!.transaction('s').objectStore('s').get('all'); r.onsuccess = () => ok(r.result ?? {}); r.onerror = () => no(r.error) }) } }
 export async function kInit() {
   try {
     db = await new Promise((ok, no) => { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error) })
-    st = { ...empty(), ...await new Promise<object>((ok, no) => { const r = db!.transaction('s').objectStore('s').get('all'); r.onsuccess = () => ok(r.result ?? {}); r.onerror = () => no(r.error) }) }
+    await load()
+    /* 首頁和子站都會寫入，其他分頁改過就重新讀取，避免用舊資料蓋掉 */
+    const again = () => void load().then(emit, () => {}); if (chan) chan.onmessage = again; addEventListener('pageshow', e => { if (e.persisted) again() })
   } catch { kError = '這個瀏覽器目前無法儲存進度，請關閉無痕模式。' }
 }
 export const kget = () => st
 export function kset(p: Partial<KState>) {
   st = { ...st, ...p }; emit()
-  try { const t = db?.transaction('s', 'readwrite'); t?.objectStore('s').put(st, 'all'); if (t) t.onerror = t.onabort = () => { kError = '剛才的進度沒有存成功，請先匯出備份。'; emit() } } catch { kError = '剛才的進度沒有存成功，請先匯出備份。'; emit() }
+  try { const t = db?.transaction('s', 'readwrite'); t?.objectStore('s').put(st, 'all'); if (t) t.oncomplete = () => chan?.postMessage(1); if (t) t.onerror = t.onabort = () => { kError = '剛才的進度沒有存成功，請先匯出備份。'; emit() } } catch { kError = '剛才的進度沒有存成功，請先匯出備份。'; emit() }
 }
 export const useK = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f) }, kget)
 export const kDue = (s: KState) => Object.keys(s.srs).filter(k => s.srs[k].due <= Date.now()).sort((a, b) => s.srs[a].due - s.srs[b].due)
@@ -29,6 +32,8 @@ export function kAnswer(id: string, ok: boolean) {
   kset({ srs, days: { ...st.days, [dayKey()]: { right: t.right + (ok ? 1 : 0), total: t.total + 1 } } })
 }
 export function kFinish(theme: string, ids: string[]) { const srs = { ...st.srs }; for (const i of ids) srs[i] ??= { box: 0, due: dueIn(1), right: 0, wrong: 0 }; kset({ srs, done: { ...st.done, [theme]: Date.now() } }) }
+/** 主線學到主題的一部分：先排入複習，整個主題都學過就算完成 */
+export function kLearn(ids: string[], theme: string, all: string[]) { const srs = { ...st.srs }; for (const i of ids) srs[i] ??= { box: 0, due: dueIn(1), right: 0, wrong: 0 }; kset({ srs, ...(!st.done[theme] && all.every(i => srs[i]) && { done: { ...st.done, [theme]: Date.now() } }) }) }
 /** 文法作答只計入今天的題數，不影響單字複習 */
 export function gAnswer(ok: boolean) { const t = kToday(st); kset({ days: { ...st.days, [dayKey()]: { right: t.right + (ok ? 1 : 0), total: t.total + 1 } } }) }
 /** 五十音：r 答對、w 答錯、s 連續答對 */

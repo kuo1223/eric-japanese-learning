@@ -1,0 +1,41 @@
+// 四週主線，格式由 npm run check 檢查。
+// # 週次|主題|對應課本        ! 開口任務句|中文        = 一天的內容：類型:代號，單字加上第幾個到第幾個
+// 類型：kana 五十音單元、gram 基礎文法、words 基礎單字主題、lesson 日文日和的課程、talk 開口任務日
+// @ 日期|里程碑：四週之後的時程
+# 1|這是什麼|《大家的日本語》第 1 課
+! これ は 木材 です か 。|這是木材嗎？
+= kana:h1 words:greet:1-6
+= gram:g1 words:greet:7-12
+= kana:h2 words:num:1-7
+= gram:g2 words:num:8-14
+= kana:h3 gram:g3
+= talk
+# 2|多少錢|《大家的日本語》第 2 到 3 課
+! この タイル は いくら です か 。|這種磁磚多少錢？
+= kana:h4 words:bignum:1-8
+= gram:g4 words:bignum:9-15
+= kana:h5 gram:g5
+= kana:h6 words:lifenum:1-7
+= gram:g12 words:lifenum:8-14
+= kana:x1 talk
+# 3|什麼時候|《大家的日本語》第 4 到 6 課
+! 材料 は いつ 届きます/届く か 。|材料什麼時候送到？
+= kana:t1 words:time:1-8
+= gram:g10 words:time:9-15
+= kana:t2 gram:g9
+= gram:g11 words:week:1-7
+= kana:t3 words:date:1-7
+= words:date:8-13 talk
+# 4|在建材行|先學《大家的日本語》第 8 到 11 課的一部分
+! 明るい 色 の タイル は あります/ある か 。|有顏色明亮的磁磚嗎？
+! サンプル を 見せて/見せる ください 。|請讓我看樣品。
+= kana:t4 words:color:1-6
+= gram:g6 words:color:7-12
+= kana:t5 kana:t6
+= gram:g7 gram:g8 words:count:1-9
+= lesson:d11 kana:x2
+= talk
+@ 2 月到 3 月中|跟著課本往下學，加入工地會話
+@ 3 月中|N5 模擬測驗，決定要不要報名
+@ 3 到 4 月|報名 JLPT（日期以官方公告為準）
+@ 7 月|JLPT N5

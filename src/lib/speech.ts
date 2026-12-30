@@ -149,7 +149,7 @@ export async function listenPlay() {
   const off = () => { if (g === gen) { upL({ on: false }); sleep() } }
   for (;;) {
     const w = list[ls.i]; if (!w) return off()
-    const mode = get().settings.listen
+    const mode = w.mode ?? get().settings.listen
     const chinese = async () => { upL({ rep: 4 }); const y = await once(utter(w.zh, undefined, true)); if (g === gen) upL({ note: y ? '' : '這台裝置唸不出中文，這次先略過。' }) }
     let until = 0
     if (mode === 'zhja' && w.zh) { await chinese(); if (g !== gen) return; upL({ rep: 5 }); until = Date.now() + 3000; await rest(1700); if (g !== gen) return }

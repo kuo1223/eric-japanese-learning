@@ -27,7 +27,7 @@ with sync_playwright() as p:
     ok('每頁都有版權聲明', not miss, miss); go('home')
     ok('14 個主題、191 字', g.locator('.tile').count() == 14 and '191' in g.inner_text('.kstat'), g.inner_text('.kstat')); ok('文字主題連結分類', all(x in g.inner_text('.tlinks') for x in ['基礎', '時間', '基礎文法', '星期', '季節天氣', '節日']) and g.locator('.tlinks a').count() == 17 and '準備中' not in g.inner_text('.tlinks'))
     g.locator('.tlinks a', has_text='顏色').click(); g.wait_for_timeout(150); ok('點文字連結進入主題', 'theme-color' in g.url and 'いろ' in g.inner_text('h1')); go('home')
-    m0 = json.dumps({a: v for a, v in main().items() if a != 'settings'}, sort_keys=True)
+    m0 = json.dumps({a: v for a, v in main().items() if a not in ('settings', 'skill', 'days')}, sort_keys=True)
     # 每個主題：圖都載入、點字發音、小視窗在畫面內、不橫向捲動、無中文
     bad = []; cnt = 0
     for t in ['greet', 'num', 'bignum', 'lifenum', 'count', 'family', 'body', 'color', 'week', 'month', 'date', 'time', 'season', 'festival']:
@@ -78,7 +78,7 @@ with sync_playwright() as p:
         if g.locator('.result').count(): break
     ok('配對可完成', g.locator('.result').count() == 1)
     go('review'); shot('review'); btn('看答案').click(); btn('記得').click(); g.wait_for_timeout(100); ok('複習卡推進', any(v['box'] >= 1 for v in k()['srs'].values()))
-    ok('日文日和的進度完全沒變', json.dumps({a: v for a, v in main().items() if a != 'settings'}, sort_keys=True) == m0)
+    ok('日文日和的進度完全沒變', json.dumps({a: v for a, v in main().items() if a not in ('settings', 'skill', 'days')}, sort_keys=True) == m0)
     # 文法
     surf = lambda x: ''.join(re.sub(r'\{(.*?)\|.*?\}', r'\1', w).split('/')[0].split('#')[0] for w in x.split())
     A = {}; EX = {}; cur = ''

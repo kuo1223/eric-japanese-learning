@@ -1,54 +1,34 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { basic, C, COURSES, itemOf, items, kanaLessons, KIND, lessonOf, readings, segment, type Item } from './lib/data.ts'
-import { addSrs, bump, dayKey, due, dropSrs, exportJson, familiar, fresh, get, grade, parseBackup, replaceAll, set, setting, storageError, streak, today, useStore, type Custom, type State } from './lib/store.ts'
+import { addSrs, bump, dayKey, due, dropSrs, exportJson, fresh, get, parseBackup, replaceAll, set, setting, storageError, useStore, type Custom, type State } from './lib/store.ts'
 import { answered } from './lib/store.ts'
 import { build, checkOrder, shuffle, TYPES, type Question } from './lib/quiz.ts'
-import { normKana, parts, type Lemma } from './lib/japanese.ts'
+import { normKana, type Lemma } from './lib/japanese.ts'
 import { kanaItem, sentItem, wordItem } from './lib/listen.ts'
 import { parseChangelog } from './lib/changelog.ts'
 import changelog from './content/changelog.txt?raw'
-import { lineOf, play, speak, stop, useSpeech, useVoices } from './lib/speech.ts'
+import { speak, stop, useSpeech, useVoices } from './lib/speech.ts'
 import { Bar, Icon, lemmaToken, ListenBtns, ListenOpts, ListenView, PlayBar, Rate, ReadOpts, Ruby, Seg, SentenceRow, Tokens, useApp, Voices, Zh } from './ui.tsx'
 import { HardLink } from './hard.tsx'
+import { cardOf, Cards, dueAll } from './review.tsx'
+import { dayAll, known, nextDay, streak, sum } from './stats.ts'
+import { useK, type KState } from './kotoba/store.ts'
 
-const mins = (sec: number) => sec < 3600 ? `${Math.floor(sec / 60)} 分鐘` : `${Math.floor(sec / 3600)} 小時 ${Math.floor(sec % 3600 / 60)} 分`
-const total = (s: State, k: 'sec' | 'right' | 'review') => Object.values(s.days).reduce((a, d) => a + (d[k] ?? 0), 0)
-const doneIn = (s: State, c?: string) => { const a = items.filter(i => !c || i.course === c); return [a.filter(i => s.done[i.id]).length, a.length] }
+export const doneIn = (s: State, c?: string) => { const a = items.filter(i => !c || i.course === c); return [a.filter(i => s.done[i.id]).length, a.length] }
 
 export const customLemmas = (s: State): Lemma[] => s.custom.filter(c => c.kind === 'word').map(c => ({ id: 'custom:' + c.id, markup: c.kana && c.kana !== c.ja ? `{${c.ja.replace(/[{}|]/g, '')}|${c.kana.replace(/[{}|]/g, '')}}` : c.ja, surface: c.ja, kana: c.kana || c.ja, pos: 'n', zh: c.zh, note: c.note, say: c.kana || c.ja }))
 
 const Row = ({ i, extra }: { i: Item; extra?: React.ReactNode }) => { const s = useStore(), { go } = useApp(); return <li className="les"><button className="grow" onClick={() => go('lesson-' + i.id)}><span className={'dot' + (s.done[i.id] ? ' ok' : '')}>{s.done[i.id] ? <Icon n="check" /> : null}</span><span><span lang={i.kind === 'kana' ? undefined : 'ja'} className="t">{i.title}</span><span className="muted">{KIND[i.kind]}{i.zh && '｜' + i.zh}{s.done[i.id] ? '｜已完成' : ''}</span></span></button>{extra}</li> }
 
-function next(s: State): Item {
+export function next(s: State): Item {
   const l = s.last && !s.done[s.last] ? itemOf(s.last) : undefined
   return l ?? s.plan.map(itemOf).find(i => i && !s.done[i.id]) ?? items.filter(i => i.course === s.settings.level).find(i => !s.done[i.id]) ?? items.find(i => !s.done[i.id]) ?? items[0]
 }
-const tasks = (s: State) => { const t = today(s); return [
-  { n: `學習 ${s.settings.goal} 分鐘`, v: t.sec / 60 / s.settings.goal, go: 'course' }, { n: '答對 10 題', v: t.right / 10, go: 'quiz-daily' }, { n: '複習 5 張或完成 1 課', v: Math.max(t.review / 5, t.lessons), go: due(s).length ? 'review' : 'course' }] }
-const BADGES: [string, string, (s: State) => boolean][] = [
-  ['第一步', '完成第一課', s => Object.keys(s.done).length > 0], ['五十音', '完成全部入門課程', s => { const [a, b] = doneIn(s, 'kana'); return a === b }], ['三日連續', '連續學習 3 天', s => streak(s) >= 3], ['一週連續', '連續學習 7 天', s => streak(s) >= 7],
-  ['百題答對', '累計答對 100 題', s => total(s, 'right') >= 100], ['熟悉三十字', '30 個單字進入熟悉', s => familiar(s) >= 30], ['旅人', '完成 10 個旅遊情境', s => { const [a, b] = doneIn(s, 'travel'); return a === b }], ['現場達人', '完成 10 個室內設計情境', s => { const [a, b] = doneIn(s, 'pro'); return a === b }], ['讀書人', '讀完 20 篇短文', s => readings.every(r => s.done[r.id])]]
-
-export function Home() {
-  const s = useStore(), { go } = useApp(), t = today(s), g = s.settings.goal * 60, n = next(s), d = due(s).length, sp = useSpeech()
-  const pool = readings.filter(r => r.course === (s.settings.level === 'kana' ? 'n5' : s.settings.level)), day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5), list = pool.length ? pool : readings, r = list[day % list.length]
-  const p = Math.min(1, t.sec / g), on = sp.playing && sp.key.startsWith(r.id + '-')
-  return <>
-    <section className="hero"><div className="ring" style={{ '--p': p * 360 + 'deg' } as React.CSSProperties}><div><b>{Math.floor(t.sec / 60)}</b><span>／{s.settings.goal} 分鐘</span></div></div>
-      <div><h1>{p >= 1 ? '今天的目標完成了' : t.sec ? '繼續今天的學習' : '開始今天的日文'}</h1><p className="muted">{streak(s) ? `已連續學習 ${streak(s)} 天` : '今天學一分鐘就開始計算連續天數'}</p></div></section>
-    <button className="next" onClick={() => go('lesson-' + n.id)}><span className="muted">{s.last === n.id ? '繼續上次課程' : '下一課'}｜{COURSES.find(c => c.id === n.course)!.name}</span><strong lang={n.kind === 'kana' ? undefined : 'ja'}>{n.title}</strong><span>{n.zh}</span></button>
-    <section className="duo"><button className="card" onClick={() => go(d ? 'review' : 'words')}><b className="num">{d}</b><span>待複習{d ? '，現在開始' : '，目前都完成了'}</span></button><button className="card" onClick={() => go(Object.keys(s.wrong).length ? 'quiz-wrong' : 'practice')}><b className="num">{Object.keys(s.wrong).length}</b><span>錯題重練</span></button></section><HardLink />
-    <section><h2>今日短文</h2><div className="today"><div><strong lang="ja">{r.title}</strong><p>{r.zh}</p><p lang="ja" className="muted">{r.sentences[0].text}</p></div><div className="row"><button className="main" onClick={() => on ? stop() : play(r.sentences.map(x => lineOf(x.id, x.tokens)))}><Icon n={on ? 'pause' : 'play'} fill={!on} />{on ? '停止' : '快速播放'}</button><button onClick={() => go('lesson-' + r.id)}>閱讀</button></div></div></section>
-    <a className="kbox" href="./kotoba/index.html"><img src="./kotoba/hero.webp" alt="" width="1200" height="800" loading="lazy" /><span><strong>五十音・單字・文法</strong><span>看圖學日常日文</span></span></a>
-    <section><h2>每日任務</h2><ul className="tasks">{tasks(s).map(x => <li key={x.n}><button onClick={() => go(x.go)}><span>{x.n}</span><span>{x.v >= 1 ? '完成' : Math.floor(x.v * 100) + '%'}</span><Bar v={x.v} label={x.n} /></button></li>)}</ul></section>
-    <section><h2>學習紀錄</h2><Stats /></section>
-  </>
-}
-function Stats() {
-  const s = useStore(), [a, b] = doneIn(s), days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return { d, sec: s.days[dayKey(d)]?.sec ?? 0 } }), max = Math.max(s.settings.goal * 60, ...days.map(x => x.sec))
-  return <><dl className="stats"><div><dt>累積學習</dt><dd>{mins(total(s, 'sec'))}</dd></div><div><dt>課程完成率</dt><dd>{Math.round(a / b * 100)}%</dd></div><div><dt>熟悉單字</dt><dd>{familiar(s)} 個</dd></div><div><dt>連續學習</dt><dd>{streak(s)} 天</dd></div></dl>
-    <div className="week" role="img" aria-label={'最近七天：' + days.map(x => `${x.d.getMonth() + 1}月${x.d.getDate()}日 ${Math.floor(x.sec / 60)} 分鐘`).join('、')}>{days.map((x, i) => <div key={i}><span>{x.sec ? Math.ceil(x.sec / 60) : ''}</span><i style={{ height: x.sec ? Math.max(4, x.sec / max * 70) : 2 }} /><small>{'日一二三四五六'[x.d.getDay()]}</small></div>)}</div><p className="muted">最近七天的學習分鐘數。單字連續答對三次複習，列為熟悉。</p></>
-}
+const tasks = (s: State, k: KState) => { const t = dayAll(s, k); return [
+  { n: `學習 ${s.settings.goal} 分鐘`, v: t.sec / 60 / s.settings.goal, go: 'today' }, { n: '答對 10 題', v: t.right / 10, go: 'quiz-daily' }, { n: '複習 5 張或完成 1 課', v: Math.max(t.review / 5, t.lessons), go: dueAll(s, k).length ? 'review' : 'course' }] }
+const BADGES: [string, string, (s: State, k: KState) => boolean][] = [
+  ['四週主線', '走完四週主線', s => !nextDay(s)], ['第一步', '完成第一課', s => Object.keys(s.done).length > 0], ['五十音', '完成全部入門課程', s => { const [a, b] = doneIn(s, 'kana'); return a === b }], ['三日連續', '連續學習 3 天', (s, k) => streak(s, k) >= 3], ['一週連續', '連續學習 7 天', (s, k) => streak(s, k) >= 7],
+  ['百題答對', '累計答對 100 題', (s, k) => sum(s, k, 'right') >= 100], ['熟悉三十字', '30 個單字進入熟悉', (s, k) => known(s, k) >= 30], ['旅人', '完成 10 個旅遊情境', s => { const [a, b] = doneIn(s, 'travel'); return a === b }], ['現場達人', '完成全部室內設計情境', s => { const [a, b] = doneIn(s, 'pro'); return a === b }], ['讀書人', '讀完 20 篇短文', s => readings.every(r => s.done[r.id])]]
 
 export function Course() {
   const s = useStore(), c = s.settings.level, [edit, setE] = useState(false), cur = COURSES.find(x => x.id === c)!, [a, b] = doneIn(s, c), { toast } = useApp()
@@ -62,7 +42,7 @@ export function Course() {
 }
 
 export function Lesson({ id }: { id: string }) {
-  const s = useStore(), { go, open, toast } = useApp(), i = itemOf(id), l = lessonOf(id), k = kanaLessons.find(x => x.id === id), [mask, setM] = useState(false), [seen, setSeen] = useState<Record<string, 1>>({})
+  const s = useStore(), { go, open, toast, flow } = useApp(), i = itemOf(id), l = lessonOf(id), k = kanaLessons.find(x => x.id === id), [mask, setM] = useState(false), [seen, setSeen] = useState<Record<string, 1>>({})
   useEffect(() => { if (i) set({ last: id }); setM(false); setSeen({}); return stop }, [id])
   if (!i) return <><h1>找不到這一課</h1><button onClick={() => go('course')}>回課程列表</button></>
   const same = items.filter(x => x.course === i.course), nx = same[same.indexOf(i) + 1], st = s.settings, words = l?.kind === 'words' ? l.extra.split(' ').map(w => C.lex.get(w)!) : []
@@ -71,10 +51,11 @@ export function Lesson({ id }: { id: string }) {
     set({ done: { ...s.done, [id]: Date.now() } })
     const add = words.length ? words.map(w => 'w:' + w.id) : k ? k.rows.flat().filter(x => !!x).map(x => 'k:' + x!.k) : []
     if (add.length) { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(4, 0, 0, 0); addSrs(add, +d) }
+    if (flow) return flow()
     toast(add.length ? '完成，明天開始安排複習' : '完成這一課')
   }
   const hearW = k ? k.rows.flat().filter(x => !!x).map(x => kanaItem(x!.k)) : words.map(wordItem), hearS = l ? l.sentences.map(x => sentItem(x.tokens, x.zh)) : [], name = i.zh || i.title
-  return <ListenView id={id + '-w'} name={name} items={hearW}><ListenView id={id + '-s'} name={name} items={hearS}><button className="link back" onClick={() => go('course')}><Icon n="back" />{COURSES.find(c => c.id === i.course)!.name}課程</button>
+  return <ListenView id={id + '-w'} name={name} items={hearW}><ListenView id={id + '-s'} name={name} items={hearS}>{!flow && <button className="link back" onClick={() => go('course')}><Icon n="back" />{COURSES.find(c => c.id === i.course)!.name}課程</button>}
     <h1 lang={k ? undefined : 'ja'}>{i.title}</h1><p className="muted">{KIND[i.kind]}{i.zh && '｜' + i.zh}</p><div className="row wrap">{hearW.length > 0 && <ListenBtns id={id + '-w'} items={hearW} label={k ? '連續聽' : '連續聽單字'} />}{hearS.length > 0 && <ListenBtns id={id + '-s'} items={hearS} label={words.length ? '連續聽例句' : '連續聽'} />}</div>
     {k && <><p>{k.note}點任何一格聽發音。</p><div className="kana">{k.rows.map((r, a) => <div key={a} style={{ gridTemplateColumns: `repeat(${r.length},minmax(0,1fr))` }}>{r.map((x, b) => x ? <button key={b} onClick={() => speak(x.k)}><span lang="ja">{x.k}</span><small>{x.ro}</small></button> : <i key={b} />)}</div>)}</div></>}
     {l && <>
@@ -82,17 +63,18 @@ export function Lesson({ id }: { id: string }) {
       {words.length > 0 && <div className="chips">{words.map(w => <button key={w.id} data-word onClick={e => open(lemmaToken(w), e.currentTarget)}><Ruby m={w.markup} off={!st.ruby} />{st.zh && <small>{w.zh.split(/[、；（]/)[0] || w.zh}</small>}</button>)}</div>}
       <ReadOpts><button aria-pressed={mask} onClick={() => { setM(!mask); setSeen({}) }}>聽力測驗</button></ReadOpts>
       <div className="story">{l.sentences.map(x => <SentenceRow key={x.id} s={x} mask={mask && !seen[x.id]} onMask={() => setSeen({ ...seen, [x.id]: 1 })} />)}</div></>}
-    <div className="row wrap end"><button className={s.done[id] ? '' : 'main'} onClick={finish}>{s.done[id] ? '再次完成' : '完成這一課'}</button><button onClick={() => go('quiz-lesson-' + id)}>本課練習</button>{nx && <button onClick={() => go('lesson-' + nx.id)}>下一課</button>}</div>
+    <div className="row wrap end"><button className={s.done[id] && !flow ? '' : 'main'} onClick={finish}>{flow ? '讀完了，繼續' : s.done[id] ? '再次完成' : '完成這一課'}</button>{!flow && <button onClick={() => go('quiz-lesson-' + id)}>本課練習</button>}{!flow && nx && <button onClick={() => go('lesson-' + nx.id)}>下一課</button>}</div>
     {l && <PlayBar key={id} sentences={l.sentences.map(x => ({ key: x.id, tokens: x.tokens }))} />}</ListenView></ListenView>
 }
 
 export function Practice() {
-  const s = useStore(), { go } = useApp(), w = Object.keys(s.wrong).length, d = due(s).length
+  const s = useStore(), k = useK(), { go } = useApp(), w = Object.keys(s.wrong).length, d = dueAll(s, k).length
   return <><h1>練習</h1><button className="next" onClick={() => go('quiz-daily')}><span className="muted">每日綜合練習</span><strong>10 題混合題型</strong><span>聽力、單字、助詞、排列、情境</span></button>
-    <section className="duo"><button className="card" disabled={!d} onClick={() => go('review')}><b className="num">{d}</b><span>複習到期單字</span></button><button className="card" disabled={!w} onClick={() => go('quiz-wrong')}><b className="num">{w}</b><span>錯題重練</span></button></section><HardLink />
+    <section className="duo"><button className="card" disabled={!d} onClick={() => go('review')}><b className="num">{d}</b><span>待複習</span></button><button className="card" disabled={!w} onClick={() => go('quiz-wrong')}><b className="num">{w}</b><span>錯題重練</span></button></section><HardLink />
+    <section><h2>每日任務</h2><ul className="tasks">{tasks(s, k).map(x => <li key={x.n}><button onClick={() => go(x.go)}><span>{x.n}</span><span>{x.v >= 1 ? '完成' : Math.floor(x.v * 100) + '%'}</span><Bar v={x.v} label={x.n} /></button></li>)}</ul></section>
     <section><h2>選擇題型</h2><ul className="list">{TYPES.map(t => <li className="les" key={t.id}><button className="grow" onClick={() => go(t.id === 'flash' ? 'review-all' : 'quiz-' + t.id)}><span><span className="t">{t.name}</span><span className="muted">{t.desc}</span></span></button></li>)}</ul></section>
     <section><h2>課程關卡</h2>{COURSES.map(c => { const [a, b] = doneIn(s, c.id); return <button className="stage" key={c.id} onClick={() => { go('course-' + c.id) }}><span>{c.name}</span><Bar v={a / b} label={c.name} /><span>{a === b ? '通關' : `${a}／${b}`}</span></button> })}</section>
-    <section><h2>徽章</h2><ul className="badges">{BADGES.map(([n, d, f]) => { const ok = f(s); return <li key={n} className={ok ? 'got' : ''}><b>{n}</b><span>{d}</span><small>{ok ? '已取得' : '未取得'}</small></li> })}</ul></section></>
+    <section><h2>徽章</h2><ul className="badges">{BADGES.map(([n, d, f]) => { const ok = f(s, k); return <li key={n} className={ok ? 'got' : ''}><b>{n}</b><span>{d}</span><small>{ok ? '已取得' : '未取得'}</small></li> })}</ul></section></>
 }
 
 export function Quiz({ kind }: { kind: string }) {
@@ -120,22 +102,11 @@ export function Quiz({ kind }: { kind: string }) {
       <p className="q" lang="ja"><Ruby m={q.reveal ?? q.answer} /></p><p>{q.zh}</p>{q.why && <p>{q.why}</p>}<div className="row">{q.say && <button onClick={() => speak(q.say!)}><Icon n="play" fill />播放</button>}<button ref={nx} className="main grow" onClick={() => { setN(n + 1); setA(null); setG([]); setT('') }}>{n + 1 < qs.length ? '下一題' : '看結果'}</button></div></section>}</>
 }
 
-interface Card { key: string; front: string; kana: string; zh: string; note: string; say: string }
-function cardOf(k: string, s: State): Card | undefined {
-  const id = k.slice(2)
-  if (k[0] === 'w') { const l = C.lex.get(id); return l && { key: k, front: l.markup, kana: l.kana, zh: l.zh, note: l.note, say: l.say } }
-  if (k[0] === 'k') { const x = kanaLessons.flatMap(l => l.rows.flat()).find(x => x?.k === id); return x ? { key: k, front: x.k, kana: '', zh: x.ro, note: '', say: x.k } : undefined }
-  const c = s.custom.find(c => c.id === id); return c && { key: k, front: c.ja, kana: c.kana, zh: c.zh, note: c.note, say: c.ja }
-}
-export function Review({ all }: { all?: boolean }) {
-  const { go } = useApp(), s = useStore(), [cards] = useState(() => { const d = due(get()).slice(0, 30); const ks = all ? shuffle(basic).slice(0, 15).map(l => 'w:' + l.id) : d; return ks.map(k => cardOf(k, get())).filter((c): c is Card => !!c) })
-  const [n, setN] = useState(0), [flip, setF] = useState(false), [ok, setOk] = useState(0), c = cards[n]
-  useEffect(() => stop, [])
-  if (!c) return <section className="result"><h1>{cards.length ? '複習完成' : '目前沒有要複習的內容'}</h1>{cards.length ? <p>{cards.length} 張中記得 {ok} 張。{!all && due(s).length > 0 && `還有 ${due(s).length} 張到期。`}</p> : <p>完成單字課、答錯題目，或在單字解說按「加入複習」，就會出現在這裡。</p>}<div className="row wrap">{!all && cards.length > 0 && due(s).length > 0 && <button className="main" onClick={() => go('review-more')}>繼續複習</button>}<button onClick={() => go('practice')}>回練習</button></div></section>
-  const mark = (y: boolean) => { stop(); grade(c.key, y); if (y) setOk(ok + 1); setF(false); setN(n + 1) }
-  return <><div className="row"><button className="link back" onClick={() => go('practice')}><Icon n="back" />離開</button><div className="grow"><Bar v={n / cards.length} label="複習進度" /></div><span>{n + 1}／{cards.length}</span></div>
-    <div className="flash"><p className="f" lang="ja">{flip ? <Ruby m={c.front} /> : parts(c.front).map(p => p.text).join('')}</p>{flip && <><p lang="ja">{c.kana}</p><p className="sh-zh">{c.zh}</p>{c.note && <p>{c.note}</p>}</>}<button onClick={() => speak(c.say)}><Icon n="play" fill />聽發音</button></div>
-    {flip ? <div className="duo"><button onClick={() => mark(false)}>不記得</button><button className="main" onClick={() => mark(true)}>記得</button></div> : <button className="main wide" onClick={() => { setF(true); speak(c.say) }}>看答案</button>}</>
+/** 單字翻卡：隨機 15 張，不管到期日 */
+export function Flash() {
+  const { go } = useApp(), [round, setR] = useState(0), list = useMemo(() => shuffle(basic).slice(0, 15).map(l => ({ id: 'w:' + l.id, m: cardOf('w:' + l.id, get())! })), [round]), [ok, setOk] = useState<number>()
+  if (ok === undefined) return <Cards key={round} list={list} end={setOk} />
+  return <section className="result"><h1>練習完成</h1><p>{list.length} 張中記得 {ok} 張。</p><div className="row wrap"><button className="main" onClick={() => { setR(round + 1); setOk(undefined) }}>再練一次</button><button onClick={() => go('practice')}>回練習</button></div></section>
 }
 
 const CATS = ['上課筆記', '旅遊', '室內設計', '施工']

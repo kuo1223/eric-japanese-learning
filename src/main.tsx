@@ -2,22 +2,27 @@ import { StrictMode, useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import './style.css'
+import './kotoba/kotoba.css'
 import type { Token } from './lib/content.ts'
-import { bump, init, setting, storageError, useStore } from './lib/store.ts'
+import { init, setting, storageError, useStore } from './lib/store.ts'
 import { ttsToken } from './lib/content.ts'
-import { speak, stop, useSpeech } from './lib/speech.ts'
+import { speak, stop } from './lib/speech.ts'
 import { App, Icon, VoiceNotice, WordDock, WordPop, WordSheet } from './ui.tsx'
 import { Copyright, Menu, TopBar } from './menu.tsx'
 import { HardCards, HardPage } from './hard.tsx'
 import { kInit } from './kotoba/store.ts'
-import { Course, Home, Lesson, Practice, Quiz, Review, Settings, Words } from './pages.tsx'
+import { Course, Flash, Lesson, Practice, Quiz, Settings, Words } from './pages.tsx'
+import { Home } from './home.tsx'
+import { ReviewAll } from './review.tsx'
+import { PlanPage, TalkPage, Today } from './today.tsx'
+import { useStudyTime } from './lib/clock.ts'
 
 const NAV = [['home', '首頁'], ['course', '課程'], ['practice', '練習'], ['words', '單字庫'], ['config', '設定']] as const
 const read = () => location.hash.slice(1) || 'home'
 
 function Main() {
-  const s = useStore(), sp = useSpeech(), [r, setR] = useState(read), [w, setW] = useState<{ t: Token; el?: HTMLElement }>(), [full, setFull] = useState(false), [msg, setMsg] = useState<{ m: string; undo?: () => void }>(), [upd, setU] = useState<() => void>()
-  const tm = useRef(0), act = useRef(Date.now()), playing = useRef(false); playing.current = sp.playing
+  const s = useStore(), [r, setR] = useState(read), [w, setW] = useState<{ t: Token; el?: HTMLElement }>(), [full, setFull] = useState(false), [msg, setMsg] = useState<{ m: string; undo?: () => void }>(), [upd, setU] = useState<() => void>()
+  const tm = useRef(0)
   const shut = useCallback(() => { setW(undefined); setFull(false) }, [])
   /* 點單字：直接發音，再依設定顯示解說；在詳細解說內點字則直接換成那個字 */
   const open = useCallback((t: Token, el?: HTMLElement) => { speak(ttsToken(t)); if (el?.closest('.sheet')) setW({ t }); else { setFull(false); setW({ t, el }) } }, [])
@@ -27,19 +32,14 @@ function Main() {
   useEffect(() => { scrollTo(0, 0) }, [r])
   useEffect(() => { const u = registerSW({ onNeedRefresh: () => setU(() => () => u(true)) }) }, [])
   useEffect(() => { const d = document.documentElement, { theme, size } = s.settings; if (theme === 'auto') delete d.dataset.mode; else d.dataset.mode = theme; d.style.setProperty('--ja', String(size)) }, [s.settings.theme, s.settings.size])
-  /* 學習時間：畫面開啟，且 90 秒內有操作或正在播放才累計 */
-  useEffect(() => {
-    const a = () => { act.current = Date.now() }; for (const e of ['pointerdown', 'keydown', 'scroll']) addEventListener(e, a, { passive: true })
-    const i = setInterval(() => { if (document.visibilityState === 'visible' && (playing.current || Date.now() - act.current < 9e4)) bump({ sec: 10 }) }, 1e4)
-    const v = () => { if (document.visibilityState === 'hidden') stop() }; document.addEventListener('visibilitychange', v)
-    return () => { clearInterval(i); document.removeEventListener('visibilitychange', v); for (const e of ['pointerdown', 'keydown', 'scroll']) removeEventListener(e, a) }
-  }, [])
+  useStudyTime()
+  useEffect(() => { const v = () => { if (document.visibilityState === 'hidden') stop() }; document.addEventListener('visibilitychange', v); return () => document.removeEventListener('visibilitychange', v) }, [])
   /* 從選單直接開某個程度的課程 */
   useEffect(() => { if (r.startsWith('course-') && r.slice(7) !== s.settings.level) setting({ level: r.slice(7) }) }, [r])
-  const tab = r.startsWith('lesson') || r.startsWith('course') ? 'course' : /^(quiz|review|hard)/.test(r) ? 'practice' : NAV.some(n => n[0] === r) ? r : 'home'
+  const tab = r.startsWith('lesson') || r.startsWith('course') ? 'course' : /^(quiz|review|hard|talk)/.test(r) ? 'practice' : NAV.some(n => n[0] === r) ? r : 'home'
   const dock = s.settings.panel === 'dock' && (r.startsWith('lesson') || r === 'words')
   useEffect(() => { document.documentElement.classList.toggle('docked', dock) }, [dock])
-  const page = r.startsWith('lesson-') ? <Lesson key={r} id={r.slice(7)} /> : r.startsWith('quiz-') ? <Quiz key={r} kind={r.slice(5)} /> : r === 'review-all' ? <Review key={r} all /> : r.startsWith('review') ? <Review key={r} /> : r.startsWith('course') ? <Course /> : r === 'practice' ? <Practice /> : r === 'words' ? <Words /> : r === 'hard' ? <HardPage /> : r === 'hard-cards' ? <HardCards /> : r === 'config' ? <Settings applyUpdate={upd} /> : <Home />
+  const page = r.startsWith('lesson-') ? <Lesson key={r} id={r.slice(7)} /> : r.startsWith('quiz-') ? <Quiz key={r} kind={r.slice(5)} /> : r === 'review-all' ? <Flash /> : r.startsWith('review') ? <ReviewAll key={r} /> : r.startsWith('today') ? <Today key={r} id={/^today-\d/.test(r) ? r.slice(6) : undefined} quick={r === 'today-quick'} /> : r === 'plan' ? <PlanPage /> : r === 'talk' ? <TalkPage /> : r.startsWith('course') ? <Course /> : r === 'practice' ? <Practice /> : r === 'words' ? <Words /> : r === 'hard' ? <HardPage /> : r === 'hard-cards' ? <HardCards /> : r === 'config' ? <Settings applyUpdate={upd} /> : <Home />
   return <App.Provider value={{ open, go, toast, sel: w?.t }}>
     <nav className="side" aria-label="全站選單"><Menu site="main" route={r} /></nav><TopBar site="main" route={r} title="日文日和" />
     <nav className="bot" aria-label="主選單">{NAV.map(([h, n]) => <button key={h} aria-current={tab === h ? 'page' : undefined} onClick={() => go(h)}><Icon n={h === 'config' ? 'settings' : h} />{n}</button>)}</nav>

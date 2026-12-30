@@ -28,6 +28,14 @@ console.log(c.errors.length ? e.join('\n') + `\n共 ${c.errors.length} 個問題
   console.log(`連續聽 ${sets.length} 組，最長一輪約 ${Math.round(top)} 秒`)
   const J = (a: { surface: string }[]) => a.map(x => x.surface).join(''), Kn = (a: { kana: string }[]) => a.map(x => x.kana).join('')
   if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify({ s: [...t.themes.flatMap(x => x.words.map(w => [J(w.tokens), Kn(w.tokens), w.id])), ...g.lessons.flatMap(l => [...l.ex.map(x => [J(x.tokens), Kn(x.tokens), x.id]), ...l.fills.map(f => { const a = [...f.pre, f.ans, ...f.post]; return [J(a), Kn(a), f.id] }), ...l.drill!.slots.map((s, i) => { const a = [...l.drill!.pre, s.token, ...l.drill!.post]; return [J(a), Kn(a), l.id + '~' + i] })])] }))
+  /* 四週主線：每個代號都要存在，單字範圍不能超出主題 */
+  const { parsePlan } = await import('../src/lib/plan.ts'), pl = parsePlan(r('plan.txt'), t.lex); e.push(...pl.errors)
+  for (const d of pl.weeks.flatMap(w => w.days)) for (const s of d.steps) {
+    const th = t.themes.find(x => x.id === s.id)
+    if (s.t === 'kana' ? !kn.units.some(u => u.id === s.id) : s.t === 'gram' ? !g.lessons.some(l => l.id === s.id) : s.t === 'lesson' ? !c.lessons.some(l => l.id === s.id) : !th?.ready || s.b > th.words.length) e.push(`主線 ${d.id} 找不到內容：${s.t}:${s.id}`)
+  }
+  for (const l of g.lessons) if (!pl.weeks.some(w => w.days.some(d => d.steps.some(s => s.t === 'gram' && s.id === l.id)))) e.push('主線沒有排到文法：' + l.id)
+  console.log('四週主線', pl.weeks.map(w => `${w.zh} ${w.days.length} 天`).join('、'))
   console.log(e.length ? e.join('\n') : '子站檢查通過'); if (e.length) process.exitCode = 1
 }
 /* 開發歷程：每次更新版本都要有紀錄 */

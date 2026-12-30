@@ -106,3 +106,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px 4px;
 
 .lis h1{font-size:22px;text-align:center}.lbig{min-height:88px;font-size:24px;margin:12px 0}.lnav{min-height:64px;font-size:19px}
 .lcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:center;min-height:190px;display:grid;align-content:center}.lja{font-size:calc(38px*var(--ja));line-height:1.7;font-weight:600;overflow-wrap:anywhere}.lja.s{font-size:calc(25px*var(--ja));line-height:2}
+
+.hardl{width:100%;justify-content:space-between;text-align:left;padding:12px 16px;border-radius:12px;margin-top:12px}.hardl>span{display:grid}.hardl b{font-weight:600}
+.hrow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0}.hja{display:block;font-size:calc(22px*var(--ja));line-height:1.8;font-weight:600;overflow-wrap:anywhere}.hrow small{display:block}.hhow{padding:12px 16px}.hhow li+li{margin-top:8px}
+.lhard{margin:12px 0}.flash .f.s{font-size:27px;line-height:2}.pop .acts button{padding-inline:8px;flex:1 0 auto;white-space:nowrap}.dock .hd+button{padding-inline:8px;gap:2px}.dock .hd{margin:0}

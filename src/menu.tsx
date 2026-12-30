@@ -10,6 +10,7 @@ const { themes, lessons, kana } = __MENU__, SETS = [...new Set(kana.map(t => t.s
 /** 目前位置：[區塊, 單元] */
 function where(site: Site, r: string, level: string): [string, string] {
   if (r === 'config') return ['config', 'config']
+  if (r.startsWith('hard')) return ['hard', '']
   if (site === 'main') {
     if (r.startsWith('lesson-')) return ['main', 'course-' + (itemOf(r.slice(7))?.course ?? level)]
     if (r.startsWith('course')) return ['main', 'course-' + (r.slice(7) || level)]
@@ -41,7 +42,7 @@ export function Menu({ site, route }: { site: Site; route: string }) {
     {head('gram', 'kotoba', 'grammar', '基礎文法')}
     {open.gram && <div className="mb num">{lessons.map((l, i) => link('kotoba', 'g-' + l.id, `${i + 1}　${l.zh}`, sec === 'gram' && unit === l.id, !!k.gram[l.id]))}</div>}
     <div className="mb flat"><b>單字與文法</b>{link('kotoba', 'practice', '練習', sec === 'drill' && unit === 'practice')}{link('kotoba', 'review', '複習', sec === 'drill' && unit === 'review')}</div>
-    <div className="mb flat last">{link(site, 'config', '設定', sec === 'config')}</div>
+    <div className="mb flat last">{link(site, 'hard', `不熟複習區${Object.keys(s.hard).length ? `（${Object.keys(s.hard).length}）` : ''}`, sec === 'hard')}{link(site, 'config', '設定', sec === 'config')}</div>
   </div>
 }
 /** 手機上方列與單元選單 */

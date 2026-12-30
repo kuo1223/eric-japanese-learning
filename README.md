@@ -86,6 +86,10 @@ npm run build    # 檢查教材、型別並建置到 dist
 
 不看畫面時用：設定可選日文三次、日文三次加中文一次，或先唸中文、停三秒再唸日文。使用裝置語音（`src/lib/speech.ts` 的 `listenPlay`），所以 iPhone 鎖屏或切到其他 App 會暫停。單獨播放也一樣，距離上次唸日文超過兩秒才暖機。每個新的詞唸日文前，會先用日文聲線無聲暖機，再響一聲提示音，避免 iPhone 剛切換聲線時第一句太小聲。每個單元都有，內容由 `src/lib/listen.ts` 從教材產生，新增教材後會自動出現。一輪以 4 分鐘為上限，太長會自動分段，`npm run check` 會檢查。
 
+## 不熟複習區
+
+聽到或看到不熟的字詞，按「加入不熟」收進來，練熟後按「熟了」移除，不會自動加入或移除。畫面在 `src/hard.tsx`，兩個網站共用，網址都是 `#hard`。資料存在日文日和資料庫的 `hard`，以日文標記為鍵，並存下朗讀文字和中文，所以不必查字典就能顯示。在這一區連續聽時，途中移除的字會在下一輪跳過。
+
 ## 開發歷程
 
 設定頁的「開發歷程」和版本號來自 `src/content/changelog.txt`。每次上線都要更新 `package.json` 的版本，並在這個檔案最上面加一筆重點，一兩句就好；沒加的話 `npm run check` 會擋下，不會部署。
@@ -102,6 +106,7 @@ npm run build    # 檢查教材、型別並建置到 dist
 npm run build && npx vite preview --port 8123
 python tests/e2e.py http://localhost:8123/ 截圖資料夾
 python tests/kotoba.py http://localhost:8123/ 截圖資料夾
+python tests/hard.py http://localhost:8123/ 截圖資料夾
 ```
 
 ## 已知限制

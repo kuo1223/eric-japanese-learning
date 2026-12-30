@@ -142,6 +142,8 @@ export function listenPause() { stop(); sleep() }
 export function listenClose() { listenPause(); upL(idle) }
 /** 跳到第 i 個詞；原本在播就接著播 */
 export function listenTo(i: number) { const on = ls.on; upL({ i, rep: 0, done: false }); if (on) void listenPlay() }
+/** 在不熟複習區連續聽時，已經移除的字不再播 */
+const live = (w: LItem) => !ls.id.startsWith('hard/') || !!get().hard[w.m]
 export async function listenPlay() {
   stop(); const g = gen; prime(); upL({ on: true, note: '', ...(ls.done && { i: 0, done: false }) }); up({ error: '' }); void awake()
   const off = () => { if (g === gen) { upL({ on: false }); sleep() } }
@@ -157,8 +159,9 @@ export async function listenPlay() {
       await rest(Math.max(1200, (Date.now() - t0) * 1.2)); if (g !== gen) return
     }
     if (mode === 'jazh' && w.zh) { await chinese(); if (g !== gen) return; await rest(1200); if (g !== gen) return }
-    if (ls.i + 1 < list.length) upL({ i: ls.i + 1, rep: 0 })
-    else if (get().settings.listenLoop) { await rest(1000); if (g !== gen) return; upL({ i: 0, rep: 0 }) }
+    const nx = list.findIndex((x, j) => j > ls.i && live(x))
+    if (nx > 0) upL({ i: nx, rep: 0 })
+    else if (get().settings.listenLoop && list.some(live)) { await rest(1000); if (g !== gen) return; upL({ i: Math.max(0, list.findIndex(live)), rep: 0 }) }
     else { upL({ done: true }); return off() }
   }
 }

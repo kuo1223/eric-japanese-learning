@@ -6,12 +6,13 @@ import { addSrs, dropSrs, set, setting, useStore } from './lib/store.ts'
 import { split, type LItem } from './lib/listen.ts'
 import { expand, lineOf, listenClose, listenOpen, listenPause, listenPlay, listenTo, tryChime, tryZh, minimize, play, retry, speak, stop, useListen, useSpeech, useVoices } from './lib/speech.ts'
 import { PUNCT, sayToken, ttsToken } from './lib/content.ts'
+import { HardBtn, HardWord } from './hard.tsx'
 
 export const Ruby = ({ m, off }: { m: string; off?: boolean }) => <span lang="ja">{parts(m).map((p, i) => p.ruby && !off ? <ruby key={i}>{p.text}<rt>{p.ruby}</rt></ruby> : p.text)}</span>
 
 const ICON: Record<string, string> = {
   kids: 'M3 11 12 5l9 6M5 10v10h14V10M10 20v-5h4v5M12 5V2h4v2h-4', kana: 'M5 7h13M11 4c-.5 5-.5 9 .5 14M16 10c-2 6-6 9-9 8-3-2 2-7 7-7 5 0 7 5 1 8', menu: 'M4 7h16M4 12h16M4 17h16', home: 'M4 11 12 4l8 7v9h-5v-6H9v6H4z', course: 'M4 5h7a2 2 0 0 1 1 2v13a2 2 0 0 0-2-1H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-1h6z', practice: 'M5 4h10l4 4v12H5zM9 13l2 2 4-5', words: 'M4 6h16v13H4zM8 10h8M8 14h5M7 3h10',
-  settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5', play: 'M8 5l11 7-11 7z', ear: 'M4 15v-3a8 8 0 0 1 16 0v3M4 14h3v6H4zM17 14h3v6h-3z', pause: 'M8 5v14M16 5v14', star: 'M12 4l2.5 5.2 5.5.7-4 3.9 1 5.7-5-2.8-5 2.8 1-5.7-4-3.9 5.5-.7z', close: 'M6 6l12 12M18 6 6 18', back: 'M14 5l-7 7 7 7', up: 'M6 14l6-6 6 6', down: 'M6 10l6 6 6-6', check: 'M5 12l5 5 9-11', mute: 'M4 10v4h3l5 4V6L7 10zM16 10l5 5M21 10l-5 5',
+  settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5', play: 'M8 5l11 7-11 7z', ear: 'M4 15v-3a8 8 0 0 1 16 0v3M4 14h3v6H4zM17 14h3v6h-3z', pause: 'M8 5v14M16 5v14', plus: 'M12 5v14M5 12h14', star: 'M12 4l2.5 5.2 5.5.7-4 3.9 1 5.7-5-2.8-5 2.8 1-5.7-4-3.9 5.5-.7z', close: 'M6 6l12 12M18 6 6 18', back: 'M14 5l-7 7 7 7', up: 'M6 14l6-6 6 6', down: 'M6 10l6 6 6-6', check: 'M5 12l5 5 9-11', mute: 'M4 10v4h3l5 4V6L7 10zM16 10l5 5M21 10l-5 5',
 }
 export const Icon = ({ n, fill }: { n: string; fill?: boolean }) => <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill={fill ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d={ICON[n]} /></svg>
 
@@ -54,7 +55,7 @@ export function WordSheet({ t, close }: { t: Token; close: () => void }) {
     {l.surface !== t.surface && <p>原形：<Ruby m={l.markup} />（<span lang="ja">{l.kana}</span>）</p>}
     {l.note && <p>{l.note}</p>}
     <div className="row wrap"><button aria-pressed={fav} className={fav ? 'on' : ''} onClick={() => { const f = { ...s.fav }; if (fav) delete f[l.id]; else f[l.id] = Date.now(); set({ fav: f }) }}><Icon n="star" fill={fav} />{fav ? '已收藏' : '收藏'}</button>
-      {!custom && <button className={inSrs ? 'on' : ''} onClick={() => { if (inSrs) { const o = s.srs[key]; dropSrs(key); toast('已移出複習', () => set({ srs: { ...s.srs, [key]: o } })) } else { addSrs([key]); toast('已加入複習') } }}>{inSrs ? '已在複習' : '加入複習'}</button>}</div>
+      {!custom && <button className={inSrs ? 'on' : ''} onClick={() => { if (inSrs) { const o = s.srs[key]; dropSrs(key); toast('已移出複習', () => set({ srs: { ...s.srs, [key]: o } })) } else { addSrs([key]); toast('已加入複習') } }}>{inSrs ? '已在複習' : '加入複習'}</button>}<HardWord t={t} /></div>
     {ks.length > 0 && <><h3>漢字</h3><div className="row wrap">{ks.map(c => <button key={c} className={'kj' + (k === c ? ' on' : '')} lang="ja" aria-expanded={k === c} onClick={() => setK(k === c ? '' : c)}>{c}</button>)}</div>
       {kinfo && <div className="box"><b>{kinfo.zh}</b>{kinfo.note && <>　台灣字形：{kinfo.note}</>}<br />{use(k)}{same.length > 0 && <p>同字詞彙：{same.map((x, i) => <span key={x.id}>{i > 0 && '、'}<Ruby m={x.markup} />（{x.zh.split(/[、；]/)[0]}）</span>)}</p>}</div>}</>}
     {ex.length > 0 && <><h3>例句</h3>{ex.map(e => <div className="ex" key={e.id}><button className="ic" aria-label={'播放例句：' + e.text} onClick={() => play([lineOf('ex' + e.id, e.tokens)])}><Icon n="play" fill /></button><div><Tokens tokens={e.tokens} ruby={s.settings.ruby} active={sp.key === 'ex' + e.id ? sp.tok : -1} /><Zh text={e.zh} /></div></div>)}</>}
@@ -104,6 +105,7 @@ function Listen({ items, name, pic }: { items: LItem[]; name: string; pic?: (i: 
     {l.note && <p className="box" role="status">{l.note}</p>}
     <button ref={big} className="main wide lbig" onClick={() => l.on ? listenPause() : void listenPlay()}><Icon n={l.on ? 'pause' : 'play'} fill={!l.on} />{l.on ? '暫停' : l.done ? '再聽一次' : '繼續'}</button>
     <div className="duo"><button className="lnav" disabled={!l.i} onClick={() => listenTo(l.i - 1)}>上一個</button><button className="lnav" disabled={l.i === n - 1} onClick={() => listenTo(l.i + 1)}>下一個</button></div>
+    <HardBtn item={w} cls="wide lnav lhard" />
     <ListenOpts /><p className="muted">{l.awake ? '播放時螢幕會保持開啟。' : '這台裝置無法自動保持螢幕開啟，請先把自動鎖定時間調長。'}用手機聽時，鎖屏或切到其他 App 會暫停。中文音量和提示音在「設定」調整。</p></div>
 }
 export const Bar = ({ v, label }: { v: number; label: string }) => <div className="pg" role="progressbar" aria-label={label} aria-valuenow={Math.round(v * 100)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: Math.min(100, v * 100) + '%' }} /></div>
@@ -144,14 +146,14 @@ export function WordPop({ t, el, detail, close }: { t: Token; el: HTMLElement; d
   }, [])
   return <div className={'pop' + (p.up ? ' up' : '')} ref={r} role="dialog" aria-label={t.surface + ' 的解說'} style={{ left: p.left, top: p.top, '--tip': p.tip + 'px' } as React.CSSProperties}>
     <div className="row"><div className="grow"><WordHead t={t} /></div><button className="ic main" aria-label="播放發音" onClick={() => speak(ttsToken(t))}><Icon n="play" fill /></button><button className="ic" aria-label="關閉" onClick={close}><Icon n="close" /></button></div>
-    <div className="row acts"><button aria-expanded={zh} aria-pressed={zh} onClick={() => setZh(!zh)}>中譯</button>{detail && <button onClick={detail}>詳細</button>}</div>
+    <div className="row acts"><button aria-expanded={zh} aria-pressed={zh} onClick={() => setZh(!zh)}>中譯</button>{detail && <button onClick={detail}>詳細</button>}<HardWord t={t} /></div>
     {zh && <p className="gl">{glossOf(t)}</p>}
   </div>
 }
 /** 下方固定視窗。中譯有自己的固定位置，不和其他訊息共用 */
 export function WordDock({ t, detail }: { t?: Token; detail?: () => void }) {
   const g = useStore().settings.zh, [zh, setZh] = useState(g); useLayoutEffect(() => { setZh(g) }, [t, g])
-  return <aside className="dock" aria-label="單字解說">{t ? <><div className="hd"><WordHead t={t} /></div>
+  return <aside className="dock" aria-label="單字解說">{t ? <><div className="row"><div className="hd grow"><WordHead t={t} /></div><HardWord t={t} short /></div>
     <div className="row"><button className="ic main" aria-label="播放發音" onClick={() => speak(ttsToken(t))}><Icon n="play" fill /></button><button aria-expanded={zh} aria-pressed={zh} onClick={() => setZh(!zh)}>中譯</button><p className="gl grow" aria-live="polite">{zh && glossOf(t)}</p>{detail && <button onClick={detail}>詳細</button>}</div></> : <p className="muted">點任何單字，讀音會顯示在這裡</p>}</aside>
 }
 /** 全 App 唯一的語音提示：先顯示一次，之後縮成圖示，不佔閱讀空間 */

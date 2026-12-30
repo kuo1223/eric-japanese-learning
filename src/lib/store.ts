@@ -1,6 +1,7 @@
 /** 學習資料：記憶體狀態 + IndexedDB。資料庫名稱獨立，不會碰到同網域的其他系統。 */
 import { useSyncExternalStore } from 'react'
 import type { Question } from './quiz.ts'
+import type { LItem } from './listen.ts'
 
 export interface Srs { box: number; due: number; right: number; wrong: number }
 export interface Custom { id: string; kind: 'word' | 'sentence'; ja: string; kana: string; zh: string; note: string; cat: string; at: number }
@@ -10,8 +11,10 @@ export interface State {
   settings: Settings; done: Record<string, number>; last: string; plan: string[]
   srs: Record<string, Srs>; fav: Record<string, number>; wrong: Record<string, { q: Question; n: number; at: number }>
   custom: Custom[]; days: Record<string, Day>
+  /** 不熟複習區：以日文標記為鍵，內容完整存下來，兩個網站都能直接使用 */
+  hard: Record<string, LItem & { at: number }>
 }
-export const fresh = (): State => ({ settings: { goal: 10, theme: 'auto', size: 1, voice: '', rate: 1, ruby: true, romaji: false, zh: false, panel: 'pop', level: 'n5', listen: 'ja', listenLoop: true, zhVol: .6, chime: true }, done: {}, last: '', plan: [], srs: {}, fav: {}, wrong: {}, custom: [], days: {} })
+export const fresh = (): State => ({ settings: { goal: 10, theme: 'auto', size: 1, voice: '', rate: 1, ruby: true, romaji: false, zh: false, panel: 'pop', level: 'n5', listen: 'ja', listenLoop: true, zhVol: .6, chime: true }, done: {}, last: '', plan: [], srs: {}, fav: {}, wrong: {}, custom: [], days: {}, hard: {} })
 const DB = 'eric-japanese-learning', ST = 'state', KEYS = Object.keys(fresh()) as (keyof State)[]
 let state = fresh(), db: IDBDatabase | undefined
 const subs = new Set<() => void>(); const emit = () => subs.forEach(f => f())
@@ -71,6 +74,9 @@ export const due = (s: State, now = Date.now()) => Object.keys(s.srs).filter(k =
 export const familiar = (s: State) => Object.entries(s.srs).filter(([k, v]) => k[0] !== 'k' && v.box >= 3).length
 export function addSrs(keys: string[], when = Date.now()) { const srs = { ...state.srs }; for (const k of keys) if (!srs[k]) srs[k] = { box: 0, due: when, right: 0, wrong: 0 }; return set({ srs }) }
 export function dropSrs(k: string) { const srs = { ...state.srs }; delete srs[k]; return set({ srs }) }
+export const hardList = (s: State) => Object.values(s.hard).sort((a, b) => b.at - a.at)
+/** 有 at 就加入不熟複習區，沒有就移除 */
+export function setHard({ ja, zh, m, show, n }: LItem, at?: number) { const hard = { ...state.hard }; if (at) hard[m] = { ja, zh, m, show, n, at }; else delete hard[m]; return set({ hard }) }
 export function grade(k: string, ok: boolean) {
   const o = state.srs[k] ?? { box: 0, due: 0, right: 0, wrong: 0 }
   const n = ok ? { ...o, box: Math.min(o.box + 1, 6), due: dueIn(GAP[Math.min(o.box, 5)]), right: o.right + 1 } : { ...o, box: 0, due: dueIn(1), wrong: o.wrong + 1 }
@@ -96,7 +102,9 @@ export function parseBackup(text: string): State {
   const good = obj(d.settings) && str(d.last) && all(d.done, num) && all(d.fav, num) && Array.isArray(d.plan) && d.plan.every(str)
     && all(d.srs, v => obj(v) && num(v.box) && num(v.due)) && all(d.days, v => obj(v) && num(v.sec) && num(v.total))
     && all(d.wrong, v => obj(v) && obj(v.q) && str(v.q.id) && Array.isArray(v.q.keys)) && Array.isArray(d.custom) && d.custom.every((c: any) => obj(c) && ['id', 'ja', 'kana', 'zh', 'note', 'cat', 'kind'].every(k => str(c[k])))
-  if (!good) throw new Error('備份內容不完整，沒有變更任何資料。')
-  return merge(Object.fromEntries(KEYS.map(k => [k, d[k]])))
+  const hard = d.hard === undefined || all(d.hard, v => obj(v) && ['ja', 'zh', 'm', 'show'].every(k => str(v[k])) && num(v.n) && num(v.at))
+  if (!good || !hard) throw new Error('備份內容不完整，沒有變更任何資料。')
+  /* 舊備份沒有不熟複習區，還原時保留這台裝置現有的 */
+  return merge({ ...Object.fromEntries(KEYS.map(k => [k, d[k]])), hard: d.hard ?? state.hard })
 }
 export async function replaceAll(s: State) { state = s; emit(); await persist(KEYS) }

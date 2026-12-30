@@ -10,6 +10,8 @@ export const sayZh = (s: string) => s.replace(/^（([^）]*)）/, '$1').replace(
 const beat = (kana: string) => kana.replace(/[ゃゅょャュョァィェォ。、！？「」\s]/g, '').length
 const make = (ja: string, zh: string, m: string, kana: string): LItem => ({ ja, zh: sayZh(zh), m, show: zh, n: beat(kana) })
 export const wordItem = (l: Lemma): LItem => make(ttsToken({ markup: l.markup, surface: l.surface, kana: l.kana, lemma: l }), l.zh, l.markup, l.kana)
+/** 收進不熟複習區的字：變化形收原形；讀音和字典不同的照原樣收 */
+export const hardItem = (t: Token): LItem => t.form || t.kana === t.lemma!.kana ? wordItem(t.lemma!) : make(ttsToken(t), t.gloss ?? t.lemma!.zh, t.markup, t.kana)
 export const sentItem = (t: Token[], zh: string): LItem => make(t.map(spoken).join(''), zh, t.map(x => x.markup).join(''), t.map(x => x.kana).join(''))
 const kata = (s: string) => s.replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 96))
 /** 單一假名送片假名，避免「は、へ」被當助詞；有例詞就接著唸例詞 */

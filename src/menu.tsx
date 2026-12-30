@@ -6,7 +6,7 @@ import { useK } from './kotoba/store.ts'
 import { Icon } from './ui.tsx'
 
 type Site = 'main' | 'kotoba'
-const { themes, lessons, kana } = __MENU__, SETS = [...new Set(kana.map(t => t.set))], CATS = [...new Set(themes.map(t => t.cat))]
+const { themes, lessons, kana, typing } = __MENU__, SETS = [...new Set(kana.map(t => t.set))], CATS = [...new Set(themes.map(t => t.cat))]
 /** 目前位置：[區塊, 單元] */
 function where(site: Site, r: string, level: string): [string, string] {
   if (r === 'config') return ['config', 'config']
@@ -17,6 +17,8 @@ function where(site: Site, r: string, level: string): [string, string] {
     return ['main', /^(quiz|review|practice|talk)/.test(r) ? 'practice' : r === 'words' ? 'words' : r === 'plan' ? 'plan' : /^today/.test(r) ? 'today' : 'home']
   }
   const a = r.match(/^kq?-(\w+)/); if (a) return ['kana', kana.some(x => x.id === a[1]) ? a[1] : '']
+  const y = r.match(/^y[pq]?-(\w+)/); if (y) return ['type', y[1]]
+  if (r === 'type' || r === 'type-map') return ['type', r === 'type' ? '' : 'map']
   if (r === 'kana') return ['kana', '']
   const g = r.match(/^gq?-(\w+)/); if (g) return ['gram', g[1]]
   if (r === 'grammar') return ['gram', '']
@@ -37,6 +39,8 @@ export function Menu({ site, route }: { site: Site; route: string }) {
     {open.main && <div className="mb">{link('main', 'home', '首頁', sec === 'main' && unit === 'home')}{link('main', 'today', '今天的 10 分鐘', sec === 'main' && unit === 'today')}{link('main', 'plan', '四週進度表', sec === 'main' && unit === 'plan')}<b>課程</b>{COURSES.map(c => link('main', 'course-' + c.id, c.name, sec === 'main' && unit === 'course-' + c.id, fin(c.id)))}<b>其他</b>{link('main', 'practice', '練習', sec === 'main' && unit === 'practice')}{link('main', 'words', '單字庫', sec === 'main' && unit === 'words')}</div>}
     {head('kana', 'kotoba', 'kana', '學五十音')}
     {open.kana && <div className="mb">{SETS.map(c => <div key={c}><b>{c}</b>{kana.filter(t => t.set === c).map(t => link('kotoba', 'k-' + t.id, t.zh, sec === 'kana' && unit === t.id, !!k.kdone[t.id]))}</div>)}</div>}
+    {head('type', 'kotoba', 'type', '日打學習')}
+    {open.type && <div className="mb">{link('kotoba', 'type-map', '鍵盤對照表', sec === 'type' && unit === 'map')}{typing.map(u => link('kotoba', 'y-' + u.id, +u.id ? `${u.id}　${u.zh}` : u.zh, sec === 'type' && unit === u.id, !!k.tdone[u.id]))}</div>}
     {head('word', 'kotoba', 'home', '基礎單字')}
     {open.word && <div className="mb">{CATS.map(c => <div key={c}><b>{c}</b>{themes.filter(t => t.cat === c).map(t => t.ready ? link('kotoba', 'theme-' + t.id, t.zh, sec === 'word' && unit === t.id, !!k.done[t.id]) : <span key={t.id} className="wait">{t.zh}（準備中）</span>)}</div>)}</div>}
     {head('gram', 'kotoba', 'grammar', '基礎文法')}

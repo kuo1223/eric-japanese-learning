@@ -47,3 +47,9 @@ console.log(c.errors.length ? e.join('\n') + `\n共 ${c.errors.length} 個問題
   if (h.version !== v) h.errors.push(`開發歷程缺少目前版本 ${v}，請在 src/content/changelog.txt 最上面加一筆重點`)
   console.log(h.errors.length ? h.errors.join('\n') : `開發歷程 ${h.stages.length} 個階段，最新 ${h.version}`); if (h.errors.length) process.exitCode = 1
 }
+/* 日打學習：打法要能打出原字，單元不能用到還沒教的打法 */
+{
+  const { parseTyping, checkTyping } = await import('../src/kotoba/typedata.ts'), { parseKana } = await import('../src/kotoba/kanadata.ts'), k = (f: string) => readFileSync(new URL('../src/kotoba/' + f, import.meta.url), 'utf8')
+  const t = parseTyping(k('typing.txt')), e = [...t.errors, ...checkTyping(t.units, parseKana(k('kana.txt'), () => true).units.flatMap(u => u.rows.flatMap(r => r.items.map(i => i.k))))]
+  console.log(e.length ? e.join('\n') : `日打學習 ${t.units.length} 個單元、${t.units.reduce((a, u) => a + u.words.length, 0)} 題`); if (e.length) process.exitCode = 1
+}

@@ -97,6 +97,15 @@ npm run build    # 檢查教材、型別並建置到 dist
 
 教材在 `src/kotoba/kana.txt`（格式寫在檔案開頭），畫面在 `kana.tsx`。進度存在子站資料庫的 `kana`、`kdone`，不影響單字複習。
 
+## 日打學習
+
+用羅馬字輸入日文。教材在 `src/kotoba/typing.txt`（格式寫在檔案開頭），畫面在 `typing.tsx`，進度存在子站資料庫的 `type`、`tdone`。
+
+- `src/kotoba/ime.ts` 模擬真正的日文輸入法，打錯時出現的字和電腦上一樣，例如 konnichiwa 會變成「こんいちわ」。它比 `normKana` 嚴格，兩者不要混用。
+- 練習鍵盤不需要日文輸入法。中文輸入法開著時，用按鍵位置（`KeyboardEvent.code`）判斷。
+- `npm run check` 會檢查每個字的打法和逐鍵提示，以及單元有沒有用到還沒教的打法。
+- 規劃中：單元 8 到 10（真正的輸入法、外來語、整句），之後把打字作答放進現有測驗。
+
 ## 連續聽
 
 不看畫面時用：設定可選日文三次、日文三次加中文一次，或先唸中文、停三秒再唸日文。使用裝置語音（`src/lib/speech.ts` 的 `listenPlay`），所以 iPhone 鎖屏或切到其他 App 會暫停。單獨播放也一樣，距離上次唸日文超過兩秒才暖機。每個新的詞唸日文前，會先用日文聲線無聲暖機，再響一聲提示音，避免 iPhone 剛切換聲線時第一句太小聲。每個單元都有，內容由 `src/lib/listen.ts` 從教材產生，新增教材後會自動出現。一輪以 4 分鐘為上限，太長會自動分段，`npm run check` 會檢查。
@@ -132,6 +141,7 @@ python tests/kotoba.py http://localhost:8123/ 截圖資料夾
 python tests/hard.py http://localhost:8123/ 截圖資料夾
 python tests/today.py http://localhost:8123/ 截圖資料夾
 python tests/keep.py http://localhost:8123/ 截圖資料夾
+python tests/typing_.py http://localhost:8123/ 截圖資料夾
 ```
 
 ## 已知限制

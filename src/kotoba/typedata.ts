@@ -1,18 +1,20 @@
 /** 日打學習 教材解析與檢查 */
 import { check, convert, guide, hira, keys, press, none } from './ime.ts'
-export interface TWord { k: string; ja: string; zh: string; say?: string }
-export interface TUnit { id: string; zh: string; sub: string; tip: string; rules: { t: string; d: string; ex: string[] }[]; miss: { k: string; bad: string; why: string }[]; words: TWord[] }
+export interface TWord { k: string; ja: string; zh: string; say?: string; /** 用裝置的日文輸入法打：可接受的寫法，第一個是主要寫法 */ real?: string[] }
+export interface TUnit { id: string; zh: string; sub: string; tip: string; rules: { t: string; d: string; ex: string[] }[]; miss: { k: string; bad: string; why: string }[]; words: TWord[]; real: boolean; setup: { dev: string; t: string; steps: string[] }[] }
 /** 每種打法從第幾單元開始教 */
 const NEED: [RegExp, number, string][] = [[/[しちつふを]/, 2, '特殊清音'], [/[がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ]/, 3, '濁音'], [/ん/, 4, 'ん'], [/[ゃゅょ]/, 5, '拗音'], [/っ/, 6, '促音'], [/ー/, 7, '長音'], [/[ぁぃぅぇぉゔ]/, 9, '外來語']]
 export function parseTyping(raw: string) {
   const units: TUnit[] = [], errors: string[] = []; let U: TUnit | undefined
   for (const l of raw.split('\n').map(x => x.trim())) {
     if (!l || l.startsWith('//')) continue
-    const p = l.replace(/^[#*!] /, '').split('|')
-    if (l.startsWith('# ')) { if (p.length !== 4) errors.push('日打單元欄位不對：' + l); units.push(U = { id: p[0], zh: p[1], sub: p[2], tip: p[3], rules: [], miss: [], words: [] }); continue }
+    const p = l.replace(/^[#*!=] /, '').split('|')
+    if (l.startsWith('# ')) { if (p.length !== 4) errors.push('日打單元欄位不對：' + l); units.push(U = { id: p[0], zh: p[1], sub: p[2], tip: p[3], rules: [], miss: [], words: [], real: false, setup: [] }); continue }
     if (!U) { errors.push('日打：不在單元內：' + l); continue }
+    if (l === '@ real') { U.real = true; continue }
+    if (l.startsWith('= ')) { if (p.length < 3) errors.push('日打設定欄位不對：' + l); U.setup.push({ dev: p[0], t: p[1], steps: p.slice(2) }); continue }
     if (p.length !== 3 || p.some(x => !x)) errors.push('日打欄位不對：' + l)
-    if (l.startsWith('* ')) U.rules.push({ t: p[0], d: p[1], ex: p[2].split(' ') }); else if (l.startsWith('! ')) U.miss.push({ k: p[0], bad: p[1], why: p[2] }); else U.words.push({ k: p[0], ja: p[1], zh: p[2] })
+    if (l.startsWith('* ')) U.rules.push({ t: p[0], d: p[1], ex: p[2].split(' ') }); else if (l.startsWith('! ')) U.miss.push({ k: p[0], bad: p[1], why: p[2] }); else { const w = p[1].split('='); U.words.push({ k: p[0], ja: w[0], zh: p[2], ...(U.real && { real: w }) }) }
   }
   return { units, errors }
 }

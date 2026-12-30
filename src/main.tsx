@@ -15,6 +15,7 @@ import { kInit } from './kotoba/store.ts'
 import { Course, Flash, Lesson, Practice, Quiz, Settings, Words } from './pages.tsx'
 import { Home } from './home.tsx'
 import { ReviewAll } from './review.tsx'
+import { ExamPage } from './exam.tsx'
 import { Check, PlanPage, TalkPage, Today } from './today.tsx'
 import { useStudyTime } from './lib/clock.ts'
 
@@ -36,10 +37,10 @@ function Main() {
   useEffect(() => { const v = () => { if (document.visibilityState === 'hidden') stop() }; document.addEventListener('visibilitychange', v); return () => document.removeEventListener('visibilitychange', v) }, [])
   /* 從選單直接開某個程度的課程 */
   useEffect(() => { if (r.startsWith('course-') && r.slice(7) !== s.settings.level) setting({ level: r.slice(7) }) }, [r])
-  const tab = r.startsWith('lesson') || r.startsWith('course') ? 'course' : /^(quiz|review|hard|talk|check)/.test(r) ? 'practice' : NAV.some(n => n[0] === r) ? r : 'home'
+  const tab = r.startsWith('lesson') || r.startsWith('course') ? 'course' : /^(quiz|review|hard|talk|check|exam)/.test(r) ? 'practice' : NAV.some(n => n[0] === r) ? r : 'home'
   const dock = s.settings.panel === 'dock' && (r.startsWith('lesson') || r === 'words')
   useEffect(() => { document.documentElement.classList.toggle('docked', dock) }, [dock])
-  const page = !p ? null : p.startsWith('lesson-') ? <Lesson key={p} id={p.slice(7)} /> : p.startsWith('quiz-') ? <Quiz key={p} kind={p.slice(5)} /> : p === 'review-all' ? <Flash /> : p.startsWith('review') ? <ReviewAll key={p} /> : p.startsWith('today') ? <Today key={p} id={/^today-\d/.test(p) ? p.slice(6) : undefined} quick={p === 'today-quick'} /> : p === 'plan' ? <PlanPage /> : p === 'talk' ? <TalkPage /> : p === 'check' ? <Check /> : p.startsWith('course') ? <Course /> : p === 'practice' ? <Practice /> : p === 'words' ? <Words /> : p === 'hard' ? <HardPage /> : p === 'hard-cards' ? <HardCards /> : <Home />
+  const page = !p ? null : p.startsWith('lesson-') ? <Lesson key={p} id={p.slice(7)} /> : p.startsWith('quiz-') ? <Quiz key={p} kind={p.slice(5)} /> : p === 'review-all' ? <Flash /> : p.startsWith('review') ? <ReviewAll key={p} /> : p.startsWith('today') ? <Today key={p} id={/^today-\d/.test(p) ? p.slice(6) : undefined} quick={p === 'today-quick'} /> : p === 'plan' ? <PlanPage /> : p === 'talk' ? <TalkPage /> : p === 'check' ? <Check /> : p === 'exam' ? <ExamPage /> : p.startsWith('course') ? <Course /> : p === 'practice' ? <Practice /> : p === 'words' ? <Words /> : p === 'hard' ? <HardPage /> : p === 'hard-cards' ? <HardCards /> : <Home />
   /* 在設定改了程度，就回到新程度的課程列表 */
   const back = kp.back && (() => go(/^course-/.test(kp.back!) && kp.back!.slice(7) !== s.settings.level ? 'course' : kp.back!))
   return <App.Provider value={{ open, go, toast, sel: w?.t }}>

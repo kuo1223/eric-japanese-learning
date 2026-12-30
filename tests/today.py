@@ -75,6 +75,17 @@ with sync_playwright() as p:
     go('home'); ok('滿 7 天出現抽查，自行標記的週不抽查', '第 1 週抽查' in g.inner_text('main') and '第 2 週抽查' not in g.inner_text('main')); shot('home-check'); g.locator('.chk').click(); g.wait_for_timeout(200); ok('抽查 10 題', '1／10' in g.inner_text('main')); shot('check')
     for i in range(10): btn('看答案').click(); btn('記得' if i < 7 else '不記得').click(); g.wait_for_timeout(30)
     ok('抽查結果', '7／10' in g.inner_text('main') and main()['check']['1-7']['ok'] == 7, g.inner_text('main')); shot('check-done'); go('home'); ok('抽查過就不再出現', g.locator('.chk').count() == 0); go('plan'); ok('進度表記下抽查結果', '還記得 7／10' in g.inner_text('main'))
+    # 階段測驗
+    go('exam'); ok('學得不夠時說明條件', '還不夠出題' in g.inner_text('main'))
+    g.goto('about:blank'); g.goto(URL + 'version.txt'); w2 = {f'{w}-{d}': 1 for w in range(1, 5) for d in range(1, 7)}
+    g.evaluate(WRITE, ['eric-japanese-learning', 'state', {'path': {'done': w2}}]); g.evaluate(WRITE, ['kotoba-shogakko', 's', {'all': {**k1, 'gram': {f'g{i}': {'best': 5, 'at': 1} for i in range(1, 13)}}}])
+    g.goto(URL + '#home'); g.wait_for_selector('.hero'); ok('走完主線後提醒考試', '用 20 題看看學到多少' in g.inner_text('main')); g.locator('.chk').click(); btn('開始').click(); ls = 0; rep = 0
+    for i in range(20):
+        if btn('播放').count(): btn('播放').click(); btn('再聽一次').click(); ls += btn('已播放兩次').is_disabled()
+        o = g.locator('.ops button').all_inner_texts(); rep += len(o) != len(set(o)); g.locator('.ops button').first.click(); g.wait_for_timeout(30)
+        if i in (0, 9): shot(f'exam{i}')
+    t = g.inner_text('main'); e = main()['tests'][0]['part']; ok('測驗 20 題，分三部分計分', '測驗完成' in t and [e[x][1] for x in ('word', 'gram', 'listen')] == [8, 6, 6], e); ok('聽力最多播兩次', ls == 6, ls); ok('選項不重複', rep == 0, rep); ok('列出答錯的題目', g.locator('.wrongs li').count() == 20 - sum(x[0] for x in e.values())); shot('exam-done')
+    go('plan'); ok('成績留在進度表', '單字' in g.inner_text('.exam') and '再考一次' in g.inner_text('.exam')); go('home'); ok('考過就不再提醒', g.locator('.chk').count() == 0)
     # 強弱項與長期使用的樣子
     day = time.strftime('%Y-%m-%d', time.gmtime(time.time() + 8 * 3600)); old = {f'{w}-{d}': 1 for w in (1, 2) for d in range(1, 7)}
     g.goto('about:blank'); g.goto(URL + 'version.txt'); 

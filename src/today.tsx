@@ -12,6 +12,7 @@ import type { Word } from './kotoba/parse.ts'
 import { Picture } from './kotoba/picture.tsx'
 import { kget, kLearn, useK, type KState } from './kotoba/store.ts'
 import { Quiz, say, shuffle, WordFace } from './kotoba/words.tsx'
+import { Scores } from './exam.tsx'
 import { HardBtn } from './hard.tsx'
 import { Lesson } from './pages.tsx'
 import { cardOf, Cards, dueAll, type Due } from './review.tsx'
@@ -139,5 +140,5 @@ export function PlanPage() {
   return <><button className="link back" onClick={() => go('home')}><Icon n="back" />首頁</button><h1>四週進度表</h1><p>{today.length ? `今天完成了 ${today.length} 天的份。` : ''}{nx ? `接下來是${dayName(nx)}。` : '四週主線全部走完了。'}沒有學的日子不用補，從下一天接著就好。</p>
     {plan.weeks.map(w => <section key={w.n}><h2>第 {w.n} 週：{w.zh}</h2><p className="muted">{w.book}</p><p>開口任務：{w.say.map(x => <span key={x.m} className="pm"><Ruby m={x.m} off={!s.settings.ruby} />（{x.show}）</span>)}</p>{[7, 30].map(n => { const c = s.check[w.n + '-' + n]; return c && <p key={n}>{n} 天後抽查：還記得 {c.ok}／{c.n}</p> })}
       <ul className="list">{w.days.map(d => { const ok = !!s.path.done[d.id]; return <li className="les" key={d.id}><button className="grow" aria-current={nx === d ? 'step' : undefined} onClick={() => go('today-' + d.id)}><span className={'dot' + (ok ? ' ok' : '')}>{ok ? <Icon n="check" /> : d.n}</span><span><span className="t2">{[...d.steps.map(stepName), ...(d.mission ? ['開口任務'] : [])].join('、')}</span>{nx === d && <span className="muted">接下來學這一天</span>}</span></button><button aria-pressed={ok} aria-label={`${dayName(d)}${ok ? '取消完成' : '標記完成'}`} onClick={() => flip(d)}>{ok ? '取消' : '標記'}</button></li> })}</ul></section>)}
-    <section><h2>四週之後</h2><dl className="after">{plan.after.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl></section></>
+    <Scores /><section><h2>四週之後</h2><dl className="after">{plan.after.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl></section></>
 }

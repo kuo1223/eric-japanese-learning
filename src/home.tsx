@@ -5,6 +5,7 @@ import { dayKey, useStore } from './lib/store.ts'
 import { lineOf, play, stop, useSpeech } from './lib/speech.ts'
 import { useK } from './kotoba/store.ts'
 import { HardLink } from './hard.tsx'
+import { total, useReady } from './exam.tsx'
 import { next } from './pages.tsx'
 import { dueAll } from './review.tsx'
 import { checkDue, dayAll, doneToday, known, need, nextDay, plan, skills, streak, sum, totals } from './stats.ts'
@@ -18,7 +19,7 @@ const TONE = { good: '強項', ok: '穩定', weak: '弱項', '': '資料不足' 
 export function Home() {
   const s = useStore(), k = useK(), { go } = useApp(), t = dayAll(s, k), n = next(s), sp = useSpeech(), nx = nextDay(s), did = doneToday(s), st = streak(s, k), d = useMemo(() => dueAll(s, k).length, [s.srs, k.srs, k.kana, s.custom])
   const pool = readings.filter(r => r.course === (s.settings.level === 'kana' ? 'n5' : s.settings.level)), day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5), list = pool.length ? pool : readings, r = list[day % list.length]
-  const p = Math.min(1, t.sec / (s.settings.goal * 60)), on = sp.playing && sp.key.startsWith(r.id + '-'), half = nx && s.path.at === nx.id, chk = checkDue(s)
+  const p = Math.min(1, t.sec / (s.settings.goal * 60)), on = sp.playing && sp.key.startsWith(r.id + '-'), half = nx && s.path.at === nx.id, chk = checkDue(s), ready = useReady()
   return <Car>
     <section className="hero"><div className="ring" style={{ '--p': p * 360 + 'deg' } as React.CSSProperties}><div><b>{Math.floor(t.sec / 60)}</b><span>／{s.settings.goal} 分鐘</span></div></div>
       <div><h1 lang="ja">{hello()}</h1><p>{did.length ? '今天的份完成了，辛苦了。' : nx ? `今天是${dayName(nx)}。` : '四週主線走完了。'}</p><p className="muted">{st ? `已連續學習 ${st} 天` : '今天學一分鐘就開始計算連續天數'}</p></div></section>
@@ -27,6 +28,7 @@ export function Home() {
     <div className="duo"><button className="lg" onClick={() => go('today-quick')}><Icon n="practice" />3 分鐘複習{d ? `（${d}）` : ''}</button><CarBtn cls="lg" /></div>
     <section className="pick"><h2>自己選內容</h2><div>{[['./kotoba/index.html#kana', 'kana', '五十音'], ['./kotoba/index.html#home', 'kids', '單字'], ['./kotoba/index.html#grammar', 'course', '文法'], ['#course', 'practice', '會話短文']].map(([to, i, n]) => <a key={n} href={to}><Icon n={i} />{n}</a>)}</div></section>
     {chk && <button className="card chk" onClick={() => go('check')}><b>第 {chk.w.n} 週抽查</b><span>學完 {chk.days} 天了，用 10 題看看還記得多少</span></button>}
+    {(() => { const l = s.tests.at(-1); return ready && !chk && (l ? Date.now() - l.at > 28 * 864e5 : !nx) && <button className="card chk" onClick={() => go('exam')}><b>階段測驗</b><span>{l ? '上次測驗滿四週了，再考一次看看進步多少' : '四週主線走完了，用 20 題看看學到多少'}</span></button> })()}
     <Skills /><Progress />
     <section><h2>學習紀錄</h2><Stats /></section><HardLink />
     <section><h2>自由學習</h2><button className="next calm" onClick={() => go('lesson-' + n.id)}><span className="muted">{s.last === n.id ? '繼續上次課程' : '下一課'}｜{COURSES.find(c => c.id === n.course)!.name}</span><strong lang={n.kind === 'kana' ? undefined : 'ja'}>{n.title}</strong><span>{n.zh}</span></button>
@@ -45,7 +47,7 @@ function Skills() {
 function Progress() {
   const s = useStore(), k = useK(), { go } = useApp(), nx = nextDay(s)
   return <section><h2>整體進度</h2><div className="wk4">{plan.weeks.map(w => <div key={w.n} className={nx?.w === w.n ? 'cur' : ''}><span><b>第 {w.n} 週</b>　{w.zh}</span><span className="dots6" role="img" aria-label={`完成 ${w.days.filter(d => s.path.done[d.id]).length}／${w.days.length} 天`}>{w.days.map(d => <i key={d.id} className={s.path.done[d.id] ? 'ok' : d === nx ? 'now' : ''} />)}</span></div>)}</div>
-    <ul className="prog">{totals(s, k).slice(1).map(x => <li key={x.name}><span>{x.name}</span><Bar v={x.v / x.of} label={x.name + '進度'} /><span>{x.v}／{x.of} {x.unit}</span></li>)}</ul><button onClick={() => go('plan')}>看完整進度表</button></section>
+    <ul className="prog">{totals(s, k).slice(1).map(x => <li key={x.name}><span>{x.name}</span><Bar v={x.v / x.of} label={x.name + '進度'} /><span>{x.v}／{x.of} {x.unit}</span></li>)}</ul><button onClick={() => go('plan')}>看完整進度表{s.tests.length > 0 && `（最近測驗 ${total(s.tests.at(-1)!)} 分）`}</button></section>
 }
 function Stats() {
   const s = useStore(), k = useK(), days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return { d, sec: s.days[dayKey(d)]?.sec ?? 0 } }), max = Math.max(s.settings.goal * 60, ...days.map(x => x.sec))

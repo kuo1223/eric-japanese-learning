@@ -10,6 +10,7 @@ import changelog from './content/changelog.txt?raw'
 import { speak, stop, useSpeech, useVoices } from './lib/speech.ts'
 import { Bar, Icon, lemmaToken, ListenBtns, ListenOpts, ListenView, PlayBar, Rate, ReadOpts, Ruby, Seg, SentenceRow, Tokens, useApp, Voices, Zh } from './ui.tsx'
 import { HardLink } from './hard.tsx'
+import { Scores } from './exam.tsx'
 import { addSents } from './sents.ts'
 import { cardOf, Cards, dueAll } from './review.tsx'
 import { dayAll, known, nextDay, streak, sum } from './stats.ts'
@@ -74,6 +75,7 @@ export function Practice() {
   return <><h1>練習</h1><button className="next" onClick={() => go('quiz-daily')}><span className="muted">每日綜合練習</span><strong>10 題混合題型</strong><span>聽力、單字、助詞、排列、情境</span></button>
     <section className="duo"><button className="card" disabled={!d} onClick={() => go('review')}><b className="num">{d}</b><span>待複習</span></button><button className="card" disabled={!w} onClick={() => go('quiz-wrong')}><b className="num">{w}</b><span>錯題重練</span></button></section><HardLink />
     <section><h2>每日任務</h2><ul className="tasks">{tasks(s, k).map(x => <li key={x.n}><button onClick={() => go(x.go)}><span>{x.n}</span><span>{x.v >= 1 ? '完成' : Math.floor(x.v * 100) + '%'}</span><Bar v={x.v} label={x.n} /></button></li>)}</ul></section>
+    <Scores />
     <section><h2>選擇題型</h2><ul className="list">{TYPES.map(t => <li className="les" key={t.id}><button className="grow" onClick={() => go(t.id === 'flash' ? 'review-all' : 'quiz-' + t.id)}><span><span className="t">{t.name}</span><span className="muted">{t.desc}</span></span></button></li>)}</ul></section>
     <section><h2>課程關卡</h2>{COURSES.map(c => { const [a, b] = doneIn(s, c.id); return <button className="stage" key={c.id} onClick={() => { go('course-' + c.id) }}><span>{c.name}</span><Bar v={a / b} label={c.name} /><span>{a === b ? '通關' : `${a}／${b}`}</span></button> })}</section>
     <section><h2>徽章</h2><ul className="badges">{BADGES.map(([n, d, f]) => { const ok = f(s, k); return <li key={n} className={ok ? 'got' : ''}><b>{n}</b><span>{d}</span><small>{ok ? '已取得' : '未取得'}</small></li> })}</ul></section></>

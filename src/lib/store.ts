@@ -19,9 +19,13 @@ export interface State {
   skill: Partial<Record<Skill, string>>
   /** 每週內容隔 7 天、30 天的抽查，鍵是「週-天數」，例如 1-7 */
   check: Record<string, { at: number; ok: number; n: number }>
+  /** 階段測驗成績，新的在後面 */
+  tests: Exam[]
 }
+/** part：每一部分的 [答對, 題數] */
+export interface Exam { at: number; part: Record<string, [number, number]> }
 export type Skill = 'kana' | 'word' | 'gram' | 'listen' | 'talk'
-export const fresh = (): State => ({ settings: { goal: 10, theme: 'auto', size: 1, voice: '', rate: 1, ruby: true, romaji: false, zh: false, panel: 'pop', level: 'n5', listen: 'ja', listenLoop: true, zhVol: .6, chime: true }, done: {}, last: '', plan: [], srs: {}, fav: {}, wrong: {}, custom: [], days: {}, hard: {}, path: { done: {} }, skill: {}, check: {} })
+export const fresh = (): State => ({ settings: { goal: 10, theme: 'auto', size: 1, voice: '', rate: 1, ruby: true, romaji: false, zh: false, panel: 'pop', level: 'n5', listen: 'ja', listenLoop: true, zhVol: .6, chime: true }, done: {}, last: '', plan: [], srs: {}, fav: {}, wrong: {}, custom: [], days: {}, hard: {}, path: { done: {} }, skill: {}, check: {}, tests: [] })
 const DB = 'eric-japanese-learning', ST = 'state', KEYS = Object.keys(fresh()) as (keyof State)[]
 let state = fresh(), db: IDBDatabase | undefined
 const subs = new Set<() => void>(); const emit = () => subs.forEach(f => f())
@@ -112,8 +116,9 @@ export function parseBackup(text: string): State {
   const hard = d.hard === undefined || all(d.hard, v => obj(v) && ['ja', 'zh', 'm', 'show'].every(k => str(v[k])) && num(v.n) && num(v.at))
   const path = d.path === undefined || obj(d.path) && all(d.path.done, num), skill = d.skill === undefined || all(d.skill, v => str(v) && /^[01]*$/.test(v))
   const check = d.check === undefined || all(d.check, v => obj(v) && num(v.at) && num(v.ok) && num(v.n))
-  if (!good || !hard || !path || !skill || !check) throw new Error('備份內容不完整，沒有變更任何資料。')
-  /* 舊備份沒有不熟複習區、主線、強弱項和抽查，還原時保留這台裝置現有的 */
-  return merge({ ...Object.fromEntries(KEYS.map(k => [k, d[k]])), hard: d.hard ?? state.hard, path: d.path ?? state.path, skill: d.skill ?? state.skill, check: d.check ?? state.check })
+  const tests = d.tests === undefined || Array.isArray(d.tests) && d.tests.every((v: any) => obj(v) && num(v.at) && obj(v.part) && Object.keys(v.part).length > 0 && all(v.part, x => Array.isArray(x) && num(x[0]) && num(x[1]) && x[1] > 0))
+  if (!good || !hard || !path || !skill || !check || !tests) throw new Error('備份內容不完整，沒有變更任何資料。')
+  /* 舊備份沒有不熟複習區、主線、強弱項、抽查和測驗，還原時保留這台裝置現有的 */
+  return merge({ ...Object.fromEntries(KEYS.map(k => [k, d[k]])), hard: d.hard ?? state.hard, path: d.path ?? state.path, skill: d.skill ?? state.skill, check: d.check ?? state.check, tests: d.tests ?? state.tests })
 }
 export async function replaceAll(s: State) { state = s; emit(); await persist(KEYS) }

@@ -7,6 +7,7 @@ import { sentItem } from '../lib/listen.ts'
 import { Bar, Icon, ListenBtns, ListenView, ReadOpts, Ruby, Tokens, useApp, Zh } from '../ui.tsx'
 import type { Lesson } from './parse.ts'
 import { lessons } from './content.ts'
+import { addSents } from '../sents.ts'
 import { Picture } from './picture.tsx'
 import { gAnswer, gFinish, kget, kset, useK } from './store.ts'
 
@@ -53,7 +54,7 @@ export function GrammarQuiz({ id }: { id: string }) {
   useEffect(() => { if (q?.kind === 'listen') speak(q.say); return stop }, [q]); useEffect(() => { if (ans !== null) nx.current?.focus() }, [ans])
   if (!l) return <><h1>找不到這一課</h1><button onClick={() => go('grammar')}>回基礎文法</button></>
   if (!q) { const n = lessons[lessons.indexOf(l) + 1]; return <section className="result"><h1>{ok === qs.length ? '全部答對' : '練習完成'}</h1><p className="num">{ok}／{qs.length}</p><p>{ok >= 4 ? '這一課已完成。' : '答對 4 題以上才算完成，再練一次吧。'}</p><div className="row wrap">{flow ? <button className="main" onClick={flow}>繼續</button> : ok >= 4 && n && <button className="main" onClick={() => go('g-' + n.id)}>下一課</button>}<button className={flow || ok >= 4 ? '' : 'main'} onClick={() => { setI(0); setA(null); setG([]); setOk(0); setR(round + 1) }}>再練一次</button><button onClick={() => go('g-' + l.id)}>回到這一課</button></div></section> }
-  const submit = (v: string) => { if (ans !== null) return; const y = v === q.ans; setA(v); const n = ok + (y ? 1 : 0); setOk(n); gAnswer(y); mark(q.kind === 'listen' ? 'listen' : 'gram', y); speak(q.say); if (i === qs.length - 1 && (n >= 4 || kget().gram[l.id])) gFinish(l.id, n) }
+  const submit = (v: string) => { if (ans !== null) return; const y = v === q.ans; setA(v); const n = ok + (y ? 1 : 0); setOk(n); gAnswer(y); mark(q.kind === 'listen' ? 'listen' : 'gram', y); speak(q.say); if (i === qs.length - 1 && (n >= 4 || kget().gram[l.id])) { if (!kget().gram[l.id]) addSents(heard(l).map(x => x.item)); gFinish(l.id, n) } }
   return <><div className="row"><button className="link back" onClick={() => go('g-' + l.id)}><Icon n="back" />離開</button><div className="grow"><Bar v={i / qs.length} label="練習進度" /></div><span>{i + 1}／{qs.length}</span></div><h1 className="ask">{q.ask}</h1>
     {q.kind === 'fill' && <p className="q"><Ruby m={q.pre} off={off} />（　）<Ruby m={q.post} off={off} /></p>}{q.kind !== 'listen' && <p>{q.zh}</p>}
     {q.kind === 'listen' && <div className="row"><button className="main" onClick={() => speak(q.say)}><Icon n="play" fill />再聽一次</button></div>}

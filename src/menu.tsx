@@ -55,7 +55,7 @@ export function TopBar({ site, route, title }: { site: Site; route: string; titl
     const e = (x: KeyboardEvent) => { if (x.key === 'Escape') { setOn(false); btn.current?.focus() } }; addEventListener('keydown', e)
     return () => { document.body.style.overflow = ''; removeEventListener('keydown', e) }
   }, [on])
-  return <><header className="topbar"><button ref={btn} aria-expanded={on} onClick={() => setOn(true)}><Icon n="menu" />單元</button><span>{title}</span></header>
+  return <><header className="topbar"><button ref={btn} aria-expanded={on} onClick={() => setOn(true)}><Icon n="menu" />單元</button><span>{title}</span>{(site === 'kotoba' || route !== 'home') && <a className="tohome" href={site === 'main' ? '#home' : '../index.html#home'}><Icon n="home" />首頁</a>}</header>
     {on && <div className="uback" onClick={() => setOn(false)}><div className="usheet" role="dialog" aria-modal="true" aria-label="選擇單元" tabIndex={-1} ref={ref} onClick={e => { e.stopPropagation(); if ((e.target as Element).closest('a')) setOn(false) }}><div className="uhead"><strong>選擇單元</strong><button className="ic" aria-label="關閉選單" onClick={() => { setOn(false); btn.current?.focus() }}><Icon n="close" /></button></div><Menu site={site} route={route} /></div></div>}</>
 }
 /** 每頁頁尾的版權聲明 */

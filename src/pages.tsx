@@ -10,6 +10,7 @@ import changelog from './content/changelog.txt?raw'
 import { speak, stop, useSpeech, useVoices } from './lib/speech.ts'
 import { Bar, Icon, lemmaToken, ListenBtns, ListenOpts, ListenView, PlayBar, Rate, ReadOpts, Ruby, Seg, SentenceRow, Tokens, useApp, Voices, Zh } from './ui.tsx'
 import { HardLink } from './hard.tsx'
+import { addSents } from './sents.ts'
 import { cardOf, Cards, dueAll } from './review.tsx'
 import { dayAll, known, nextDay, streak, sum } from './stats.ts'
 import { useK, type KState } from './kotoba/store.ts'
@@ -52,7 +53,8 @@ export function Lesson({ id }: { id: string }) {
     const add = words.length ? words.map(w => 'w:' + w.id) : k ? k.rows.flat().filter(x => !!x).map(x => 'k:' + x!.k) : []
     if (add.length) { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(4, 0, 0, 0); addSrs(add, +d) }
     if (flow) return flow()
-    toast(add.length ? '完成，明天開始安排複習' : '完成這一課')
+    const sen = l && !s.done[id] ? l.sentences.filter(x => l.sentences.every(y => y.speaker !== '客') || x.speaker === '客').map(x => sentItem(x.tokens, x.zh)) : []; addSents(sen)
+    toast(add.length || sen.length ? '完成，明天開始安排複習' : '完成這一課')
   }
   const hearW = k ? k.rows.flat().filter(x => !!x).map(x => kanaItem(x!.k)) : words.map(wordItem), hearS = l ? l.sentences.map(x => sentItem(x.tokens, x.zh)) : [], name = i.zh || i.title
   return <ListenView id={id + '-w'} name={name} items={hearW}><ListenView id={id + '-s'} name={name} items={hearS}>{!flow && <button className="link back" onClick={() => go('course')}><Icon n="back" />{COURSES.find(c => c.id === i.course)!.name}課程</button>}

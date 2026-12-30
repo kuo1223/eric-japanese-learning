@@ -17,9 +17,11 @@ export interface State {
   path: { done: Record<string, number>; at?: string; step?: string }
   /** 各項能力最近 50 次的對錯，1 對 0 錯，新的在後面 */
   skill: Partial<Record<Skill, string>>
+  /** 每週內容隔 7 天、30 天的抽查，鍵是「週-天數」，例如 1-7 */
+  check: Record<string, { at: number; ok: number; n: number }>
 }
 export type Skill = 'kana' | 'word' | 'gram' | 'listen' | 'talk'
-export const fresh = (): State => ({ settings: { goal: 10, theme: 'auto', size: 1, voice: '', rate: 1, ruby: true, romaji: false, zh: false, panel: 'pop', level: 'n5', listen: 'ja', listenLoop: true, zhVol: .6, chime: true }, done: {}, last: '', plan: [], srs: {}, fav: {}, wrong: {}, custom: [], days: {}, hard: {}, path: { done: {} }, skill: {} })
+export const fresh = (): State => ({ settings: { goal: 10, theme: 'auto', size: 1, voice: '', rate: 1, ruby: true, romaji: false, zh: false, panel: 'pop', level: 'n5', listen: 'ja', listenLoop: true, zhVol: .6, chime: true }, done: {}, last: '', plan: [], srs: {}, fav: {}, wrong: {}, custom: [], days: {}, hard: {}, path: { done: {} }, skill: {}, check: {} })
 const DB = 'eric-japanese-learning', ST = 'state', KEYS = Object.keys(fresh()) as (keyof State)[]
 let state = fresh(), db: IDBDatabase | undefined
 const subs = new Set<() => void>(); const emit = () => subs.forEach(f => f())
@@ -73,7 +75,7 @@ export const GAP = [1, 3, 7, 14, 30, 60], DAY = 864e5
 /** 到期日以當地日期計算，明天的卡片明天凌晨 4 點就會出現 */
 export const dueIn = (days: number) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(4, 0, 0, 0); return +d }
 export const due = (s: State, now = Date.now()) => Object.keys(s.srs).filter(k => s.srs[k].due <= now).sort((a, b) => s.srs[a].due - s.srs[b].due)
-export const familiar = (s: State) => Object.entries(s.srs).filter(([k, v]) => k[0] !== 'k' && v.box >= 3).length
+export const familiar = (s: State) => Object.entries(s.srs).filter(([k, v]) => k[0] !== 'k' && k[0] !== 's' && v.box >= 3).length
 export function addSrs(keys: string[], when = Date.now()) { const srs = { ...state.srs }; for (const k of keys) if (!srs[k]) srs[k] = { box: 0, due: when, right: 0, wrong: 0 }; return set({ srs }) }
 export function dropSrs(k: string) { const srs = { ...state.srs }; delete srs[k]; return set({ srs }) }
 export const hardList = (s: State) => Object.values(s.hard).sort((a, b) => b.at - a.at)
@@ -109,8 +111,9 @@ export function parseBackup(text: string): State {
     && all(d.wrong, v => obj(v) && obj(v.q) && str(v.q.id) && Array.isArray(v.q.keys)) && Array.isArray(d.custom) && d.custom.every((c: any) => obj(c) && ['id', 'ja', 'kana', 'zh', 'note', 'cat', 'kind'].every(k => str(c[k])))
   const hard = d.hard === undefined || all(d.hard, v => obj(v) && ['ja', 'zh', 'm', 'show'].every(k => str(v[k])) && num(v.n) && num(v.at))
   const path = d.path === undefined || obj(d.path) && all(d.path.done, num), skill = d.skill === undefined || all(d.skill, v => str(v) && /^[01]*$/.test(v))
-  if (!good || !hard || !path || !skill) throw new Error('備份內容不完整，沒有變更任何資料。')
-  /* 舊備份沒有不熟複習區、主線和強弱項，還原時保留這台裝置現有的 */
-  return merge({ ...Object.fromEntries(KEYS.map(k => [k, d[k]])), hard: d.hard ?? state.hard, path: d.path ?? state.path, skill: d.skill ?? state.skill })
+  const check = d.check === undefined || all(d.check, v => obj(v) && num(v.at) && num(v.ok) && num(v.n))
+  if (!good || !hard || !path || !skill || !check) throw new Error('備份內容不完整，沒有變更任何資料。')
+  /* 舊備份沒有不熟複習區、主線、強弱項和抽查，還原時保留這台裝置現有的 */
+  return merge({ ...Object.fromEntries(KEYS.map(k => [k, d[k]])), hard: d.hard ?? state.hard, path: d.path ?? state.path, skill: d.skill ?? state.skill, check: d.check ?? state.check })
 }
 export async function replaceAll(s: State) { state = s; emit(); await persist(KEYS) }

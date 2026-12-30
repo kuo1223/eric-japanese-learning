@@ -7,7 +7,7 @@ import { useK } from './kotoba/store.ts'
 import { HardLink } from './hard.tsx'
 import { next } from './pages.tsx'
 import { dueAll } from './review.tsx'
-import { dayAll, doneToday, known, need, nextDay, plan, skills, streak, sum, totals } from './stats.ts'
+import { checkDue, dayAll, doneToday, known, need, nextDay, plan, skills, streak, sum, totals } from './stats.ts'
 import { Car, CarBtn, dayName, stepName } from './today.tsx'
 import { Bar, Icon, useApp } from './ui.tsx'
 
@@ -18,13 +18,15 @@ const TONE = { good: '強項', ok: '穩定', weak: '弱項', '': '資料不足' 
 export function Home() {
   const s = useStore(), k = useK(), { go } = useApp(), t = dayAll(s, k), n = next(s), sp = useSpeech(), nx = nextDay(s), did = doneToday(s), st = streak(s, k), d = useMemo(() => dueAll(s, k).length, [s.srs, k.srs, k.kana, s.custom])
   const pool = readings.filter(r => r.course === (s.settings.level === 'kana' ? 'n5' : s.settings.level)), day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5), list = pool.length ? pool : readings, r = list[day % list.length]
-  const p = Math.min(1, t.sec / (s.settings.goal * 60)), on = sp.playing && sp.key.startsWith(r.id + '-'), half = nx && s.path.at === nx.id
+  const p = Math.min(1, t.sec / (s.settings.goal * 60)), on = sp.playing && sp.key.startsWith(r.id + '-'), half = nx && s.path.at === nx.id, chk = checkDue(s)
   return <Car>
     <section className="hero"><div className="ring" style={{ '--p': p * 360 + 'deg' } as React.CSSProperties}><div><b>{Math.floor(t.sec / 60)}</b><span>／{s.settings.goal} 分鐘</span></div></div>
       <div><h1 lang="ja">{hello()}</h1><p>{did.length ? '今天的份完成了，辛苦了。' : nx ? `今天是${dayName(nx)}。` : '四週主線走完了。'}</p><p className="muted">{st ? `已連續學習 ${st} 天` : '今天學一分鐘就開始計算連續天數'}</p></div></section>
     {nx ? <button className={'next go' + (did.length ? ' calm' : '')} onClick={() => go('today')}><span className="muted">{did.length ? '想多學一點' : `第 ${nx.w} 週：${plan.weeks[nx.w - 1].zh}`}</span><strong>{did.length ? `先學${dayName(nx)}` : half ? '繼續今天的 10 分鐘' : '今天的 10 分鐘'}</strong><span>{[...(d ? [`複習 ${Math.min(d, 12)} 張`] : []), ...nx.steps.map(stepName), nx.mission ? '開口任務' : '開口說'].join('、')}</span></button>
       : <button className="next go" onClick={() => go('talk')}><span className="muted">主線完成</span><strong>練開口說</strong><span>從學過的句子出題</span></button>}
     <div className="duo"><button className="lg" onClick={() => go('today-quick')}><Icon n="practice" />3 分鐘複習{d ? `（${d}）` : ''}</button><CarBtn cls="lg" /></div>
+    <section className="pick"><h2>自己選內容</h2><div>{[['./kotoba/index.html#kana', 'kana', '五十音'], ['./kotoba/index.html#home', 'kids', '單字'], ['./kotoba/index.html#grammar', 'course', '文法'], ['#course', 'practice', '會話短文']].map(([to, i, n]) => <a key={n} href={to}><Icon n={i} />{n}</a>)}</div></section>
+    {chk && <button className="card chk" onClick={() => go('check')}><b>第 {chk.w.n} 週抽查</b><span>學完 {chk.days} 天了，用 10 題看看還記得多少</span></button>}
     <Skills /><Progress />
     <section><h2>學習紀錄</h2><Stats /></section><HardLink />
     <section><h2>自由學習</h2><button className="next calm" onClick={() => go('lesson-' + n.id)}><span className="muted">{s.last === n.id ? '繼續上次課程' : '下一課'}｜{COURSES.find(c => c.id === n.course)!.name}</span><strong lang={n.kind === 'kana' ? undefined : 'ja'}>{n.title}</strong><span>{n.zh}</span></button>

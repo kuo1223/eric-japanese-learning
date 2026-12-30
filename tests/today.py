@@ -33,7 +33,7 @@ with sync_playwright() as p:
     g.get_by_text('繼續', exact=True).click(); g.wait_for_timeout(200)
     ok('單字排進複習', len(kot()['srs']) == 6, kot()['srs']); ok('最後一步是開口說', '用日文說出這句' in g.inner_text('main')); shot('today-talk')
     # 中途離開再回來
-    btn('先停在這裡').click(); g.wait_for_timeout(200); ok('回首頁後顯示繼續', '繼續今天的 10 分鐘' in g.inner_text('main')); g.reload(); g.wait_for_selector('.hero'); g.locator('.next.go').click(); g.wait_for_timeout(200)
+    btn('先停，回首頁').click(); g.wait_for_timeout(200); ok('回首頁後顯示繼續', '繼續今天的 10 分鐘' in g.inner_text('main')); g.reload(); g.wait_for_selector('.hero'); g.locator('.next.go').click(); g.wait_for_timeout(200)
     if '複習' in g.inner_text('.fsteps [aria-current]'):
         while btn('看答案').count(): btn('看答案').click(); btn('記得').click(); g.wait_for_timeout(40)
         g.wait_for_timeout(200)
@@ -45,6 +45,8 @@ with sync_playwright() as p:
     btn('車上聽').click(); g.wait_for_timeout(400); ok('學完就能車上聽', '車上聽' in g.inner_text('main') and '每 4 分鐘一段' in g.inner_text('main'), g.inner_text('main')[:300]); shot('car'); go('home')
     btn('回首頁').click() if btn('回首頁').count() else None; go('home'); g.wait_for_timeout(200)
     t = g.inner_text('main'); ok('首頁改成今天完成', '今天的份完成了' in t and '先學第 1 週第 2 天' in t, t[:300])
+    ok('首頁可直接選五十音、單字、文法、會話', g.locator('.pick a').count() == 4)
+    g.locator('.pick a').nth(2).click(); g.wait_for_url('**/kotoba/**'); g.wait_for_timeout(500); ok('子站上方有首頁按鈕', '基礎文法' in g.inner_text('main')); shot('k-top', False); g.locator('.tohome').click(); g.wait_for_selector('.hero'); ok('按首頁就回到歡迎頁', '/kotoba' not in g.url)
     # 直接開每一天，確認都打得開而且跳得完
     for w in range(1, 5):
         for d in range(1, 7):
@@ -62,6 +64,17 @@ with sync_playwright() as p:
     m0 = main().get('settings', {}).get('listen', 'ja'); ok('車上聽不改變連續聽的設定', m0 == 'ja', m0)
     go('talk'); g.wait_for_timeout(200); ok('可單獨練開口說', '1／8' in g.inner_text('main'), g.inner_text('main')[:200])
     go('plan'); g.wait_for_timeout(200); shot('plan'); g.get_by_role('button', name='第 2 週第 3 天取消完成').click(); g.wait_for_timeout(200); ok('進度表可取消完成', '2-3' not in main()['path']['done']); ok('進度表不超出畫面', wide() == 390)
+    # 複習升級：句子卡、看中文說日文、抽查
+    sk = [x for x in main()['srs'] if x[0] == 's']; ok('學過的句子排進複習', len(sk) > 20, len(sk)); ok('句子明天才複習', all(main()['srs'][x]['due'] > time.time() * 1000 for x in sk))
+    s = main(); q = [x for x in sk if 'もく' in x][0]; wk = 86400000; now = int(time.time() * 1000)
+    g.goto('about:blank'); g.goto(URL + 'version.txt'); w1 = {f'1-{d}': now - 8 * wk for d in range(1, 7)}
+    g.evaluate(WRITE, ['eric-japanese-learning', 'state', {'srs': {q: {'box': 1, 'due': now - 5000, 'right': 1, 'wrong': 0}, 'w:壁': {'box': 2, 'due': now - 4000, 'right': 2, 'wrong': 0}}, 'path': {'done': {**w1, **{f'2-{d}': 1 for d in range(1, 7)}}}}])
+    k1 = kot(); g.evaluate(WRITE, ['kotoba-shogakko', 's', {'all': {**k1, 'kana': {}, 'srs': {}}}])
+    g.goto(URL + '#review'); g.wait_for_timeout(500); t = g.inner_text('main'); ok('句子先看中文', '木材嗎' in t and 'これ' not in t and '用日文說出來' in t, t); btn('看答案').click(); g.wait_for_timeout(100); t = g.inner_text('main'); ok('翻面有日文、文法重點', 'これ' in t and '加入不熟' in t, t); shot('rev-sent'); btn('記得').click(); g.wait_for_timeout(100)
+    t = g.inner_text('main'); ok('較熟的單字看中文說日文', '牆壁' in t and 'かべ' not in t, t); btn('看答案').click(); btn('不記得').click(); g.wait_for_timeout(150); m = main(); ok('作答寫回間隔', m['srs'][q]['box'] == 2 and m['srs']['w:壁']['box'] == 0, m['srs'])
+    go('home'); ok('滿 7 天出現抽查，自行標記的週不抽查', '第 1 週抽查' in g.inner_text('main') and '第 2 週抽查' not in g.inner_text('main')); shot('home-check'); g.locator('.chk').click(); g.wait_for_timeout(200); ok('抽查 10 題', '1／10' in g.inner_text('main')); shot('check')
+    for i in range(10): btn('看答案').click(); btn('記得' if i < 7 else '不記得').click(); g.wait_for_timeout(30)
+    ok('抽查結果', '7／10' in g.inner_text('main') and main()['check']['1-7']['ok'] == 7, g.inner_text('main')); shot('check-done'); go('home'); ok('抽查過就不再出現', g.locator('.chk').count() == 0); go('plan'); ok('進度表記下抽查結果', '還記得 7／10' in g.inner_text('main'))
     # 強弱項與長期使用的樣子
     day = time.strftime('%Y-%m-%d', time.gmtime(time.time() + 8 * 3600)); old = {f'{w}-{d}': 1 for w in (1, 2) for d in range(1, 7)}
     g.goto('about:blank'); g.goto(URL + 'version.txt'); 

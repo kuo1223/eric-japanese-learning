@@ -4,7 +4,7 @@ import type { Sentence, Token } from './lib/content.ts'
 import { C } from './lib/data.ts'
 import { addSrs, dropSrs, set, setting, useStore } from './lib/store.ts'
 import { split, type LItem } from './lib/listen.ts'
-import { expand, lineOf, listenClose, listenOpen, listenPause, listenPlay, listenTo, minimize, play, retry, speak, stop, useListen, useSpeech, useVoices } from './lib/speech.ts'
+import { expand, lineOf, listenClose, listenOpen, listenPause, listenPlay, listenTo, tryChime, tryZh, minimize, play, retry, speak, stop, useListen, useSpeech, useVoices } from './lib/speech.ts'
 import { PUNCT, sayToken, ttsToken } from './lib/content.ts'
 
 export const Ruby = ({ m, off }: { m: string; off?: boolean }) => <span lang="ja">{parts(m).map((p, i) => p.ruby && !off ? <ruby key={i}>{p.text}<rt>{p.ruby}</rt></ruby> : p.text)}</span>
@@ -80,10 +80,10 @@ export const Rate = () => { const r = useStore().settings.rate, a = [.5, .75, 1]
 export const Voices = () => { const s = useStore(), v = useVoices(); return v.length ? <select id="voice" value={s.settings.voice} onChange={e => { setting({ voice: e.target.value }); speak('こんにちは。今日はいい天気です。') }}><option value="">自動選擇</option>{v.map(x => <option key={x.voiceURI} value={x.voiceURI}>{x.name}</option>)}</select> : <p className="muted">目前沒有偵測到日文聲線。iPhone 請到「設定 → 輔助使用 → 朗讀內容 → 聲音 → 日文」下載。</p> }
 
 export const Seg = <T extends string | number>({ value, set, items, label }: { value: T; set: (v: T) => void; items: [T, string][]; label: string }) => <div className="seg" role="group" aria-label={label}>{items.map(([v, n]) => <button key={v} aria-pressed={v === value} onClick={() => set(v)}>{n}</button>)}</div>
-/** 連續聽的設定，設定頁和播放畫面共用 */
-export function ListenOpts() {
+/** 連續聽的設定，設定頁和播放畫面共用；more 是只放在設定頁的項目 */
+export function ListenOpts({ more }: { more?: boolean }) {
   const s = useStore().settings
-  return <><Seg label="連續聽的內容" value={s.listen} set={v => setting({ listen: v })} items={[['ja', '日文三次'], ['jazh', '日文三次＋中文'], ['zhja', '中文→日文']]} />{s.listen === 'zhja' && <p className="muted">先唸一次中文，停三秒讓你想，再唸一次日文。</p>}<Seg label="播完之後" value={s.listenLoop ? 1 : 0} set={v => setting({ listenLoop: !!v })} items={[[1, '播完重播'], [0, '播完停止']]} /></>
+  return <><Seg label="連續聽的內容" value={s.listen} set={v => setting({ listen: v })} items={[['ja', '日文三次'], ['jazh', '日文三次＋中文'], ['zhja', '中文→日文']]} />{s.listen === 'zhja' && <p className="muted">先唸一次中文，停三秒讓你想，再唸一次日文。</p>}<Seg label="播完之後" value={s.listenLoop ? 1 : 0} set={v => setting({ listenLoop: !!v })} items={[[1, '播完重播'], [0, '播完停止']]} />{more && <><h3>中文音量</h3><Seg label="中文音量" value={s.zhVol} set={v => { setting({ zhVol: v }); tryZh() }} items={[[1, '原音'], [.6, '小一點'], [.35, '更小']]} /><p className="muted">日文已經是最大音量。把中文調小，再用手機音量鍵整體調大，兩種聲音就會比較接近。</p><h3>提示音</h3><Seg label="提示音" value={s.chime ? 1 : 0} set={v => { setting({ chime: !!v }); if (v) tryChime() }} items={[[1, '開'], [0, '關']]} /><p className="muted">每個新的字唸日文前，先輕輕響一聲，讓你準備聽。</p></>}</>
 }
 /** 開始連續聽。內容太長會自動分成幾段，每段一輪在 4 分鐘內 */
 export function ListenBtns({ id, items, label = '連續聽' }: { id: string; items: LItem[]; label?: string }) {
@@ -104,7 +104,7 @@ function Listen({ items, name, pic }: { items: LItem[]; name: string; pic?: (i: 
     {l.note && <p className="box" role="status">{l.note}</p>}
     <button ref={big} className="main wide lbig" onClick={() => l.on ? listenPause() : void listenPlay()}><Icon n={l.on ? 'pause' : 'play'} fill={!l.on} />{l.on ? '暫停' : l.done ? '再聽一次' : '繼續'}</button>
     <div className="duo"><button className="lnav" disabled={!l.i} onClick={() => listenTo(l.i - 1)}>上一個</button><button className="lnav" disabled={l.i === n - 1} onClick={() => listenTo(l.i + 1)}>下一個</button></div>
-    <ListenOpts /><p className="muted">{l.awake ? '播放時螢幕會保持開啟。' : '這台裝置無法自動保持螢幕開啟，請先把自動鎖定時間調長。'}用手機聽時，鎖屏或切到其他 App 會暫停。</p></div>
+    <ListenOpts /><p className="muted">{l.awake ? '播放時螢幕會保持開啟。' : '這台裝置無法自動保持螢幕開啟，請先把自動鎖定時間調長。'}用手機聽時，鎖屏或切到其他 App 會暫停。中文音量和提示音在「設定」調整。</p></div>
 }
 export const Bar = ({ v, label }: { v: number; label: string }) => <div className="pg" role="progressbar" aria-label={label} aria-valuenow={Math.round(v * 100)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: Math.min(100, v * 100) + '%' }} /></div>
 

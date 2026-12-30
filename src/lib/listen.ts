@@ -16,9 +16,9 @@ const kata = (s: string) => s.replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.c
 export const kanaItem = (k: string, word = '', zh = ''): LItem => make(kata(k) + (word && '。' + word), word && zh, word ? `${k}　${word}` : k, k + word)
 export const plainItem = (ja: string, zh: string): LItem => make(ja, zh, ja, ja)
 
-/** 三種模式中最久的一種，一輪大約幾秒（1.0× 速度，每秒約 6.5 拍） */
+/** 三種模式中最久的一種，一輪大約幾秒（1.0× 速度，每秒約 6.5 拍；head 是暖機和提示音） */
 export function loopSec(items: LItem[]) {
-  const say = (n: number) => n / 6.5 + .3, gap = (j: number) => Math.max(1.2, j * 1.2), sum = (f: (j: number, z: number) => number) => items.reduce((a, x) => a + f(say(x.n), x.zh ? say(x.zh.length * 1.6) : 0), 0)
+  const head = 1.2, say = (n: number) => n / 6.5 + .3, gap = (j: number) => Math.max(1.2, j * 1.2), sum = (f: (j: number, z: number) => number) => items.reduce((a, x) => a + head + f(say(x.n), x.zh ? say(x.zh.length * 1.6) : 0), 0)
   return Math.max(sum((j, z) => 3 * (j + gap(j)) + (z && z + 1.2)), sum((j, z) => (z && z + 3) + j + gap(j)))
 }
 /** 太長就平均分段，每段都在 4 分鐘內 */

@@ -29,15 +29,15 @@ export const retry = () => { if (ls.id) void listenPlay(); else if (last) void p
 
 /** 中文聲線：台灣優先，其次其他普通話；不選粵語 */
 const pickZh = () => { const v = syn?.getVoices() ?? [], f = (r: RegExp) => v.find(x => r.test(x.lang)); return f(/^zh[-_](Hant[-_])?TW/i) ?? f(/^(zh|cmn)(?!.*(HK|MO))/i) }
-/** zh：唸中文。中文唸不出來時不當成錯誤，由呼叫端決定 */
-function utter(text: string, onWord?: (c: number) => void, zh = false): Promise<boolean> {
+/** zh：唸中文；hush：無聲暖機。這兩種唸不出來時不當成錯誤，由呼叫端決定 */
+function utter(text: string, onWord?: (c: number) => void, zh = false, hush = false): Promise<boolean> {
   const g = gen
   return new Promise(ok => {
     if (!syn) { up({ playing: false, error: '這個瀏覽器不支援語音朗讀，請改用 Safari 或 Chrome。' }); return ok(false) }
     const u = hold = new SpeechSynthesisUtterance(text); let begun = false, over = false, again = 0
     const end = (r: boolean) => { if (over) return; over = true; clearTimeout(w); clearTimeout(again); ok(r && g === gen) }
-    const fail = (m: string) => { if (g !== gen || zh) return end(false); up({ playing: false, key: '', tok: -1, waiting: false, error: m }); end(false) }
-    u.lang = zh ? 'zh-TW' : 'ja-JP'; u.rate = zh ? 1 : get().settings.rate; const v = zh ? pickZh() : pick(); if (v) u.voice = v
+    const fail = (m: string) => { if (g !== gen || zh || hush) return end(false); up({ playing: false, key: '', tok: -1, waiting: false, error: m }); end(false) }
+    u.lang = zh ? 'zh-TW' : 'ja-JP'; u.rate = zh || hush ? 1 : get().settings.rate; u.volume = hush ? .01 : zh ? get().settings.zhVol : 1; const v = zh ? pickZh() : pick(); if (v) u.voice = v
     u.onstart = () => { begun = true; if (g === gen && st.error) up({ error: '', notice: 'open' }) }
     u.onend = () => end(true)
     u.onerror = e => e.error === 'canceled' || e.error === 'interrupted' ? end(false) : fail(e.error === 'not-allowed' ? '瀏覽器擋下了播放。' : voices.length ? '這次沒有播出聲音。' : '這台裝置沒有日文聲線，無法朗讀。')
@@ -101,19 +101,51 @@ if (typeof document !== 'undefined') document.addEventListener('visibilitychange
 
 /** 語音偶爾會唸到一半沒有回報結束：等 15 秒就往下唸，不讓播放卡住 */
 const once = (p: Promise<boolean>) => { const g = gen; let over = false; return Promise.race([p, rest(15000).then(() => { if (g === gen && !over) syn?.cancel(); return true })]).finally(() => { over = true }) }
+/* 提示音：溫和的低音木琴聲。用音檔播放，靜音開關打開時也聽得到；iPhone 不能用程式調音檔音量，所以大小直接做在波形裡 */
+const CHIME = 620
+let bell: HTMLAudioElement | undefined, ready: Promise<void> | undefined
+function chimeUrl() {
+  const R = 22050, n = R * .6 | 0, v = new DataView(new ArrayBuffer(44 + n * 2)), str = (o: number, s: string) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)))
+  str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, R, true); v.setUint32(28, R * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * 2, true)
+  for (let i = 0; i < n; i++) { const t = i / R, w = 2 * Math.PI * 392 * t, env = Math.min(1, t / .03) * Math.exp(-t * 6) * Math.min(1, (n - i) / (R * .08)); v.setInt16(44 + i * 2, 32767 * .3 * env * (Math.sin(w) + .12 * Math.sin(2 * w)), true) }
+  return URL.createObjectURL(new Blob([v], { type: 'audio/wav' }))
+}
+/** 瀏覽器只允許在點按當下啟用音檔，所以開始播放時先靜音啟用一次 */
+function prime() {
+  if (ready || !get().settings.chime) return
+  try { const b = bell ??= new Audio(chimeUrl()); b.muted = true; ready = b.play().then(() => { b.pause(); b.muted = false }, () => { b.muted = false; ready = undefined }) } catch { ready = undefined }
+}
+async function ring() {
+  if (!get().settings.chime) return
+  await Promise.race([ready, rest(500)]); if (!bell) return
+  try { bell.muted = false; bell.currentTime = 0; bell.play().catch(() => {}) } catch { return }
+  await rest(CHIME)
+}
+/** 設定頁試聽 */
+export function tryChime() { stop(); prime(); void ring() }
+export function tryZh() { stop(); void utter('這是中文的音量', undefined, true) }
+/** 新的詞唸第一句前：先用日文聲線無聲唸一個音，讓手機完成聲線切換，再響提示音 */
+async function lead(until = 0) {
+  const g = gen; await Promise.race([utter('あ', undefined, false, true), rest(1500)]); if (g !== gen) return
+  const left = until - (get().settings.chime ? CHIME : 0) - Date.now(); if (left > 0) { await rest(left); if (g !== gen) return }
+  await ring()
+}
+
 export function listenOpen(id: string, items: LItem[]) { list = items; ls = { ...idle, id }; void listenPlay() }
 export function listenPause() { stop(); sleep() }
 export function listenClose() { listenPause(); upL(idle) }
 /** 跳到第 i 個詞；原本在播就接著播 */
 export function listenTo(i: number) { const on = ls.on; upL({ i, rep: 0, done: false }); if (on) void listenPlay() }
 export async function listenPlay() {
-  stop(); const g = gen; upL({ on: true, note: '', ...(ls.done && { i: 0, done: false }) }); up({ error: '' }); void awake()
+  stop(); const g = gen; prime(); upL({ on: true, note: '', ...(ls.done && { i: 0, done: false }) }); up({ error: '' }); void awake()
   const off = () => { if (g === gen) { upL({ on: false }); sleep() } }
   for (;;) {
     const w = list[ls.i]; if (!w) return off()
     const mode = get().settings.listen
     const chinese = async () => { upL({ rep: 4 }); const y = await once(utter(w.zh, undefined, true)); if (g === gen) upL({ note: y ? '' : '這台裝置唸不出中文，這次先略過。' }) }
-    if (mode === 'zhja' && w.zh) { await chinese(); if (g !== gen) return; upL({ rep: 5 }); await rest(3000); if (g !== gen) return }
+    let until = 0
+    if (mode === 'zhja' && w.zh) { await chinese(); if (g !== gen) return; upL({ rep: 5 }); until = Date.now() + 3000; await rest(1700); if (g !== gen) return }
+    await lead(until); if (g !== gen) return
     for (let rep = 1; rep <= (mode === 'zhja' ? 1 : 3); rep++) {
       upL({ rep }); const t0 = Date.now(); if (!await once(utter(w.ja))) return off()
       await rest(Math.max(1200, (Date.now() - t0) * 1.2)); if (g !== gen) return

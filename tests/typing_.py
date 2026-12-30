@@ -41,7 +41,7 @@ with sync_playwright() as p:
         g.locator('.fb .main').click(); g.wait_for_timeout(20)
     ok('照著亮起的鍵按，14 題都能完成', '練習完成' in g.inner_text('.result') and {'跟著提示打', '看字打', '聽音打字'} <= seen); ok('練習不計入測驗紀錄', not db().get('type'))
     # 電腦：實體鍵盤
-    g = ctx(viewport={'width': 1280, 'height': 860}); go('y-4', g); shot('desk', g); ok('左側選單位置與單元', g.locator('.side .mh a').all_inner_texts()[1:3] == ['學五十音', '日打學習'] and '鍵盤對照表' in g.inner_text('.side') and '小的' not in g.inner_text('.side'))
+    g = ctx(viewport={'width': 1280, 'height': 860}); go('y-4', g); shot('desk', g); ok('左側選單位置與單元', g.locator('.side .mh a').all_inner_texts()[3:5] == ['基礎文法', '日打學習'] and '鍵盤對照表' in g.inner_text('.side') and '小的' not in g.inner_text('.side'))
     KE = {}
     def keysof(k):
         return KE[k]
@@ -52,13 +52,28 @@ with sync_playwright() as p:
     for u in ['1', '2', '3', '4', '5', '6', '7', 'x']:
         go('yq-' + u, g)
         for i in range(10):
-            zh = g.locator('.tq .muted').inner_text(); k = next((p[0] for p in W[u].values() if zh.endswith(p[2])), None)
+            zh = g.locator('.tq .muted').inner_text(); k = max((p for p in W[u].values() if zh.endswith(p[2])), key=lambda p: len(p[2]))[0]  # 「花」也是「櫻花」的結尾，取最長的
             if g.locator('.tkb .lit').count() or g.locator('.tguide').count(): bad.append((u, '測驗露出提示'))
             g.keyboard.type(KE[k]); g.keyboard.press('Enter'); g.wait_for_timeout(10)
             if '答對了' not in g.inner_text('.fb'): bad.append((u, k, g.inner_text('.fb')))
             g.keyboard.press('Enter'); g.wait_for_timeout(10)
         if '全部答對' not in g.inner_text('.result'): bad.append((u, g.inner_text('.result')))
     ok('8 個單元測驗，實體鍵盤全數答對', not bad, bad[:4]); ok('完成紀錄', len(db(g)['tdone']) == 8); go('type', g); shot('desk-home', g)
+    # 教材單字
+    go('type-words', g); shot('words', g); ng = g.locator('.twr').count(); ok('教材單字分組', ng == 40 and g.get_by_role('button', name='我學過的單字：練習').is_disabled(), ng); bad = []; seen = 0
+    ids = g.evaluate("[...document.querySelectorAll('.twr .t')].map(x=>x.textContent)")
+    for h in ['pro', 'travel', 'greet', 'bignum', 'onoma', 'w1', 'w10', 'all']:
+        go('yp-w_' + h, g); g.wait_for_timeout(30); m = int(g.inner_text('.trun .row>span').split('／')[1])
+        for i in range(m):
+            if not g.locator('.tguide').count(): g.get_by_role('button', name='看提示').click()
+            w = g.inner_text('.tw'); g.keyboard.type(''.join(g.locator('.tguide kbd').all_inner_texts())); g.wait_for_timeout(5); seen += 1
+            if '答對了' not in (g.inner_text('.fb') if g.locator('.fb').count() else '') or g.inner_text('.tin') != w: bad.append((h, w, g.inner_text('.trun')[:90]))
+            g.keyboard.press('Enter'); g.wait_for_timeout(5)
+        if '練習完成' not in g.inner_text('.result'): bad.append(h)
+    ok(f'教材單字照提示都能打出，{seen} 題', not bad, bad[:4])
+    go('theme-greet', g); g.get_by_role('button', name='完成這個主題').click(); go('type-words', g); ok('我學過的單字', '12 個，' in g.inner_text('.twr >> nth=0')); go('yq-w_mine', g); g.keyboard.type('zu'); g.keyboard.press('Enter'); g.wait_for_timeout(20); ok('教材單字測驗可作答', g.locator('.fb.no').count() == 1)
+    for _ in range(9): g.keyboard.press('Enter'); g.keyboard.type('a'); g.keyboard.press('Enter'); g.wait_for_timeout(5)
+    g.keyboard.press('Enter'); g.wait_for_timeout(20); ok('教材單字答錯列出', g.locator('.tex button').count() == 10); srs = db(g)['srs']; ok('打字不影響單字複習', all(v['wrong'] == 0 for v in srs.values())); d0 = db(g); d0['type'] = {}; g.evaluate("d=>new Promise(r=>{const o=indexedDB.open('kotoba-shogakko');o.onsuccess=()=>{const t=o.result.transaction('s','readwrite');t.objectStore('s').put(d,'all');t.oncomplete=()=>{o.result.close();r()}}})", d0); g.reload(); g.wait_for_selector('.result, h1')
     # 錯誤說明、不熟、對照表
     go('yq-x', g); g.keyboard.type('zu'); g.keyboard.press('Enter'); g.wait_for_timeout(30); shot('bad', g); ok('打錯顯示按鍵與結果', 'zu' in g.inner_text('.fb.no') and 'ず' in g.inner_text('.fb.no')); g.keyboard.press('Enter'); go('type', g); ok('打錯的可單獨練', '（1）' in g.inner_text('.duo'))
     go('yp-1', g); g.keyboard.press('q'); g.wait_for_timeout(30); ok('練習時立刻說明', g.locator('.terr[role=alert]').count() == 1 and g.locator('.wide2.lit').count() == 1, g.inner_text('.trun')); shot('wrong', g); t0 = g.inner_text('.tw')

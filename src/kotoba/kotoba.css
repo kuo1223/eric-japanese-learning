@@ -62,3 +62,4 @@ p.tguide{display:flex;flex-wrap:wrap;gap:6px 8px;margin:8px 0;justify-content:ce
 .duo .lg{gap:8px}
 .tm .usheet{inset:0 0 0 auto;width:min(620px,100%)}
 main .tsel{position:sticky;top:calc(54px + env(safe-area-inset-top));z-index:5}.usheet .tsel{top:-10px}.tsel .r3{display:none!important}.tsel .tkb{gap:5px;margin:4px auto 6px}.tsel .tkb div>button{min-height:38px}.tsel .row{margin:4px 0}@media(min-width:900px){main .tsel{top:0}}
+.twr{display:flex;align-items:center;gap:8px;padding:8px 0}.twr .muted{display:block}.twr button{padding:4px 12px}.tcard{width:100%;margin-top:12px}.tcard b{font-size:19px;font-weight:600}.tcard span{color:var(--mut);font-size:15px}

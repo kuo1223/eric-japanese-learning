@@ -2,7 +2,11 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import raw from './typing.txt?raw'
 import { speak, stop } from '../lib/speech.ts'
+import { C, COURSES } from '../lib/data.ts'
+import type { Lemma } from '../lib/japanese.ts'
+import { get, useStore, type State } from '../lib/store.ts'
 import { Bar, Icon, Seg, useApp } from '../ui.tsx'
+import { byId, themes } from './content.ts'
 import { also, back, check, convert, enter, guide, hira, isKata, kata, keys, keysOf, none, press, text, why, type Typed } from './ime.ts'
 import { chars, sayK } from './kana.tsx'
 import { kget, kset, typeAnswer, typeFinish, useK, type KState } from './store.ts'
@@ -10,9 +14,21 @@ import { parseTyping, type TWord } from './typedata.ts'
 import { shuffle } from './words.tsx'
 
 export const units = parseTyping(raw).units
-const all = new Map(units.flatMap(u => u.words.map(w => [w.k, w] as const))), ROWS = ['qwertyuiop', 'asdfghjkl-', 'zxcvbnm'], SIGNS: Record<string, string> = { '-': 'ー', ',': '、', '.': '。', '/': '・', '[': '「', ']': '」' }
+/** 教材單字：基礎單字的主題，加上日文日和的單字課、旅遊和專業情境裡的字。教材新增後自動出現 */
+interface Group { id: string; zh: string; cat: string; words: TWord[] }
+/* 外來語的小字（ティ、フェ）還沒教，先不出 */
+const toWords = (l: Lemma[]): TWord[] => [...new Map(l.filter(x => !/[ぁぃぅぇぉゔ]/.test(hira(x.kana)) && /^[ぁ-ゖァ-ヶー]+$/.test(x.kana)).map(x => [x.kana, { k: x.kana, ja: x.surface, zh: x.zh, say: x.say }] as const)).values()]
+const scene = (c: string) => [...new Set(C.lessons.filter(l => l.course === c).flatMap(l => l.sentences.flatMap(s => s.tokens.map(t => t.lemma))))].filter((l): l is Lemma => !!l && !['p', 'aux', 'suf', 'conj'].includes(l.pos) && !l.id.includes('#') && l.id !== 'エリック')
+const groups: Group[] = [...['pro', 'travel'].map(c => ({ id: 'w_' + c, zh: c === 'pro' ? '建材與施工' : '旅遊', cat: '情境用語', words: toWords(scene(c)) })), ...themes.map(t => ({ id: 'w_' + t.id, zh: t.zh, cat: '基礎單字：' + t.cat, words: toWords(t.words.map(w => w.lemma)) })),
+  ...C.lessons.filter(l => l.kind === 'words').map(l => ({ id: 'w_' + l.id, zh: l.zh, cat: `日文日和：${COURSES.find(c => c.id === l.course)!.name}單字`, words: toWords(l.extra.split(' ').map(w => C.lex.get(w)!)) }))].filter(g => g.words.length)
+/** 兩個網站學過（已排進複習）的單字 */
+const learned = (s: State, k: KState) => toWords([...Object.keys(k.srs).map(i => byId.get(i)?.lemma), ...Object.keys(s.srs).map(i => i.startsWith('w:') ? C.lex.get(i.slice(2)) : undefined)].filter(x => !!x))
+const groupOf = (id: string): Group | undefined => id === 'w_mine' ? { id, zh: '我學過的單字', cat: '', words: learned(get(), kget()) } : id === 'w_all' ? { id, zh: '全部混合', cat: '', words: [...new Map(groups.flatMap(g => g.words.map(w => [w.k, w] as const))).values()] } : groups.find(g => g.id === id)
+const all = new Map([...groups, ...units].flatMap(u => u.words.map(w => [w.k, w] as const))), ROWS = ['qwertyuiop', 'asdfghjkl-', 'zxcvbnm'], SIGNS: Record<string, string> = { '-': 'ー', ',': '、', '.': '。', '/': '・', '[': '「', ']': '」' }
 const weak = (s: KState) => [...all.keys()].filter(k => s.type[k]?.w && !s.type[k].s)
-const same = (target: string, t: string) => isKata(target) ? kata(t) : t
+const same = (target: string, t: string) => [...t].map((c, i) => isKata(target[i] ?? target.slice(-1)) || target[i] === 'ー' && isKata(target) ? kata(c) : c).join('')
+/** 沒測過和答錯過的先出 */
+const pickWords = (l: TWord[], n: number) => { const s = kget(), v = (w: TWord) => { const x = s.type[w.k]; return !x ? 1 : !x.s ? 0 : x.s < 2 ? 2 : 3 }; return shuffle(shuffle(l).sort((a, b) => v(a) - v(b)).slice(0, n)) }
 const label = (c: string) => c === '-' ? '減號鍵' : c.toUpperCase()
 
 /** 鍵盤。lit 是下一個要按的鍵；order 是示範時依序要按的鍵 */
@@ -56,6 +72,7 @@ export function TypeHome() {
   return <><h1>日打學習</h1><p>用羅馬字打日文。直接用電腦鍵盤或畫面上的鍵盤練習，不用先安裝日文輸入法；用電腦時，中文輸入法也不必切換。</p>
     {nx ? <button className="next" onClick={() => go('y-' + nx.id)}><span className="muted">{s.tlast === nx.id ? '繼續上次' : seen ? '下一個單元' : '從這裡開始'}</span><strong>{nx.id}　{nx.zh}</strong><span>{nx.sub}</span></button> : <button className="next" onClick={() => go('yq-x')}><span className="muted">單元都完成了</span><strong>易錯練習</strong><span>最容易打錯的字，再測 10 題</span></button>}
     <div className="duo"><button className="lg" onClick={() => go('type-map')}><Icon n="keys" />鍵盤對照表</button><button className="lg" disabled={!w.length} onClick={() => go('yq-weak')}>只練打錯的{w.length ? `（${w.length}）` : ''}</button></div>
+    <button className="card tcard" onClick={() => go('type-words')}><b>教材單字練習</b><span>用基礎單字、建材與施工、旅遊的單字練打字</span></button>
     <section><h2>單元</h2><ul className="list">{units.map(u => { const d = s.tdone[u.id]; return <li className="les" key={u.id}><button className="grow" onClick={() => go('y-' + u.id)}><span className={'dot' + (d ? ' ok' : '')}>{d ? <Icon n="check" /> : u.id === 'x' ? '！' : u.id}</span><span><span className="t">{u.zh}</span><span className="muted">{u.sub}{d ? `｜最佳 ${d.best}%` : ''}</span></span></button></li> })}</ul></section></>
 }
 
@@ -78,7 +95,7 @@ const ASK = { guide: '跟著提示打', read: '看字打', listen: '聽音打字
 /** 練習：打對自動判定，打錯立刻說明。測驗：按 Enter 才對答案，中途不提示 */
 function Run({ items, quiz, exit, end }: { items: Item[]; quiz: boolean; exit: () => void; end: (bad: string[]) => void }) {
   const [i, setI] = useState(0), [t, setT] = useState<Typed>(none), [res, setR] = useState<'' | 'ok' | 'no'>(''), [hint, setH] = useState(false), [bad, setB] = useState<string[]>([]), box = useRef<HTMLDivElement>(null), q = items[i], w = q.w, st = check(w.k, t), got = text(t), wrong = !quiz && !res && !st.good && !!keysOf(t), show = q.mode === 'guide' || hint
-  const say = () => speak(w.ja)
+  const say = () => speak(w.say ?? w.ja)
   useEffect(() => { if (q.mode === 'listen') say(); return stop }, [i])
   const next = () => { if (i + 1 === items.length) { end(bad); return } setI(i + 1); setT(none); setR(''); setH(false) }
   const judge = (x: Typed) => { const y = text(x) === hira(w.k) && !x.pend; setT(x); setR(y ? 'ok' : 'no'); if (quiz) typeAnswer(w.k, y); if (!y) setB([...bad, w.k]); say() }
@@ -114,21 +131,28 @@ function Run({ items, quiz, exit, end }: { items: Item[]; quiz: boolean; exit: (
       <div className="row"><button onClick={e => { e.currentTarget.blur(); say() }}><Icon n="play" fill />播放</button><button className="main grow tgo" onClick={next}>{i + 1 < items.length ? '下一題' : '看結果'}</button></div></section>}</div>
 }
 
+export function TypeWords() {
+  const s = useK(), m = useStore(), { go } = useApp(), mine = learned(m, s).length, core = units.filter(u => u.id !== 'x' && !s.tdone[u.id]).length
+  const row = (id: string, zh: string, sub: string, off = false) => { const d = s.tdone[id]; return <li className="twr" key={id}><span className={'dot' + (d ? ' ok' : '')}>{d && <Icon n="check" />}</span><span className="grow"><span className="t">{zh}</span><span className="muted">{sub}{d ? `｜最佳 ${d.best}%` : ''}</span></span><button disabled={off} aria-label={zh + '：練習'} onClick={() => go('yp-' + id)}>練習</button><button disabled={off} aria-label={zh + '：測驗'} onClick={() => go('yq-' + id)}>測驗</button></li> }
+  return <><button className="link back" onClick={() => go('type')}><Icon n="back" />日打學習</button><h1>教材單字練習</h1><p>用網站教材裡的單字練打字。練習一次最多 14 個字，測驗 10 題，還沒測過和打錯過的字會先出現。</p>{core > 0 && <p className="box">還有 {core} 個打字單元沒完成。遇到不會打的字，練習時可以看提示或對照表。</p>}
+    <ul className="list">{row('w_mine', '我學過的單字', mine ? `${mine} 個，兩個網站學過的都算` : '學過單字後就會出現', !mine)}{row('w_all', '全部混合', `${groupOf('w_all')!.words.length} 個`)}</ul>
+    {[...new Set(groups.map(g => g.cat))].map(c => <section key={c}><h2>{c}</h2><ul className="list">{groups.filter(g => g.cat === c).map(g => row(g.id, g.zh, g.words.length + ' 個'))}</ul></section>)}</>
+}
 export function TypePractice({ id }: { id: string }) {
-  const { go } = useApp(), u = units.find(x => x.id === id), [round, setN] = useState(0), [done, setD] = useState(false)
-  const items = useMemo(() => shuffle(u?.words ?? []).slice(0, 14).map((w, i): Item => ({ w, mode: i < 5 ? 'guide' : i < 10 ? 'read' : 'listen' })), [id, round])
-  if (!u) return <TypeUnit id={id} />
-  if (done) return <section className="result"><h1>練習完成</h1><p>看提示、看字、聽音都練過一輪了。</p><div className="row wrap"><button className="main" onClick={() => go('yq-' + id)}>測驗 10 題</button><button onClick={() => { setN(round + 1); setD(false) }}>再練一次</button><button onClick={() => go('y-' + id)}>回單元說明</button></div></section>
-  return <Run key={round} items={items} quiz={false} exit={() => go('y-' + id)} end={() => setD(true)} />
+  const { go } = useApp(), u = units.find(x => x.id === id) ?? groupOf(id), [round, setN] = useState(0), [done, setD] = useState(false), home = id.startsWith('w_') ? 'type-words' : 'y-' + id
+  const items = useMemo(() => { const l = pickWords(u?.words ?? [], 14); return l.map((w, i): Item => ({ w, mode: i < l.length * 5 / 14 ? 'guide' : i < l.length * 10 / 14 ? 'read' : 'listen' })) }, [id, round])
+  if (!items.length) return <><h1>這裡還沒有單字</h1><button onClick={() => go(home)}>返回</button></>
+  if (done) return <section className="result"><h1>練習完成</h1><p>看提示、看字、聽音都練過一輪了。</p><div className="row wrap"><button className="main" onClick={() => go('yq-' + id)}>測驗</button><button onClick={() => { setN(round + 1); setD(false) }}>再練一次</button><button onClick={() => go(home)}>{id.startsWith('w_') ? '回單字列表' : '回單元說明'}</button></div></section>
+  return <Run key={round} items={items} quiz={false} exit={() => go(home)} end={() => setD(true)} />
 }
 export function TypeQuiz({ kind }: { kind: string }) {
-  const { go } = useApp(), u = units.find(x => x.id === kind), [round, setN] = useState(0), [bad, setB] = useState<string[]>()
-  const items = useMemo(() => { const s = kget(), v = (w: TWord) => { const x = s.type[w.k]; return !x ? 1 : !x.s ? 0 : x.s < 2 ? 2 : 3 }; return shuffle((u ? shuffle(u.words).sort((a, b) => v(a) - v(b)) : shuffle(weak(s)).map(k => all.get(k)!)).slice(0, 10)).map((w, i): Item => ({ w, mode: i % 2 ? 'listen' : 'read' })) }, [kind, round])
-  const home = u ? 'y-' + u.id : 'type'
-  if (!items.length) return <><h1>目前沒有打錯的字</h1><button onClick={() => go('type')}>回日打學習</button></>
-  if (!bad) return <Run key={round} items={items} quiz exit={() => go(home)} end={b => { setB(b); const p = Math.round((items.length - b.length) / items.length * 100); if (u && p >= 80) typeFinish(u.id, p) }} />
+  const { go } = useApp(), u = units.find(x => x.id === kind), g = u ?? groupOf(kind), [round, setN] = useState(0), [bad, setB] = useState<string[]>()
+  const items = useMemo(() => pickWords(g ? g.words : weak(kget()).map(k => all.get(k)!), 10).map((w, i): Item => ({ w, mode: i % 2 ? 'listen' : 'read' })), [kind, round])
+  const home = u ? 'y-' + u.id : g ? 'type-words' : 'type'
+  if (!items.length) return <><h1>{g ? '這裡還沒有單字' : '目前沒有打錯的字'}</h1><button onClick={() => go(home)}>返回</button></>
+  if (!bad) return <Run key={round} items={items} quiz exit={() => go(home)} end={b => { setB(b); const p = Math.round((items.length - b.length) / items.length * 100); if (g && p >= 80) typeFinish(kind, p) }} />
   const ok = items.length - bad.length, pass = ok / items.length >= .8, nx = u && units[units.indexOf(u) + 1]
-  return <section className="result"><h1>{bad.length ? '測驗完成' : '全部答對'}</h1><p className="num">{ok}／{items.length}</p>{u && <p>{pass ? '這個單元已完成。' : '答對八成才算完成，再練一次吧。'}</p>}
-    {bad.length > 0 && <><p>打錯的字，點了可以聽：</p><div className="tex mid">{bad.map(k => <button key={k} onClick={() => speak(all.get(k)!.ja)}><b lang="ja">{k}</b><span className="tkeys"><kbd>{keys(k)}</kbd></span></button>)}</div></>}
+  return <section className="result"><h1>{bad.length ? '測驗完成' : '全部答對'}</h1><p className="num">{ok}／{items.length}</p>{g && <p>{pass ? '這個單元已完成。' : '答對八成才算完成，再練一次吧。'}</p>}
+    {bad.length > 0 && <><p>打錯的字，點了可以聽：</p><div className="tex mid">{bad.map(k => <button key={k} onClick={() => speak(all.get(k)!.say ?? all.get(k)!.ja)}><b lang="ja">{k}</b><span className="tkeys"><kbd>{keys(k)}</kbd></span></button>)}</div></>}
     <div className="row wrap">{pass && nx && <button className="main" onClick={() => go('y-' + nx.id)}>下一個單元</button>}<button className={pass && nx ? '' : 'main'} onClick={() => { setN(round + 1); setB(undefined) }}>再測一次</button><button onClick={() => go(home)}>結束</button></div></section>
 }

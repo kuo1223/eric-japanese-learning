@@ -1,6 +1,6 @@
 /** 日打學習 教材解析與檢查 */
 import { check, convert, guide, hira, keys, press, none } from './ime.ts'
-export interface TWord { k: string; ja: string; zh: string }
+export interface TWord { k: string; ja: string; zh: string; say?: string }
 export interface TUnit { id: string; zh: string; sub: string; tip: string; rules: { t: string; d: string; ex: string[] }[]; miss: { k: string; bad: string; why: string }[]; words: TWord[] }
 /** 每種打法從第幾單元開始教 */
 const NEED: [RegExp, number, string][] = [[/[しちつふを]/, 2, '特殊清音'], [/[がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ]/, 3, '濁音'], [/ん/, 4, 'ん'], [/[ゃゅょ]/, 5, '拗音'], [/っ/, 6, '促音'], [/ー/, 7, '長音'], [/[ぁぃぅぇぉゔ]/, 9, '外來語']]

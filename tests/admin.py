@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 URL, SHOT = sys.argv[1], sys.argv[2]
 MOCK = re.search(r'MOCK = """(.*?)"""', open(os.path.join(os.path.dirname(__file__), 'listen.py'), encoding='utf8').read(), re.S)[1]
 CODE = '''# テストの{文章|ぶんしょう}|測試文章
-+ {試|ため}し{書|が}き|n|試寫|只在補充字典裡的字
++ {試|ため}し{書|が}き|n!|試寫|只在補充字典裡的字
 これ は 試し書き です 。|這是試寫。
 私 は 七時 に 起きます/起きる 。|我七點起床。
 この 部屋 が 好き です 。|我喜歡這個房間。'''
@@ -24,7 +24,7 @@ with sync_playwright() as p:
     shot('first'); pin('0000', '設定並進入'); ok('設定後要求內容碼', '放入內容' in txt()); shot('paste')
     g.fill('#priv-text', '隨便的字'); btn('儲存').click(); ok('擋下錯的內容碼', '沒有儲存' in txt()); g.fill('#priv-text', CODE.replace('+ ', '// ')); btn('儲存').click(); ok('指出字典沒有的字', '試し書き' in txt())
     g.fill('#priv-text', CODE); btn('儲存').click(); g.wait_for_timeout(200); ok('顯示三句', g.locator('.sen').count() == 3); shot('read'); ok('不橫向捲動', wide() <= 390)
-    said(); btn('播放全文').click(); g.wait_for_function('L.length>=3', timeout=30000); ok('播放全文', len(said()) >= 3); g.wait_for_timeout(300)
+    said(); btn('播放全文').click(); g.wait_for_function('L.length>=3', timeout=30000); a = said(); ok('播放全文', len(a) >= 3); ok('指定照假名發音', 'ためしがき' in ''.join(a), a); g.wait_for_timeout(300)
     if btn('暫停').count(): btn('暫停').click()
     said(); g.locator('.sen > .ic').nth(1).click(); g.wait_for_function('L.length>=1'); ok('播放整句', '起きます' in ''.join(said())); btn('羅馬字').click(); ok('羅馬字', 'tameshigaki' in txt(), txt()); btn('羅馬字').click()
     g.locator('.sen .tk', has_text='試').click(); g.wait_for_timeout(200); ok('小視窗', g.locator('.pop').count() == 1); shot('pop'); btn('加入不熟').click(); btn('詳細').click(); g.wait_for_timeout(200); ok('補充的字有詳細解說', '試寫' in g.locator('.sheet').inner_text()); btn('關閉解說').click()

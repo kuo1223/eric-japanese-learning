@@ -1,6 +1,6 @@
 /** 日文處理：注音標記、動詞與形容詞變化、詞形說明。沒有介面相依，可單獨測試。 */
 export type Pos = string
-export interface Lemma { id: string; markup: string; surface: string; kana: string; pos: Pos; zh: string; note: string; say: string }
+export interface Lemma { id: string; markup: string; surface: string; kana: string; pos: Pos; zh: string; note: string; say: string; /** 一律送假名給語音，避免多音字唸錯 */ kanaSay?: boolean }
 export interface Form { name: string; surface: string; kana: string }
 
 const RUBY = /\{([^|{}]+)\|([^|{}]+)\}/g

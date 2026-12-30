@@ -14,12 +14,12 @@ const MENU = { themes: T.themes.map(t => ({ id: t.id, zh: t.zh, cat: t.cat, read
 export default defineConfig(({ mode }) => ({
   base: './',
   // 已有的子站插圖：還沒有插圖的主題先不開放，補上檔案後會自動出現
-  define: { __PICS__: JSON.stringify(PICS), __MENU__: JSON.stringify(MENU) },
+  define: { __VERSION__: JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version), __PICS__: JSON.stringify(PICS), __MENU__: JSON.stringify(MENU) },
   build: { outDir: mode === 'single' ? 'dist-single' : 'dist', target: 'es2022', rollupOptions: { input: mode === 'single' ? 'index.html' : { main: 'index.html', kotoba: 'kotoba/index.html' } } },
   plugins: [
     react(),
     VitePWA({
-      disable: mode === 'single', registerType: 'prompt', scope: './',
+      disable: mode === 'single', registerType: 'prompt', injectRegister: false, scope: './',
       includeAssets: ['apple-touch-icon.png', 'favicon.png'],
       manifest: {
         id: './', name: 'Eric Japanese Learning 日文日和', short_name: '日文日和', description: 'Eric 的日文學習 App', lang: 'zh-Hant', start_url: './', scope: './', display: 'standalone', background_color: '#f7f4ed', theme_color: '#f7f4ed',

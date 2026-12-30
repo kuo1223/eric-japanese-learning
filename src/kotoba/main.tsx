@@ -19,6 +19,8 @@ import { HardCards, HardLink, HardPage } from '../hard.tsx'
 import { dueAll, ReviewAll } from '../review.tsx'
 import { useStudyTime } from '../lib/clock.ts'
 import { Keep, useKeep } from '../keep.tsx'
+import { boot } from '../lib/update.ts'
+import { NewVersion, Version } from '../update.tsx'
 
 const CATS = [...new Set(parsed.themes.map(t => t.cat))]
 const SOON = ['食物', '味道', '生活用品', '動物', '感受', '日常動作', '常用短句', '一年級漢字', '擬聲擬態語']
@@ -75,7 +77,7 @@ function Config() {
   const read = (t: string) => { try { setP(kParse(t)); setE('') } catch (e) { setP(null); setE((e as Error).message) } }
   const swap = (n: KState, m: string) => { const o = kget(); kset(n); setP(null); setT(''); setW(false); toast(m, () => kset(o)) }
   const out = async () => { const f = new File([kExport()], `基礎單字備份-${dayKey()}.json`, { type: 'application/json' }); try { if (/iPhone|iPad/.test(navigator.userAgent) && navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return } } catch (e) { if ((e as Error).name === 'AbortError') return } const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); toast('已送出備份檔下載') }
-  return <><h1>設定</h1><a className="btn" href="../index.html"><Icon n="back" />回到日文日和</a><p className="muted">語音、字級和顯示方式與日文日和共用；學習進度分開儲存。</p>
+  return <><h1>設定</h1><Version /><a className="btn" href="../index.html"><Icon n="back" />回到日文日和</a><p className="muted">語音、字級和顯示方式與日文日和共用；學習進度分開儲存。</p>
     <section id="voice-sec"><h2>語音</h2><label htmlFor="voice">日文聲線</label><Voices /><h3>播放速度</h3><Seg label="播放速度" value={g.rate} set={v => setting({ rate: v })} items={[[.5, '0.5×'], [.75, '0.75×'], [1, '1.0×']]} /><button onClick={() => speak('おはようございます。')}><Icon n="play" fill />試聽</button></section>
     <section><h2>連續聽</h2><ListenOpts more /><p className="muted">不看畫面時用。每個單元都有「連續聽」，播放速度沿用上面的設定。</p></section>
     <section><h2>顯示</h2><ReadOpts /><h3>點字時的解說</h3><Seg label="點字時的解說" value={g.panel} set={v => setting({ panel: v })} items={[['pop', '單字旁小視窗'], ['dock', '下方固定視窗']]} /><h3>日文字級</h3><Seg label="日文字級" value={g.size} set={v => setting({ size: v })} items={[[.88, '小'], [1, '中'], [1.18, '大'], [1.36, '特大']]} /></section>
@@ -100,11 +102,10 @@ function Main() {
   return <App.Provider value={{ open, go, toast, sel: w?.t }}>
     <nav className="side" aria-label="全站選單"><Menu site="kotoba" route={r} /></nav><TopBar site="kotoba" route={r} title={tab === 'kana' ? '學五十音' : tab === 'grammar' ? '基礎文法' : '基礎單字'} />
     <nav className="bot" aria-label="主選單">{NAV.map(([h, n, i]) => <button key={h} aria-current={tab === h ? 'page' : undefined} onClick={() => go(h)}><Icon n={i} />{n}</button>)}</nav>
-    <main>{kError && <p className="err" role="alert">{kError}</p>}<Keep page={page} config={r === 'config' && <Config />} back={kp.back ? () => go(kp.back!) : undefined} /><Copyright /></main>
+    <main>{kError && <p className="err" role="alert">{kError}</p>}{r === 'home' && <NewVersion />}<Keep page={page} config={r === 'config' && <Config />} back={kp.back ? () => go(kp.back!) : undefined} /><Copyright /></main>
     {dock && <WordDock t={w?.t} detail={detail} />}{w?.el && !dock && <WordPop t={w.t} el={w.el} detail={detail} close={() => setW(undefined)} />}
     <VoiceNotice settings={() => { go('config'); setTimeout(() => document.getElementById('voice-sec')?.scrollIntoView(), 80) }} />
     {msg && <div className="toast" role="status">{msg.m}{msg.undo && <button onClick={() => { msg.undo!(); setMsg(undefined) }}>復原</button>}</div>}
   </App.Provider>
 }
-if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {})
-Promise.all([init(), kInit()]).then(() => createRoot(document.getElementById('root')!).render(<StrictMode><Main /></StrictMode>))
+boot('../').then(() => Promise.all([init(), kInit()])).then(() => createRoot(document.getElementById('root')!).render(<StrictMode><Main /></StrictMode>))

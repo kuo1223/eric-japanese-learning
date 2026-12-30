@@ -9,6 +9,7 @@ import { parseChangelog } from './lib/changelog.ts'
 import changelog from './content/changelog.txt?raw'
 import { speak, stop, useSpeech, useVoices } from './lib/speech.ts'
 import { Bar, Icon, lemmaToken, ListenBtns, ListenOpts, ListenView, PlayBar, Rate, ReadOpts, Ruby, Seg, SentenceRow, Tokens, useApp, Voices, Zh } from './ui.tsx'
+import { Version } from './update.tsx'
 import { HardLink } from './hard.tsx'
 import { Scores } from './exam.tsx'
 import { addSents } from './sents.ts'
@@ -154,14 +155,14 @@ function Mine() {
 const LOG = parseChangelog(changelog)
 const Changelog = () => <section id="log-sec"><h2>開發歷程</h2>{LOG.stages.map((g, i) => { const a = g.items.at(-1)!.date, b = g.items[0].date, d = (x: string) => x.slice(5).replace('-', '/'); return <details key={g.name} open={!i}><summary>{g.name}<span className="muted">{a.slice(0, 4)}/{d(a)}{a !== b && '－' + d(b)}</span></summary><ul className="log">{g.items.map(r => <li key={r.v}><b>V{r.v}</b><span className="muted">{d(r.date)}</span><p>{r.text}</p></li>)}</ul></details> })}</section>
 
-export function Settings({ applyUpdate }: { applyUpdate?: () => void }) {
+export function Settings() {
   const s = useStore(), x = s.settings, { toast } = useApp(), file = useRef<HTMLInputElement>(null), [pend, setP] = useState<State | null>(null), [err, setErr] = useState(''), [paste, setPaste] = useState(''), [wipe, setW] = useState(false), voices = useVoices(), sp = useSpeech(), framed = self !== top
   const read = (t: string) => { try { setP(parseBackup(t)); setErr('') } catch (e) { setP(null); setErr((e as Error).message) } }
   const out = async () => { const name = `日文學習備份-${dayKey()}.json`, f = new File([exportJson()], name, { type: 'application/json' })
     try { if (/iPhone|iPad/.test(navigator.userAgent) && navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return } } catch (e) { if ((e as Error).name === 'AbortError') return }
     const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('已送出備份檔下載') }
   const swap = (n: State, m: string) => { const o = get(); stop(); replaceAll(n); setP(null); setPaste(''); setW(false); toast(m, () => replaceAll(o)) }
-  return <><h1>設定</h1>{applyUpdate && <div className="box"><p>有新版本可用，更新不會影響學習進度。</p><button className="main" onClick={applyUpdate}>立即更新</button></div>}
+  return <><h1>設定</h1><Version />
     <section><h2>學習</h2><h3>每日目標</h3><Seg label="每日目標" value={x.goal} set={v => setting({ goal: v })} items={[[5, '5 分'], [10, '10 分'], [15, '15 分'], [30, '30 分']]} /><h3>目前程度</h3><Seg label="目前程度" value={x.level} set={v => setting({ level: v })} items={COURSES.map(c => [c.id, c.name])} /><p className="muted">影響首頁推薦的下一課與今日短文。</p></section>
     <section id="voice-sec"><h2>語音</h2><p className={sp.error || !voices.length ? 'err' : 'box'} role="status">{sp.error || (voices.length ? `已找到 ${voices.length} 個日文聲線，可以播放。` : '還沒有偵測到日文聲線。')}</p><label htmlFor="voice">日文聲線</label><Voices /><h3>播放速度</h3><Seg label="播放速度" value={x.rate} set={v => setting({ rate: v })} items={[[.5, '0.5×'], [.75, '0.75×'], [1, '1.0×']]} /><button onClick={() => speak('この壁の仕上げは木材です。')}><Icon n="play" fill />試聽</button><p className="muted">iPhone 沒有聲音時：確認側邊靜音開關已關閉、音量已調高，並暫停其他正在播放的 App，再按一次試聽。</p></section>
     <section><h2>連續聽</h2><ListenOpts more /><p className="muted">不看畫面時用。每個單元都有「連續聽」，播放速度沿用上面的設定。</p></section>

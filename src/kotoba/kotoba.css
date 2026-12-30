@@ -42,3 +42,4 @@
 @media(min-width:900px){.kn,.kws{max-width:640px}.kcd{max-width:640px}}
 .lis h1{font-size:22px;text-align:center}.lbig{min-height:88px;font-size:24px;margin:12px 0}.lnav{min-height:64px;font-size:19px}
 .lis .pic{max-width:200px}
+.pic .ico i{font-style:normal;font-size:44px;line-height:1.1}.pic .ico b{font-size:clamp(24px,7.5cqw,38px);white-space:nowrap}.match .ico i{font-size:26px}.match .ico b{font-size:20px}

@@ -12,6 +12,7 @@ const WD = '日一二三四五六'
 export function Picture({ p, alt = '' }: { p: Pic; alt?: string }) {
   const box = (c: React.ReactNode, a: string) => <span className="pic" role="img" aria-label={alt || a}>{c}</span>
   if (p.num !== undefined) return box(<span className="nm"><b>{p.num.toLocaleString('en-US')}</b>{p.num <= 10 && <span className="dots">{Array.from({ length: p.num }, (_, i) => <i key={i} />)}</span>}</span>, String(p.num))
+  if (p.label) return box(<span className="nm ico"><i>{p.icon}</i><b>{p.label}</b></span>, p.label)
   if (p.month) return box(<Cal head={p.month + '月'} big={String(p.month)} />, p.month + ' 月')
   if (p.day) return box(<Cal head="日期" big={String(p.day)} day={p.day} />, p.day + ' 號')
   if (p.clock) return box(<Clock h={p.clock[0]} m={p.clock[1]} />, `${p.clock[0]} 點${p.clock[1] ? '半' : ''}`)

@@ -82,7 +82,7 @@ export const Seg = <T extends string | number>({ value, set, items, label }: { v
 /** 連續聽的設定，設定頁和播放畫面共用 */
 export function ListenOpts() {
   const s = useStore().settings
-  return <><Seg label="連續聽的內容" value={s.listen} set={v => setting({ listen: v })} items={[['ja', '日文三次'], ['jazh', '日文三次＋中文']]} /><Seg label="播完之後" value={s.listenLoop ? 1 : 0} set={v => setting({ listenLoop: !!v })} items={[[1, '播完重播'], [0, '播完停止']]} /></>
+  return <><Seg label="連續聽的內容" value={s.listen} set={v => setting({ listen: v })} items={[['ja', '日文三次'], ['jazh', '日文三次＋中文'], ['zhja', '中文→日文']]} />{s.listen === 'zhja' && <p className="muted">先唸一次中文，停三秒讓你想，再唸一次日文。</p>}<Seg label="播完之後" value={s.listenLoop ? 1 : 0} set={v => setting({ listenLoop: !!v })} items={[[1, '播完重播'], [0, '播完停止']]} /></>
 }
 export const Bar = ({ v, label }: { v: number; label: string }) => <div className="pg" role="progressbar" aria-label={label} aria-valuenow={Math.round(v * 100)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: Math.min(100, v * 100) + '%' }} /></div>
 

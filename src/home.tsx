@@ -8,7 +8,7 @@ import { HardLink } from './hard.tsx'
 import { total, useReady } from './exam.tsx'
 import { next } from './pages.tsx'
 import { dueAll } from './review.tsx'
-import { checkDue, dayAll, doneToday, known, need, nextDay, plan, skills, streak, sum, totals } from './stats.ts'
+import { checkDue, dayAll, doneToday, known, need, nextDay, plan, resources, skills, streak, sum, totals } from './stats.ts'
 import { Car, CarBtn, dayName, stepName } from './today.tsx'
 import { Bar, Icon, useApp } from './ui.tsx'
 
@@ -29,13 +29,17 @@ export function Home() {
     <section className="pick"><h2>自己選內容</h2><div>{[['./kotoba/index.html#kana', 'kana', '五十音'], ['./kotoba/index.html#home', 'kids', '單字'], ['./kotoba/index.html#grammar', 'course', '文法'], ['#course', 'practice', '會話短文']].map(([to, i, n]) => <a key={n} href={to}><Icon n={i} />{n}</a>)}</div></section>
     {chk && <button className="card chk" onClick={() => go('check')}><b>第 {chk.w.n} 週抽查</b><span>學完 {chk.days} 天了，用 10 題看看還記得多少</span></button>}
     {(() => { const l = s.tests.at(-1); return ready && !chk && (l ? Date.now() - l.at > 28 * 864e5 : !nx) && <button className="card chk" onClick={() => go('exam')}><b>階段測驗</b><span>{l ? '上次測驗滿四週了，再考一次看看進步多少' : '四週主線走完了，用 20 題看看學到多少'}</span></button> })()}
-    <Skills /><Progress />
+    <Resources /><Skills /><Progress />
     <section><h2>學習紀錄</h2><Stats /></section><HardLink />
     <section><h2>自由學習</h2><button className="next calm" onClick={() => go('lesson-' + n.id)}><span className="muted">{s.last === n.id ? '繼續上次課程' : '下一課'}｜{COURSES.find(c => c.id === n.course)!.name}</span><strong lang={n.kind === 'kana' ? undefined : 'ja'}>{n.title}</strong><span>{n.zh}</span></button>
       <div className="duo"><button className="card" onClick={() => go(d ? 'review' : 'words')}><b className="num">{d}</b><span>待複習{d ? '' : '，目前都完成了'}</span></button><button className="card" onClick={() => go(Object.keys(s.wrong).length ? 'quiz-wrong' : 'practice')}><b className="num">{Object.keys(s.wrong).length}</b><span>錯題重練</span></button></div></section>
     <section><h2>今日短文</h2><div className="today"><div><strong lang="ja">{r.title}</strong><p>{r.zh}</p><p lang="ja" className="muted">{r.sentences[0].text}</p></div><div className="row"><button className="main" onClick={() => on ? stop() : play(r.sentences.map(x => lineOf(x.id, x.tokens)))}><Icon n={on ? 'pause' : 'play'} fill={!on} />{on ? '停止' : '快速播放'}</button><button onClick={() => go('lesson-' + r.id)}>閱讀</button></div></div></section>
     <a className="kbox" href="./kotoba/index.html"><img src="./kotoba/hero.webp" alt="" width="1200" height="800" loading="lazy" /><span><strong>五十音・單字・文法</strong><span>看圖學日常日文</span></span></a>
   </Car>
+}
+function Resources() {
+  return <section className="res"><h2>學習資源</h2><p>總單字量<b>{resources.words}</b>個</p>
+    <dl>{resources.rest.map(x => <div key={x.name}><dt>{x.name}</dt><dd>{x.n}<small>{x.unit}</small></dd></div>)}</dl></section>
 }
 function Skills() {
   const s = useStore(), k = useK(), { go } = useApp(), a = skills(s, k), known = a.filter(x => x.tone), by = [...known].sort((x, y) => x.pct - y.pct), low = by[0]?.pct < 85 ? by[0] : undefined, top = by.at(-1)

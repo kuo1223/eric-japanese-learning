@@ -1,6 +1,7 @@
 /** 把日文日和與子站的紀錄合在一起看：時間、連續天數、強項弱項、主線進度 */
 import raw from './content/plan.txt?raw'
 import { lessons, parsed, words } from './kotoba/content.ts'
+import { C } from './lib/data.ts'
 import { level, units } from './kotoba/kana.tsx'
 import type { KState } from './kotoba/store.ts'
 import { parsePlan, type PDay } from './lib/plan.ts'
@@ -52,3 +53,13 @@ const chars = units.filter(u => u.kind === 'char').flatMap(u => u.rows.flatMap(r
 export const totals = (s: State, k: KState) => [
   { name: '四週主線', v: days.filter(d => s.path.done[d.id]).length, of: days.length, unit: '天' }, { name: '五十音', v: chars.filter(c => level(k, c) === 'good').length, of: chars.length, unit: '個' },
   { name: '基礎單字', v: words.filter(w => k.srs[w.id]).length, of: words.length, unit: '個' }, { name: '基礎文法', v: lessons.filter(l => k.gram[l.id]).length, of: lessons.length, unit: '課' }]
+
+/** 學習資源總量：兩個網站合計，重複的只算一次，新增教材後自動更新。單字不含助詞、助動詞、接尾詞和人名 */
+const kindOf = (...k: string[]) => C.lessons.filter(l => k.includes(l.kind)).length, textOf = (t: { surface: string }[]) => t.map(x => x.surface).join('')
+export const resources = {
+  words: new Set([...[...C.lex.values()].filter(l => !['p', 'aux', 'suf'].includes(l.pos) && l.id !== 'エリック'), ...words.map(w => w.lemma)].map(l => l.markup)).size,
+  rest: [
+    { name: '例句', n: new Set([...C.lessons.flatMap(l => l.sentences), ...words, ...lessons.flatMap(l => l.ex)].map(x => textOf(x.tokens))).size, unit: '句' },
+    { name: '漢字', n: C.kanji.size, unit: '字' }, { name: '五十音', n: chars.length, unit: '個' },
+    { name: '文法句型', n: lessons.length + kindOf('pattern'), unit: '課' }, { name: '情境會話', n: kindOf('dialog'), unit: '篇' }, { name: '短文', n: kindOf('text'), unit: '篇' }],
+}

@@ -21,6 +21,7 @@ with sync_playwright() as p:
     shot = lambda f, full=True: g.screenshot(path=f'{SHOT}/{f}.png', full_page=full)
     g.goto(URL); g.wait_for_selector('.hero'); t = g.inner_text('main'); shot('home-new')
     ok('歡迎頁有今天的內容、強弱項、整體進度', all(x in t for x in ['第 1 週第 1 天', '今天的 10 分鐘', '強項和弱項', '整體進度', '再練 10 題', '第 4 週', '在建材行']), t)
+    ok('歡迎頁有學習資源總量', re.search(r'總單字量\s*[1-9]\d{2,}\s*個', g.inner_text('.res')) and all(int(x) > 0 for x in g.locator('.res dd').evaluate_all('a=>a.map(e=>e.firstChild.textContent)')), g.inner_text('.res')); print(g.inner_text('.res').split())
     ok('歡迎頁不超出畫面', wide() == 390, wide())
     btn('車上聽').click(); g.wait_for_timeout(100); ok('還沒學過時，車上聽會說明', '先學一天' in g.inner_text('body'))
     g.locator('.next.go').click(); g.wait_for_timeout(200); ok('新使用者第一天沒有複習，直接學五十音', '複習' not in g.inner_text('.fsteps') and '五十音' in g.inner_text('.fsteps [aria-current]'), g.inner_text('.fsteps')); shot('today-kana')

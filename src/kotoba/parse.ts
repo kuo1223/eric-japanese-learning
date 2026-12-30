@@ -19,20 +19,24 @@ export function parsePic(s: string): Pic {
   if ((m = s.match(/^d(\d+)$/))) return { day: +m[1] }
   if ((m = s.match(/^t(\d+):(\d+)$/))) return { clock: [+m[1], +m[2]] }
   if (s === 'am' || s === 'pm') return { half: s }
+  if (s[0] === 'e') return { icon: s.slice(1) }
   return { img: s }
 }
 const cut = (line: string) => line.replace(/\{([^|}]+)\|([^}]+)\}/g, '{$1¦$2}').split('|').map(x => x.replace(/¦/g, '|').trim())
 /** has：這張插圖是否已經有檔案。還沒有插圖的主題先不開放 */
 export function parseThemes(mainLex: string, ownLex: string, raw: string, has: (img: string) => boolean) {
   const errors: string[] = [], waiting = new Set<string>(), lex = parseLexicon(mainLex + '\n' + ownLex, errors), themes: Theme[] = []; let T: Theme | undefined
+  /* 19-1~🍬：有插圖用插圖，還沒有就先用圖示 */
+  const pick = (x: string) => { const [img, alt] = x.split('~'); if (!alt || has(img)) return img; waiting.add(img); return 'e' + alt }
   for (const line of raw.split('\n').map(l => l.trim())) {
     if (!line || line.startsWith('//')) continue
     const p = cut(line)
-    if (line.startsWith('# ')) { T = { id: p[0].slice(2), ja: p[1], zh: p[2], cover: parsePic(p[3]), tip: p[4], cat: p[5] ?? '其他', words: [], ready: true }; themes.push(T); continue }
+    if (line.startsWith('# ')) { T = { id: p[0].slice(2), ja: p[1], zh: p[2], cover: parsePic(pick(p[3])), tip: p[4], cat: p[5] ?? '其他', words: [], ready: true }; themes.push(T); continue }
     const lemma = lex.get(p[0]); if (!lemma || !T) { errors.push('查無單字：' + line); continue }
-    const tokens = parseTokens(p[2], lex, errors), pic = parsePic(p[1]); if (!p[3]) errors.push('缺中文：' + line)
+    const key = pick(p[1])
+    const tokens = parseTokens(p[2], lex, errors), pic = parsePic(key); if (!p[3]) errors.push('缺中文：' + line)
     if (pic.img && !has(pic.img)) { waiting.add(pic.img); if (pic.week === undefined) T.ready = false }
-    T.words.push({ id: p[0], theme: T.id, lemma, pic, picKey: p[1], tokens, zh: p[3] })
+    T.words.push({ id: p[0], theme: T.id, lemma, pic, picKey: key, tokens, zh: p[3] })
   }
   return { lex, themes, errors, waiting }
 }

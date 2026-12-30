@@ -20,7 +20,7 @@ export function WordFace({ w }: { w: Word }) {
     <div className="ex"><button className="ic" aria-label="播放例句" onClick={() => play([lineOf('k' + w.id, w.tokens)])}><Icon n="play" fill /></button><div><Tokens tokens={w.tokens} ruby={g.ruby} romaji={g.romaji} active={sp.key === 'k' + w.id ? sp.tok : -1} /><Zh text={w.zh} /></div></div></>
 }
 interface Q { kind: 'listen' | 'look'; w: Word; ops: Word[]; pic: Pic }
-export const same = (a: Word, b: Word) => a.picKey.split(':').pop() === b.picKey.split(':').pop() && a.pic.times === b.pic.times || a.lemma.kana === b.lemma.kana
+export const same = (a: Word, b: Word) => a.picKey.split(':').pop() === b.picKey.split(':').pop() && (a.pic.times ?? 1) === (b.pic.times ?? 1) || a.lemma.kana === b.lemma.kana
 const alt = (w: Word): Pic => w.picKey.startsWith('02-') && Math.random() < .5 ? { img: w.picKey.replace('02-', '02b-') } : w.pic
 function questions(pool: Word[], n: number): Q[] {
   return shuffle(pool).slice(0, n).map((w, i) => { const o: Word[] = []; for (const x of shuffle(words.filter(x => x.theme === w.theme))) if (o.length < 3 && x.id !== w.id && !same(x, w) && !o.some(y => same(x, y))) o.push(x); return { kind: i % 2 ? 'look' : 'listen', w, ops: shuffle([w, ...o]), pic: alt(w) } })

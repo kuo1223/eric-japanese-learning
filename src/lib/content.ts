@@ -63,9 +63,9 @@ export function parseContent(lexRaw: string, lessonRaw: string, kanjiRaw: string
 export const sayToken = (t: Token) => t.lemma && t.surface === t.lemma.surface && t.kana === t.lemma.kana ? t.lemma.say : t.kana
 
 /** 語音引擎容易唸錯的寫法，改送假名 */
-const FORCE = new Set(['十分', '明日', '一日', '梁', '七時', '九時', '辛く', '二日目', '何分', '数', '後', '日', '施主', '下地', '仕上げ', '今日'])
+const FORCE = new Set(['十分', '明日', '一日', '梁', '七時', '九時', '辛く', '二日目', '何分', '数', '後', '日', '施主', '下地', '仕上げ', '今日', '辛い', '年'])
 /** 大一點的數字送漢字，語音會當成一個數來唸，語調比一長串假名自然 */
 const BIG = /^[一二三四五六七八九十百千万]{2,}$|^[一二三四五六七八九十百千万]{3,}円$/
 export const spoken = (t: Token) => BIG.test(t.surface) ? t.surface : FORCE.has(t.surface) || t.lemma?.pos === 'num' ? t.kana : t.surface
 /** 單獨唸一個詞。只有一個假名的名詞（歯、手、目）改送漢字，避免「は」被唸成 wa */
-export const ttsToken = (t: Token) => BIG.test(t.surface) || t.kana.length === 1 && t.lemma?.pos === 'n' ? t.surface : sayToken(t)
+export const ttsToken = (t: Token) => BIG.test(t.surface) || t.kana.length === 1 && t.lemma?.pos === 'n' && !FORCE.has(t.surface) ? t.surface : sayToken(t)

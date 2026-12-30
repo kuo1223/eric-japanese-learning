@@ -23,7 +23,6 @@ import { boot } from '../lib/update.ts'
 import { NewVersion, Version } from '../update.tsx'
 
 const CATS = [...new Set(parsed.themes.map(t => t.cat))]
-const SOON = ['食物', '味道', '生活用品', '動物', '感受', '日常動作', '常用短句', '一年級漢字', '擬聲擬態語']
 const stat = (s: KState, ws: Word[]) => ws.filter(w => s.srs[w.id]).length
 
 function Home() {
@@ -32,8 +31,7 @@ function Home() {
     <div role="navigation" className="tlinks" aria-label="主題連結"><div><b>假名</b><p><a href="#kana">學五十音</a></p></div>{CATS.map(c => <div key={c}><b>{c}</b><p>{parsed.themes.filter(x => x.cat === c).map(x => x.ready ? <a key={x.id} href={'#theme-' + x.id} className={s.done[x.id] ? 'ok' : ''}>{x.zh}</a> : <span key={x.id}>{x.zh}（插圖準備中）</span>)}</p></div>)}<div><b>其他</b><p><a href="#grammar">基礎文法 12 課</a><a href="../index.html">日文日和</a></p></div></div>
     <div className="kstat"><div><b>{stat(s, words)}／{words.length}</b><span>學過的字</span></div><button onClick={() => go('review')}><b>{d}</b><span>待複習</span></button><div><b>{t.right}</b><span>今天答對</span></div></div><HardLink />
     <button className="next" onClick={() => go('theme-' + last.id)}><span className="muted">{s.last === last.id ? '繼續上次' : '從這裡開始'}</span><strong lang="ja">{last.ja}</strong><span>{last.zh}</span></button>
-    {CATS.map(c => <section key={c}><h2>{c}</h2><div className="tiles">{themes.filter(x => x.cat === c).map(x => <button className="tile" key={x.id} onClick={() => go('theme-' + x.id)}><Picture p={x.cover} /><span><strong lang="ja">{x.ja}</strong><span className="muted">{x.zh}｜{s.done[x.id] ? '已完成' : `${stat(s, x.words)}／${x.words.length}`}</span><Bar v={stat(s, x.words) / x.words.length} label={x.zh + '進度'} /></span></button>)}</div>{waiting.some(x => x.cat === c) && <p className="muted">{waiting.filter(x => x.cat === c).map(x => x.zh).join('、')}：插圖完成後就會出現。</p>}</section>)}
-    <section><h2>之後可以加入</h2><ul className="soon">{SOON.map(x => <li key={x}>{x}</li>)}</ul></section></>
+    {CATS.map(c => <section key={c}><h2>{c}</h2><div className="tiles">{themes.filter(x => x.cat === c).map(x => <button className="tile" key={x.id} onClick={() => go('theme-' + x.id)}><Picture p={x.cover} /><span><strong lang="ja">{x.ja}</strong><span className="muted">{x.zh}｜{s.done[x.id] ? '已完成' : `${stat(s, x.words)}／${x.words.length}`}</span><Bar v={stat(s, x.words) / x.words.length} label={x.zh + '進度'} /></span></button>)}</div>{waiting.some(x => x.cat === c) && <p className="muted">{waiting.filter(x => x.cat === c).map(x => x.zh).join('、')}：插圖完成後就會出現。</p>}</section>)}</>
 }
 
 function ThemePage({ id }: { id: string }) {

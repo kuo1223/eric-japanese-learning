@@ -29,7 +29,7 @@ with sync_playwright() as p:
             g.evaluate(f"location.hash='{h}'"); g.wait_for_timeout(150)
             if h == 'home': hs += ['theme-' + x for x in g.evaluate("[...new Set([...document.querySelectorAll('main .tlinks a[href^=\"#theme-\"]')].map(a=>a.hash.slice(7)))]")]
             else: hs += [('g-g%d' if h == 'grammar' else '%d') % (i + 1) for i in range(g.locator('.les').count())] if h == 'grammar' else [f'k-h{i}' for i in range(1, 7)] + [f'k-t{i}' for i in range(1, 7)] + ['k-x1', 'k-x2']
-    hs = list(dict.fromkeys(hs)); want = 81 if SITE == 'main' else 40
+    hs = list(dict.fromkeys(hs)); want = 81 if SITE == 'main' else 52
     if len(hs) != want: bad.append(('單元數', len(hs), want))
     g.evaluate("location.hash='config'"); g.wait_for_timeout(200); g.get_by_role('group', name='提示音').get_by_role('button', name='關').click(); g.wait_for_timeout(200)
     for h in hs:

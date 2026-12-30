@@ -133,6 +133,8 @@ with sync_playwright() as p:
     g.get_by_role('button', name='加入複習').first.click(); g.wait_for_timeout(100); ok('自訂教材加入複習', any(k.startswith('c:') for k in st()['srs']))
     g.get_by_role('button', name='刪除').first.click(); g.get_by_role('button', name='復原').click(); g.wait_for_timeout(100); ok('刪除可復原', len(st()['custom']) == 2)
     # 備份還原
+    go('config'); lg = g.locator('#log-sec'); ok('開發歷程：最新階段展開，其他收合', lg.locator('details').count() >= 4 and lg.locator('details[open]').count() == 1 and lg.locator('details').first.get_attribute('open') is not None)
+    ok('開發歷程第一筆就是目前版本', '版本 ' + lg.locator('.log b').first.inner_text()[1:] + '｜' in g.inner_text('body')); lg.locator('summary').last.click(); ok('可展開最早的紀錄', lg.get_by_text('V1.0.0').is_visible()); lg.locator('summary').last.click()
     go('config'); shot('config', True)
     with g.expect_download() as d: g.get_by_role('button', name='匯出 JSON 備份').click()
     f = d.value.path(); before = st(); J = json.load(open(f)); ok('匯出備份檔', J['data']['custom'] == before['custom'])

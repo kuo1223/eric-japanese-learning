@@ -30,3 +30,9 @@ console.log(c.errors.length ? e.join('\n') + `\n共 ${c.errors.length} 個問題
   if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify({ s: [...t.themes.flatMap(x => x.words.map(w => [J(w.tokens), Kn(w.tokens), w.id])), ...g.lessons.flatMap(l => [...l.ex.map(x => [J(x.tokens), Kn(x.tokens), x.id]), ...l.fills.map(f => { const a = [...f.pre, f.ans, ...f.post]; return [J(a), Kn(a), f.id] }), ...l.drill!.slots.map((s, i) => { const a = [...l.drill!.pre, s.token, ...l.drill!.post]; return [J(a), Kn(a), l.id + '~' + i] })])] }))
   console.log(e.length ? e.join('\n') : '子站檢查通過'); if (e.length) process.exitCode = 1
 }
+/* 開發歷程：每次更新版本都要有紀錄 */
+{
+  const { parseChangelog } = await import('../src/lib/changelog.ts'), h = parseChangelog(r('changelog.txt')), v = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
+  if (h.version !== v) h.errors.push(`開發歷程缺少目前版本 ${v}，請在 src/content/changelog.txt 最上面加一筆重點`)
+  console.log(h.errors.length ? h.errors.join('\n') : `開發歷程 ${h.stages.length} 個階段，最新 ${h.version}`); if (h.errors.length) process.exitCode = 1
+}

@@ -1,7 +1,8 @@
 """連續聽測試。用法同 e2e.py：python tests/listen.py http://localhost:8123/ 截圖資料夾"""
-import sys, re
+import sys, re, json, pathlib
 from playwright.sync_api import sync_playwright
 URL, SHOT = sys.argv[1], sys.argv[2]
+VER = json.loads((pathlib.Path(__file__).parent.parent / 'package.json').read_text())['version']
 MOCK = """window.L=[];window.ZH=true;window.WL=0;window.MUTE=false;(()=>{let q=0,cur;const s=speechSynthesis;
 s.getVoices=()=>[{name:'Sinji',lang:'zh-HK'},{name:'Tingting',lang:'zh-CN'},{name:'Meijia',lang:'zh-TW'},{name:'Kyoko',lang:'ja-JP',voiceURI:'kyoko'}];
 window.SpeechSynthesisUtterance=class{constructor(t){this.text=t}};
@@ -51,6 +52,6 @@ with sync_playwright() as p:
     P = g.locator('.pop .ic').first; P.click(); wait(1); ok('剛唸過就直接播，不用等', g.evaluate('W.length') == 1); said(); g.wait_for_timeout(2200); P.click(); wait(1); ok('停一陣子後按小卡播放會再暖機', g.evaluate('W.length') == 2 and said()[0][0] == '千二百八十円')
     g.wait_for_timeout(2200); g.evaluate('W.length=0'); P.click(); P.click(); wait(1); g.wait_for_timeout(150); s = said(); ok('連按兩下只播一次', len(s) == 1, s); g.keyboard.press('Escape')
     go('config'); g.get_by_role('group', name='提示音').get_by_role('button', name='關').click(); btn('更小').click(); g.wait_for_timeout(100); shot('config'); g.evaluate('C.length=W.length=V.length=0'); go('theme-num'); said(); btn('連續聽').click(); wait(4); g.wait_for_timeout(100); ok('提示音可關閉，暖機保留', not g.evaluate('C.length') and g.evaluate('W.length') == 1, g.evaluate('[C,W]')); btn('結束').click()
-    go('config'); btn('日文三次').click(); ok('設定頁記住選擇', btn('日文三次').get_attribute('aria-pressed') == 'true' and btn('播完停止').get_attribute('aria-pressed') == 'true'); btn('日文三次＋中文').click(); g.wait_for_timeout(200); g.goto(URL + '#config'); g.wait_for_selector('#voice-sec'); ok('與日文日和的設定共用', btn('日文三次＋中文').get_attribute('aria-pressed') == 'true' and '1.8.2' in g.inner_text('main')); ok('沒有程式錯誤', not errs, errs[:4])
+    go('config'); btn('日文三次').click(); ok('設定頁記住選擇', btn('日文三次').get_attribute('aria-pressed') == 'true' and btn('播完停止').get_attribute('aria-pressed') == 'true'); btn('日文三次＋中文').click(); g.wait_for_timeout(200); g.goto(URL + '#config'); g.wait_for_selector('#voice-sec'); ok('與日文日和的設定共用', btn('日文三次＋中文').get_attribute('aria-pressed') == 'true' and VER in g.inner_text('main')); ok('沒有程式錯誤', not errs, errs[:4])
     cx.close(); cx = b.new_context(viewport={'width': 1280, 'height': 900}, color_scheme='dark'); cx.add_init_script(MOCK); g = cx.new_page(); g.goto(URL + 'kotoba/index.html#theme-num'); g.wait_for_selector('.wc'); btn('連續聽').click(); wait(1); g.evaluate('HIDE(true)'); said(); wait(2); ok('電腦切到其他視窗仍繼續播', True); shot('desk')
 print(f'\n{n - len(bad)}/{n} 通過'); sys.exit(bool(bad))

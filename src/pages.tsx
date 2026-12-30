@@ -5,6 +5,8 @@ import { answered } from './lib/store.ts'
 import { build, checkOrder, shuffle, TYPES, type Question } from './lib/quiz.ts'
 import { normKana, parts, type Lemma } from './lib/japanese.ts'
 import { kanaItem, sentItem, wordItem } from './lib/listen.ts'
+import { parseChangelog } from './lib/changelog.ts'
+import changelog from './content/changelog.txt?raw'
 import { lineOf, play, speak, stop, useSpeech, useVoices } from './lib/speech.ts'
 import { Bar, Icon, lemmaToken, ListenBtns, ListenOpts, ListenView, PlayBar, Rate, ReadOpts, Ruby, Seg, SentenceRow, Tokens, useApp, Voices, Zh } from './ui.tsx'
 
@@ -173,6 +175,9 @@ function Mine() {
     <p className="muted">例句會用內建字典自動拆解，點字解說僅供參考；沒有收錄的詞不能點，可以先把它新增成單字。</p></>
 }
 
+const LOG = parseChangelog(changelog)
+const Changelog = () => <section id="log-sec"><h2>開發歷程</h2>{LOG.stages.map((g, i) => { const a = g.items.at(-1)!.date, b = g.items[0].date, d = (x: string) => x.slice(5).replace('-', '/'); return <details key={g.name} open={!i}><summary>{g.name}<span className="muted">{a.slice(0, 4)}/{d(a)}{a !== b && '－' + d(b)}</span></summary><ul className="log">{g.items.map(r => <li key={r.v}><b>V{r.v}</b><span className="muted">{d(r.date)}</span><p>{r.text}</p></li>)}</ul></details> })}</section>
+
 export function Settings({ applyUpdate }: { applyUpdate?: () => void }) {
   const s = useStore(), x = s.settings, { toast } = useApp(), file = useRef<HTMLInputElement>(null), [pend, setP] = useState<State | null>(null), [err, setErr] = useState(''), [paste, setPaste] = useState(''), [wipe, setW] = useState(false), voices = useVoices(), sp = useSpeech(), framed = self !== top
   const read = (t: string) => { try { setP(parseBackup(t)); setErr('') } catch (e) { setP(null); setErr((e as Error).message) } }
@@ -196,5 +201,6 @@ export function Settings({ applyUpdate }: { applyUpdate?: () => void }) {
     <section><h2>加入 iPhone 主畫面</h2><ol><li>用 Safari 開啟正式網址。</li><li>點「分享」，選「加入主畫面」。</li><li>從主畫面開啟一次並保持連線，等畫面載入完成後即可離線使用。</li></ol><p className="muted">主畫面 App 和 Safari 的進度可能分開儲存，建議固定從主畫面開啟。</p></section>
     <section><h2>其他學習網頁</h2><div className="row wrap"><a className="btn" href="./kotoba/index.html"><Icon n="kids" />基礎單字</a><a className="btn" href="./kotoba/index.html#grammar"><Icon n="course" />基礎文法</a></div></section>
     <section><h2>清除資料</h2>{wipe ? <div className="box"><p>會清除這台裝置的進度、收藏、錯題和自訂教材。</p><div className="row"><button className="danger" onClick={() => swap(fresh(), '已清除全部資料')}>確定清除</button><button onClick={() => setW(false)}>取消</button></div></div> : <button onClick={() => setW(true)}>清除全部學習資料</button>}</section>
-    <p className="muted">版本 1.8.2｜{C.lex.size} 個詞條、{C.lessons.reduce((a, l) => a + l.sentences.length, 0)} 句原創教材</p></>
+    <Changelog />
+    <p className="muted">版本 {LOG.version}｜{C.lex.size} 個詞條、{C.lessons.reduce((a, l) => a + l.sentences.length, 0)} 句原創教材</p></>
 }

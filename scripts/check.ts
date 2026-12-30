@@ -14,17 +14,18 @@ if (missing) console.log('缺漢字：' + missing)
 const e = c.errors.filter(e => !e.startsWith('缺少漢字'))
 console.log(c.errors.length ? e.join('\n') + `\n共 ${c.errors.length} 個問題` : '教材檢查通過'); process.exitCode = c.errors.length ? 1 : 0
 {
-  const { LISTEN, parseGrammar, parseThemes } = await import('../src/kotoba/parse.ts'), { existsSync } = await import('node:fs')
+  const { parseGrammar, parseThemes } = await import('../src/kotoba/parse.ts'), { existsSync } = await import('node:fs')
   const k = (f: string) => readFileSync(new URL('../src/kotoba/' + f, import.meta.url), 'utf8'), has = (i: string) => existsSync(new URL(`../public/kotoba/${i}.webp`, import.meta.url))
   const t = parseThemes(r('lexicon.txt'), k('lexicon.txt'), k('themes.txt'), has), g = parseGrammar(k('grammar.txt'), t.lex, has), e = [...t.errors, ...g.errors], wait = [...new Set([...t.waiting, ...g.waiting])].sort()
   for (const x of wait) if (+x.slice(0, 2) < 12) e.push('缺圖：' + x)
   console.log('基礎單字', Object.fromEntries(t.themes.map(x => [x.zh + (x.ready ? '' : '（等插圖）'), x.words.length])), '合計', t.themes.reduce((a, x) => a + x.words.length, 0)); console.log('基礎文法', g.lessons.length, '課', g.lessons.reduce((a, l) => a + l.fills.length, 0), '題'); if (wait.length) console.log('等待插圖：', wait.join(' '))
   const { parseKana } = await import('../src/kotoba/kanadata.ts'), kn = parseKana(k('kana.txt'), has); e.push(...kn.errors); console.log('五十音', Object.fromEntries(kn.units.map(u => [u.set + ' ' + u.zh, u.rows.reduce((a, r) => a + r.items.length, 0)])))
-  /* 連續聽一輪的時間：每秒約 6.5 拍，加上每次之間的空檔 */
-  for (const x of t.themes.filter(x => LISTEN.has(x.id))) {
-    const say = (n: number) => n / 6.5 + .3, sum = (f: (j: number, z: number) => number) => Math.round(x.words.reduce((a, w) => a + f(say(w.lemma.kana.replace(/[ゃゅょャュョ]/g, '').length), say(w.lemma.zh.length * 1.6)), 0)), ja = (j: number) => 3 * (j + Math.max(1.2, j * 1.2))
-    const v = [sum(ja), sum((j, z) => ja(j) + z + 1.2), sum((j, z) => z + 3 + j + Math.max(1.2, j * 1.2))]; console.log('連續聽一輪（秒）', x.zh, v.join('／')); if (Math.max(...v) > 240) e.push('連續聽超過 4 分鐘：' + x.zh)
-  }
+  /* 連續聽：每段一輪不超過 4 分鐘 */
+  const { kanaItem, LIMIT, loopSec, plainItem, sentItem, split, wordItem } = await import('../src/lib/listen.ts'), ka = new Map(kn.units.filter(u => u.kind === 'char').flatMap(u => u.rows.flatMap(r => r.items.map(i => [i.k, i] as const))))
+  const sets = [...t.themes.map(x => [x.id, x.words.map(w => wordItem(w.lemma))] as const), ...g.lessons.map(l => [l.id, [...l.ex.map(x => sentItem(x.tokens, x.zh)), ...l.drill!.slots.map(s => sentItem([...l.drill!.pre, s.token, ...l.drill!.post], l.drill!.zh.replace('＿', s.zh)))]] as const),
+    ...kn.units.map(u => [u.id, u.rows.flatMap(r => r.items).map(i => u.kind === 'word' ? plainItem(i.k, i.zh) : kanaItem(i.k, ka.get(i.k)!.word, ka.get(i.k)!.zh))] as const), ...c.lessons.flatMap(l => [[l.id, l.sentences.map(s => sentItem(s.tokens, s.zh))] as const, ...(l.kind === 'words' ? [[l.id + ' 單字', l.extra.split(' ').map(w => wordItem(c.lex.get(w)!))] as const] : [])])]
+  let top = 0; for (const [id, x] of sets) { const a = split(x); if (a.length > 1) console.log('連續聽分段', id, a.map(y => Math.round(loopSec(y)) + ' 秒').join('、')); for (const y of a) { top = Math.max(top, loopSec(y)); if (loopSec(y) > LIMIT) e.push('連續聽超過 4 分鐘：' + id) } }
+  console.log(`連續聽 ${sets.length} 組，最長一輪約 ${Math.round(top)} 秒`)
   const J = (a: { surface: string }[]) => a.map(x => x.surface).join(''), Kn = (a: { kana: string }[]) => a.map(x => x.kana).join('')
   if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify({ s: [...t.themes.flatMap(x => x.words.map(w => [J(w.tokens), Kn(w.tokens), w.id])), ...g.lessons.flatMap(l => [...l.ex.map(x => [J(x.tokens), Kn(x.tokens), x.id]), ...l.fills.map(f => { const a = [...f.pre, f.ans, ...f.post]; return [J(a), Kn(a), f.id] }), ...l.drill!.slots.map((s, i) => { const a = [...l.drill!.pre, s.token, ...l.drill!.post]; return [J(a), Kn(a), l.id + '~' + i] })])] }))
   console.log(e.length ? e.join('\n') : '子站檢查通過'); if (e.length) process.exitCode = 1

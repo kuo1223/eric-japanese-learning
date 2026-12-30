@@ -6,16 +6,17 @@ import mainLex from '../content/lexicon.txt?raw'
 import ownLex from './lexicon.txt?raw'
 import themeRaw from './themes.txt?raw'
 import gramRaw from './grammar.txt?raw'
-import { LISTEN, parseGrammar, parseThemes, type Pic, type Word } from './parse.ts'
+import { parseGrammar, parseThemes, type Pic, type Word } from './parse.ts'
 import { GrammarHome, GrammarLesson, GrammarQuiz, setLessons } from './grammar.tsx'
 import { KanaHome, KanaQuiz, KanaUnit } from './kana.tsx'
 import { Picture } from './picture.tsx'
 import { Copyright, Menu, TopBar } from '../menu.tsx'
 import { empty, kAnswer, kDue, kError, kExport, kFinish, kget, kGrade, kInit, kParse, kset, kToday, useK, type KState } from './store.ts'
 import { ttsToken, type Token } from '../lib/content.ts'
+import { wordItem } from '../lib/listen.ts'
 import { dayKey, init, setting, useStore } from '../lib/store.ts'
-import { lineOf, listenClose, listenOpen, listenPause, listenPlay, listenTo, play, speak, stop, useListen, useSpeech } from '../lib/speech.ts'
-import { App, Bar, Icon, lemmaToken, ListenOpts, ReadOpts, Ruby, Seg, Tokens, toRomaji, useApp, VoiceNotice, Voices, WordDock, WordPop, Zh } from '../ui.tsx'
+import { lineOf, play, speak, stop, useSpeech } from '../lib/speech.ts'
+import { App, Bar, Icon, lemmaToken, ListenBtns, ListenOpts, ListenView, ReadOpts, Ruby, Seg, Tokens, toRomaji, useApp, VoiceNotice, Voices, WordDock, WordPop, Zh } from '../ui.tsx'
 
 const has = (i: string) => __PICS__.includes(i), parsed = parseThemes(mainLex, ownLex, themeRaw, has), gram = parseGrammar(gramRaw, parsed.lex, has)
 if (parsed.errors.length + gram.errors.length) console.warn(parsed.errors, gram.errors)
@@ -38,29 +39,15 @@ function Home() {
     <section><h2>之後可以加入</h2><ul className="soon">{SOON.map(x => <li key={x}>{x}</li>)}</ul></section></>
 }
 
-function Listen({ ws, name }: { ws: Word[]; name: string }) {
-  const l = useListen(), g = useStore().settings, w = ws[l.i], n = ws.length, big = useRef<HTMLButtonElement>(null)
-  useEffect(() => { scrollTo(0, 0); big.current?.focus({ preventScroll: true }); return listenClose }, [])
-  if (!w) return null
-  const msg = l.done ? '播放完畢' : !l.on ? '已暫停' : l.rep === 4 ? '中文' : l.rep === 5 ? '想一想，日文怎麼說？' : g.listen === 'zhja' ? '日文' : `第 ${l.rep || 1} 次，共 3 次`
-  return <div className="lis"><div className="row"><button className="link back" onClick={listenClose}><Icon n="back" />結束</button><div className="grow"><Bar v={(l.i + 1) / n} label="連續聽進度" /></div><span>{l.i + 1}／{n}</span></div>
-    <h1>連續聽：{name}</h1><div className="kcard"><Picture p={w.pic} /><p className="big" lang="ja" style={g.listen === 'zhja' && l.on && l.rep !== 1 ? { visibility: 'hidden' } : undefined}><Ruby m={w.lemma.markup} off={!g.ruby} /></p>{(g.zh || g.listen !== 'ja') && <p>{w.lemma.zh}</p>}<p className="muted">{msg}</p></div>
-    {l.note && <p className="box" role="status">{l.note}</p>}
-    <button ref={big} className="main wide lbig" onClick={() => l.on ? listenPause() : void listenPlay()}><Icon n={l.on ? 'pause' : 'play'} fill={!l.on} />{l.on ? '暫停' : l.done ? '再聽一次' : '繼續'}</button>
-    <div className="duo"><button className="lnav" disabled={!l.i} onClick={() => listenTo(l.i - 1)}>上一個</button><button className="lnav" disabled={l.i === n - 1} onClick={() => listenTo(l.i + 1)}>下一個</button></div>
-    <ListenOpts /><p className="muted">{l.awake ? '播放時螢幕會保持開啟。' : '這台裝置無法自動保持螢幕開啟，請先把自動鎖定時間調長。'}用手機聽時，鎖屏或切到其他 App 會暫停。</p></div>
-}
-
 function ThemePage({ id }: { id: string }) {
-  const s = useK(), g = useStore().settings, { go, open, sel, toast } = useApp(), t = themes.find(x => x.id === id), lid = useListen().id
+  const s = useK(), g = useStore().settings, { go, open, sel, toast } = useApp(), t = themes.find(x => x.id === id)
   useEffect(() => { if (t) kset({ last: id }) }, [id])
   if (!t) return <><h1>找不到這個主題</h1><button onClick={() => go('home')}>回首頁</button></>
-  if (lid === id) return <Listen ws={t.words} name={t.zh} />
   const nx = themes[themes.indexOf(t) + 1]
-  return <><button className="link back" onClick={() => go('home')}><Icon n="back" />全部主題</button><h1 lang="ja">{t.ja}</h1><p className="muted">{t.zh}｜{t.words.length} 個字</p><p className="box">{t.tip}</p>
-    <div className="row wrap"><button className="main" onClick={() => go(`learn-${t.id}-0`)}>一張一張學</button><button onClick={() => go('quiz-' + t.id)}>練習</button>{LISTEN.has(t.id) && <button onClick={() => listenOpen(t.id, t.words.map(w => ({ ja: ttsToken(tok(w)), zh: w.lemma.zh })))}><Icon n="ear" />連續聽</button>}</div><ReadOpts />
+  return <ListenView id={t.id} name={t.zh} items={t.words.map(w => wordItem(w.lemma))} pic={i => <Picture p={t.words[i].pic} />}><button className="link back" onClick={() => go('home')}><Icon n="back" />全部主題</button><h1 lang="ja">{t.ja}</h1><p className="muted">{t.zh}｜{t.words.length} 個字</p><p className="box">{t.tip}</p>
+    <div className="row wrap"><button className="main" onClick={() => go(`learn-${t.id}-0`)}>一張一張學</button><button onClick={() => go('quiz-' + t.id)}>練習</button><ListenBtns id={t.id} items={t.words.map(w => wordItem(w.lemma))} /></div><ReadOpts />
     <div className="wg">{t.words.map(w => <button key={w.id} data-word className={'wc' + (sel?.lemma === w.lemma ? ' sel' : '')} onClick={e => open(tok(w), e.currentTarget)}><Picture p={w.pic} /><span className="ja t"><Ruby m={w.lemma.markup} off={!g.ruby} /></span>{g.romaji && <small>{toRomaji(w.lemma.kana)}</small>}{g.zh && <small>{w.lemma.zh}</small>}</button>)}</div>
-    <div className="row wrap end"><button className={s.done[t.id] ? '' : 'main'} onClick={() => { kFinish(t.id, t.words.map(w => w.id)); toast('完成，明天開始安排複習') }}>{s.done[t.id] ? '再次完成' : '完成這個主題'}</button>{nx && <button onClick={() => go('theme-' + nx.id)}>下一個主題</button>}</div></>
+    <div className="row wrap end"><button className={s.done[t.id] ? '' : 'main'} onClick={() => { kFinish(t.id, t.words.map(w => w.id)); toast('完成，明天開始安排複習') }}>{s.done[t.id] ? '再次完成' : '完成這個主題'}</button>{nx && <button onClick={() => go('theme-' + nx.id)}>下一個主題</button>}</div></ListenView>
 }
 
 function WordFace({ w }: { w: Word }) {
@@ -131,7 +118,7 @@ function Config() {
   const out = async () => { const f = new File([kExport()], `基礎單字備份-${dayKey()}.json`, { type: 'application/json' }); try { if (/iPhone|iPad/.test(navigator.userAgent) && navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return } } catch (e) { if ((e as Error).name === 'AbortError') return } const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); toast('已送出備份檔下載') }
   return <><h1>設定</h1><a className="btn" href="../index.html"><Icon n="back" />回到日文日和</a><p className="muted">語音、字級和顯示方式與日文日和共用；學習進度分開儲存。</p>
     <section id="voice-sec"><h2>語音</h2><label htmlFor="voice">日文聲線</label><Voices /><h3>播放速度</h3><Seg label="播放速度" value={g.rate} set={v => setting({ rate: v })} items={[[.5, '0.5×'], [.75, '0.75×'], [1, '1.0×']]} /><button onClick={() => speak('おはようございます。')}><Icon n="play" fill />試聽</button></section>
-    <section><h2>連續聽</h2><ListenOpts /><p className="muted">不看畫面時用。目前開放「基礎單字」的數字、大數字、生活數字，播放速度沿用上面的設定。</p></section>
+    <section><h2>連續聽</h2><ListenOpts /><p className="muted">不看畫面時用。每個單元都有「連續聽」，播放速度沿用上面的設定。</p></section>
     <section><h2>顯示</h2><ReadOpts /><h3>點字時的解說</h3><Seg label="點字時的解說" value={g.panel} set={v => setting({ panel: v })} items={[['pop', '單字旁小視窗'], ['dock', '下方固定視窗']]} /><h3>日文字級</h3><Seg label="日文字級" value={g.size} set={v => setting({ size: v })} items={[[.88, '小'], [1, '中'], [1.18, '大'], [1.36, '特大']]} /></section>
     <section><h2>備份與還原</h2><p>這裡備份五十音、基礎單字和基礎文法的進度，和日文日和的備份分開。</p><div className="row wrap"><button className="main" onClick={out}>匯出 JSON 備份</button><button onClick={() => file.current?.click()}>選擇備份檔</button></div><input ref={file} id="k-file" type="file" accept=".json,application/json" hidden onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) read(await f.text()) }} /><label>或貼上備份內容<textarea id="k-paste" rows={3} value={txt} onChange={e => setT(e.target.value)} /></label>{txt.trim() && <button onClick={() => read(txt)}>讀取貼上的內容</button>}{err && <p className="err" role="alert">{err}</p>}{pend && <div className="box"><p>備份內有 {Object.keys(pend.srs).length} 個學過的字。還原會取代目前進度。</p><div className="row"><button className="main" onClick={() => swap(pend, '已還原備份')}>還原並取代</button><button onClick={() => setP(null)}>取消</button></div></div>}</section>
     <section><h2>清除進度</h2>{wipe ? <div className="box"><p>清除五十音、基礎單字和基礎文法的進度，不影響日文日和。</p><div className="row"><button className="danger" onClick={() => swap(empty(), '已清除進度')}>確定清除</button><button onClick={() => setW(false)}>取消</button></div></div> : <button onClick={() => setW(true)}>清除子站的學習進度</button>}</section></>

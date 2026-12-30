@@ -3,7 +3,8 @@ import { parts, forms, POS, isVerb, type Lemma } from './lib/japanese.ts'
 import type { Sentence, Token } from './lib/content.ts'
 import { C } from './lib/data.ts'
 import { addSrs, dropSrs, set, setting, useStore } from './lib/store.ts'
-import { expand, lineOf, minimize, play, retry, speak, stop, useSpeech, useVoices } from './lib/speech.ts'
+import { split, type LItem } from './lib/listen.ts'
+import { expand, lineOf, listenClose, listenOpen, listenPause, listenPlay, listenTo, minimize, play, retry, speak, stop, useListen, useSpeech, useVoices } from './lib/speech.ts'
 import { PUNCT, sayToken, ttsToken } from './lib/content.ts'
 
 export const Ruby = ({ m, off }: { m: string; off?: boolean }) => <span lang="ja">{parts(m).map((p, i) => p.ruby && !off ? <ruby key={i}>{p.text}<rt>{p.ruby}</rt></ruby> : p.text)}</span>
@@ -83,6 +84,27 @@ export const Seg = <T extends string | number>({ value, set, items, label }: { v
 export function ListenOpts() {
   const s = useStore().settings
   return <><Seg label="連續聽的內容" value={s.listen} set={v => setting({ listen: v })} items={[['ja', '日文三次'], ['jazh', '日文三次＋中文'], ['zhja', '中文→日文']]} />{s.listen === 'zhja' && <p className="muted">先唸一次中文，停三秒讓你想，再唸一次日文。</p>}<Seg label="播完之後" value={s.listenLoop ? 1 : 0} set={v => setting({ listenLoop: !!v })} items={[[1, '播完重播'], [0, '播完停止']]} /></>
+}
+/** 開始連續聽。內容太長會自動分成幾段，每段一輪在 4 分鐘內 */
+export function ListenBtns({ id, items, label = '連續聽' }: { id: string; items: LItem[]; label?: string }) {
+  const a = split(items); return <>{a.map((x, i) => <button key={i} onClick={() => listenOpen(`${id}/${i}`, x)}><Icon n="ear" />{label}{a.length > 1 && ` ${i + 1}`}</button>)}</>
+}
+/** 連續聽開始後，用播放畫面取代原本的內容 */
+export function ListenView({ id, name, items, pic, children }: { id: string; name: string; items: LItem[]; pic?: (i: number) => ReactNode; children: ReactNode }) {
+  const [own, part] = useListen().id.split('/'); if (own !== id) return <>{children}</>
+  const a = split(items), p = +part, x = a[p]; return x ? <Listen items={x} name={name + (a.length > 1 ? ` ${p + 1}` : '')} pic={pic && (i => pic(a.slice(0, p).flat().length + i))} /> : <>{children}</>
+}
+function Listen({ items, name, pic }: { items: LItem[]; name: string; pic?: (i: number) => ReactNode }) {
+  const l = useListen(), g = useStore().settings, w = items[l.i], n = items.length, big = useRef<HTMLButtonElement>(null), rev = g.listen === 'zhja' && !!w?.zh
+  useEffect(() => { scrollTo(0, 0); big.current?.focus({ preventScroll: true }); return listenClose }, [])
+  if (!w) return null
+  const msg = l.done ? '播放完畢' : !l.on ? '已暫停' : l.rep === 4 ? '中文' : l.rep === 5 ? '想一想，日文怎麼說？' : g.listen === 'zhja' ? '日文' : `第 ${l.rep || 1} 次，共 3 次`
+  return <div className="lis"><div className="row"><button className="link back" onClick={listenClose}><Icon n="back" />結束</button><div className="grow"><Bar v={(l.i + 1) / n} label="連續聽進度" /></div><span>{l.i + 1}／{n}</span></div>
+    <h1>連續聽：{name}</h1><div className="lcard">{pic?.(l.i)}<p className={'lja' + (w.n > 8 ? ' s' : '')} lang="ja" style={rev && l.on && l.rep !== 1 ? { visibility: 'hidden' } : undefined}><Ruby m={w.m} off={!g.ruby} /></p>{(g.zh || g.listen !== 'ja') && w.show && <p>{w.show}</p>}<p className="muted">{msg}</p></div>
+    {l.note && <p className="box" role="status">{l.note}</p>}
+    <button ref={big} className="main wide lbig" onClick={() => l.on ? listenPause() : void listenPlay()}><Icon n={l.on ? 'pause' : 'play'} fill={!l.on} />{l.on ? '暫停' : l.done ? '再聽一次' : '繼續'}</button>
+    <div className="duo"><button className="lnav" disabled={!l.i} onClick={() => listenTo(l.i - 1)}>上一個</button><button className="lnav" disabled={l.i === n - 1} onClick={() => listenTo(l.i + 1)}>下一個</button></div>
+    <ListenOpts /><p className="muted">{l.awake ? '播放時螢幕會保持開啟。' : '這台裝置無法自動保持螢幕開啟，請先把自動鎖定時間調長。'}用手機聽時，鎖屏或切到其他 App 會暫停。</p></div>
 }
 export const Bar = ({ v, label }: { v: number; label: string }) => <div className="pg" role="progressbar" aria-label={label} aria-valuenow={Math.round(v * 100)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: Math.min(100, v * 100) + '%' }} /></div>
 

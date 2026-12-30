@@ -84,7 +84,7 @@ npm run build    # 檢查教材、型別並建置到 dist
 
 ## 連續聽
 
-不看畫面時用：設定可選日文三次、日文三次加中文一次，或先唸中文、停三秒再唸日文。使用裝置語音（`src/lib/speech.ts` 的 `listenPlay`），所以 iPhone 鎖屏或切到其他 App 會暫停。開放的主題列在 `src/kotoba/parse.ts` 的 `LISTEN`。一輪以 4 分鐘為上限，`npm run check` 會估算。
+不看畫面時用：設定可選日文三次、日文三次加中文一次，或先唸中文、停三秒再唸日文。使用裝置語音（`src/lib/speech.ts` 的 `listenPlay`），所以 iPhone 鎖屏或切到其他 App 會暫停。每個單元都有，內容由 `src/lib/listen.ts` 從教材產生，新增教材後會自動出現。一輪以 4 分鐘為上限，太長會自動分段，`npm run check` 會檢查。
 
 ## 全站選單
 

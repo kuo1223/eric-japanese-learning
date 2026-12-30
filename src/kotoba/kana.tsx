@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import raw from './kana.txt?raw'
 import { speak, stop } from '../lib/speech.ts'
-import { Bar, Icon, Seg, toRomaji, useApp } from '../ui.tsx'
+import { kanaItem, plainItem } from '../lib/listen.ts'
+import { Bar, Icon, ListenBtns, ListenView, Seg, toRomaji, useApp } from '../ui.tsx'
 import { parseKana, type Kana, type Unit } from './kanadata.ts'
 import { Picture } from './picture.tsx'
 import { kanaAnswer, kanaFinish, kget, kset, useK, type KState } from './store.ts'
@@ -42,7 +43,8 @@ export function KanaUnit({ id }: { id: string }) {
   useEffect(() => { if (u) kset({ klast: id }); return stop }, [id])
   if (!u) return <><h1>找不到這個單元</h1><button onClick={() => go('kana')}>回學五十音</button></>
   const list = all(u), n = list.findIndex(x => x.k === k), c = list[n], nx = units[units.indexOf(u) + 1], tap = (x: string) => { setK(x); sayK(x) }, other = u.kind === 'char' ? isKata(c.k) ? hira(c.k) : kata(c.k) : ''
-  return <><button className="link back" onClick={() => go('kana')}><Icon n="back" />學五十音</button><p className="muted">{u.set}</p><h1>{u.zh}</h1><p className="box">{u.tip}</p>
+  const src = u.kind === 'alike' ? list.map(x => byK.get(x.k)!.i) : list, hear = src.map(x => u.kind === 'word' ? plainItem(x.k, x.zh) : kanaItem(x.k, x.word, x.zh))
+  return <ListenView id={u.id} name={u.zh} items={hear}><button className="link back" onClick={() => go('kana')}><Icon n="back" />學五十音</button><p className="muted">{u.set}</p><h1>{u.zh}</h1><p className="box">{u.tip}</p><div className="row wrap"><ListenBtns id={u.id} items={hear} /></div>
     {u.kind === 'char' && <div className={'kcd' + (c.pic ? '' : ' np')}><button className="kbig" lang="ja" aria-label={'播放 ' + c.k} onClick={() => sayK(c.k)}>{c.k}</button><div className="kinf"><b>{rom(c.k)}</b><span>{isKata(c.k) ? '平假名' : '片假名'}　<span lang="ja">{other}</span></span><span>{c.from.length > 1 ? '組成' : '字源'}　{c.from}</span></div>
       {c.word ? <div className="kex">{c.pic && <Picture p={c.pic} />}<button className="ic" aria-label={'播放例詞 ' + c.word} onClick={() => speak(c.word)}><Icon n="play" fill /></button><div><span lang="ja" className="t">{c.word.split(new RegExp(`(${c.k}(?![ゃゅょャュョァィェォ]))`)).map((x, i) => x === c.k ? <mark key={i}>{x}</mark> : x)}</span><span className="muted">{rom(c.word)}　{c.zh}</span></div></div> : <p className="kex muted">{c.zh}</p>}
       <div className="duo"><button disabled={!n} onClick={() => tap(list[n - 1].k)}>上一個</button><button disabled={n === list.length - 1} onClick={() => tap(list[n + 1].k)}>下一個</button></div></div>}
@@ -50,7 +52,7 @@ export function KanaUnit({ id }: { id: string }) {
     {u.kind === 'char' ? <><Grid u={u} r={r} sel={k} tap={tap} /><Legend /></> : u.kind === 'word'
       ? u.rows.map(w => <section key={w.name}><h2>{w.name}</h2><div className="kws">{w.items.map(i => <button key={i.k} className={level(s, i.k)} onClick={() => sayK(i.k)}><b lang="ja">{i.k}</b><small>{r ? rom(i.k) + '　' : ''}{i.zh}</small></button>)}</div></section>)
       : u.rows.map(w => <section className="kal" key={w.name}><div className="row wrap">{w.items.map(i => <button key={i.k} lang="ja" className={level(s, i.k)} aria-label={`${i.k} ${rom(i.k)}`} onClick={() => sayK(i.k)}><b>{i.k}</b><small>{r ? rom(i.k) : '　'}</small></button>)}</div><p>{w.tip}</p></section>)}
-    <div className="row wrap end"><button className="main" onClick={() => go('kq-' + id)}>做 10 題練習</button>{nx && <button onClick={() => go('k-' + nx.id)}>下一個單元</button>}</div></>
+    <div className="row wrap end"><button className="main" onClick={() => go('kq-' + id)}>做 10 題練習</button>{nx && <button onClick={() => go('k-' + nx.id)}>下一個單元</button>}</div></ListenView>
 }
 
 /* 測驗 */

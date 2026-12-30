@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from 'react'
 import { get } from './store.ts'
 import { spoken, ttsToken, type Token } from './content.ts'
+import type { LItem } from './listen.ts'
 
 export interface Line { key: string; text: string; tokens?: Token[] }
 /** notice：同一時間只有一則語音提示。open 展開、min 縮成圖示 */
@@ -72,7 +73,6 @@ export async function play(lines: Line[], o: Opt = {}) {
 export const speak = (text: string, key = 'w') => void play([{ key, text }])
 
 /* ── 連續聽：不看畫面也能練習。每個詞唸三次日文，可再加一次中文 ── */
-export interface LItem { ja: string; zh: string }
 /** i 第幾個詞、rep 第幾次（4 是中文、5 是停下來想）、note 要告訴使用者的狀況 */
 export interface Ls { id: string; i: number; rep: number; on: boolean; done: boolean; note: string; awake: boolean }
 const idle: Ls = { id: '', i: 0, rep: 0, on: false, done: false, note: '', awake: true }
@@ -113,12 +113,12 @@ export async function listenPlay() {
     const w = list[ls.i]; if (!w) return off()
     const mode = get().settings.listen
     const chinese = async () => { upL({ rep: 4 }); const y = await once(utter(w.zh, undefined, true)); if (g === gen) upL({ note: y ? '' : '這台裝置唸不出中文，這次先略過。' }) }
-    if (mode === 'zhja') { await chinese(); if (g !== gen) return; upL({ rep: 5 }); await rest(3000); if (g !== gen) return }
+    if (mode === 'zhja' && w.zh) { await chinese(); if (g !== gen) return; upL({ rep: 5 }); await rest(3000); if (g !== gen) return }
     for (let rep = 1; rep <= (mode === 'zhja' ? 1 : 3); rep++) {
       upL({ rep }); const t0 = Date.now(); if (!await once(utter(w.ja))) return off()
       await rest(Math.max(1200, (Date.now() - t0) * 1.2)); if (g !== gen) return
     }
-    if (mode === 'jazh') { await chinese(); if (g !== gen) return; await rest(1200); if (g !== gen) return }
+    if (mode === 'jazh' && w.zh) { await chinese(); if (g !== gen) return; await rest(1200); if (g !== gen) return }
     if (ls.i + 1 < list.length) upL({ i: ls.i + 1, rep: 0 })
     else if (get().settings.listenLoop) { await rest(1000); if (g !== gen) return; upL({ i: 0, rep: 0 }) }
     else { upL({ done: true }); return off() }

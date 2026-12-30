@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { PUNCT, spoken, type Token } from '../lib/content.ts'
 import { useStore } from '../lib/store.ts'
 import { lineOf, play, speak, stop, useSpeech } from '../lib/speech.ts'
-import { Bar, Icon, ReadOpts, Ruby, Tokens, useApp, Zh } from '../ui.tsx'
+import { sentItem } from '../lib/listen.ts'
+import { Bar, Icon, ListenBtns, ListenView, ReadOpts, Ruby, Tokens, useApp, Zh } from '../ui.tsx'
 import type { Lesson } from './parse.ts'
 import { Picture } from './picture.tsx'
 import { gAnswer, gFinish, kget, kset, useK } from './store.ts'
@@ -20,18 +21,24 @@ export function GrammarHome() {
     <ol className="list">{lessons.map((l, i) => <li className="les" key={l.id}><button className="grow" onClick={() => go('g-' + l.id)}><span className={'dot' + (s.gram[l.id] ? ' ok' : '')}>{s.gram[l.id] ? <Icon n="check" /> : i + 1}</span><span><span className="t"><Ruby m={mk(l.title)} off={!g.ruby} /></span><span className="muted">{l.zh}{s.gram[l.id] ? `｜最佳 ${s.gram[l.id].best}／5` : ''}</span></span></button></li>)}</ol></>
 }
 
+/** 連續聽的內容：例句加上換單字的句子，重複的只留一次 */
+export function heard(l: Lesson) {
+  const d = l.drill!, a = [...l.ex.map(x => ({ item: sentItem(x.tokens, x.zh), pic: x.pic })), ...d.slots.map(x => ({ item: sentItem([...d.pre, x.token, ...d.post], d.zh.replace('＿', x.zh)), pic: x.pic }))]
+  return a.filter((x, i) => a.findIndex(y => y.item.ja === x.item.ja) === i)
+}
 export function GrammarLesson({ id }: { id: string }) {
   const l = lessons.find(x => x.id === id), { go } = useApp(), g = useStore().settings, sp = useSpeech(), [k, setK] = useState(0)
   useEffect(() => { if (l) kset({ glast: id }); return stop }, [id])
   if (!l) return <><h1>找不到這一課</h1><button onClick={() => go('grammar')}>回基礎文法</button></>
   const i = lessons.indexOf(l), d = l.drill!, sl = d.slots[k], full = [...d.pre, sl.token, ...d.post], cover = l.ex.find(x => x.pic)?.pic, nx = lessons[i + 1]
-  return <><button className="link back" onClick={() => go('grammar')}><Icon n="back" />基礎文法</button><p className="muted">第 {i + 1} 課｜{l.zh}</p><h1><Ruby m={mk(l.title)} off={!g.ruby} /></h1><p className="box">{l.tip}</p><ReadOpts />
+  const hear = heard(l)
+  return <ListenView id={l.id} name={l.zh} items={hear.map(x => x.item)} pic={hear.every(x => x.pic) ? j => <Picture p={hear[j].pic!} /> : undefined}><button className="link back" onClick={() => go('grammar')}><Icon n="back" />基礎文法</button><p className="muted">第 {i + 1} 課｜{l.zh}</p><h1><Ruby m={mk(l.title)} off={!g.ruby} /></h1><p className="box">{l.tip}</p><div className="row wrap"><ListenBtns id={l.id} items={hear.map(x => x.item)} /></div><ReadOpts />
     {cover && <div className="gcover"><Picture p={cover} /></div>}
     <section><h2>例句</h2><div className="story">{l.ex.map(x => <div className={'gx' + (sp.key === x.id ? ' on' : '') + (x.pic ? '' : ' np')} key={x.id}>{x.pic && <Picture p={x.pic} />}<div><Tokens tokens={x.tokens} ruby={g.ruby} romaji={g.romaji} active={sp.key === x.id ? sp.tok : -1} /><div className="row"><button className="ic" aria-label={'播放例句：' + say(x.tokens)} onClick={() => play([lineOf(x.id, x.tokens)])}><Icon n="play" fill /></button><Zh text={x.zh} /></div></div></div>)}</div>
       <button className="main" onClick={() => play(l.ex.map(x => lineOf(x.id, x.tokens)))}><Icon n="play" fill />播放全部例句</button></section>
     <section><h2>換單字</h2><p className="muted">點下面的字，句子會跟著換並唸出來。</p><div className="drill">{sl.pic && <Picture p={sl.pic} />}<Tokens tokens={full} ruby={g.ruby} romaji={g.romaji} active={sp.key === 'drill' && sp.tok >= 0 ? sp.tok : d.pre.length} /><Zh text={d.zh.replace('＿', sl.zh)} /></div>
       <div className="row wrap">{d.slots.map((x, j) => <button key={j} className="slotb" aria-pressed={j === k} onClick={() => { setK(j); play([lineOf('drill', [...d.pre, x.token, ...d.post])]) }}><Ruby m={x.token.markup} off={!g.ruby} /></button>)}</div></section>
-    <div className="row wrap end"><button className="main" onClick={() => go('gq-' + l.id)}>做 5 題練習</button>{nx && <button onClick={() => go('g-' + nx.id)}>下一課</button>}</div></>
+    <div className="row wrap end"><button className="main" onClick={() => go('gq-' + l.id)}>做 5 題練習</button>{nx && <button onClick={() => go('g-' + nx.id)}>下一課</button>}</div></ListenView>
 }
 
 interface Q { kind: 'fill' | 'order' | 'listen'; ask: string; pre: string; post: string; ops: string[]; ans: string; full: string; say: string; zh: string; why: string }

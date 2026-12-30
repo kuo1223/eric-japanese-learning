@@ -118,9 +118,9 @@ export function Zh({ text }: { text: string }) {
   return <div className="zhl"><button className="zhb" aria-pressed={on} onClick={() => setOwn(!on)}>中譯</button>{on && <p className="zh">{text}</p>}</div>
 }
 /** 閱讀顯示開關 */
-export function ReadOpts({ children, only }: { children?: ReactNode; only?: 'zh' }) {
+export function ReadOpts({ children, only }: { children?: ReactNode; only?: 'zh' | 'kana' }) {
   const s = useStore().settings
-  return <div className="row wrap opts" role="group" aria-label="顯示內容">{!only && <><button aria-pressed={s.ruby} onClick={() => setting({ ruby: !s.ruby })}>假名</button><button aria-pressed={s.romaji} onClick={() => setting({ romaji: !s.romaji })}>羅馬字</button></>}<button aria-pressed={s.zh} onClick={() => setting({ zh: !s.zh })}>{only ? '顯示中譯' : '中譯'}</button>{children}</div>
+  return <div className="row wrap opts" role="group" aria-label="顯示內容">{only !== 'zh' && <><button aria-pressed={s.ruby} onClick={() => setting({ ruby: !s.ruby })}>假名</button><button aria-pressed={s.romaji} onClick={() => setting({ romaji: !s.romaji })}>羅馬字</button></>}{only !== 'kana' && <button aria-pressed={s.zh} onClick={() => setting({ zh: !s.zh })}>{only ? '顯示中譯' : '中譯'}</button>}{children}</div>
 }
 
 const glossOf = (t: Token) => t.gloss ?? t.lemma!.zh

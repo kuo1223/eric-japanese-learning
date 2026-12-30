@@ -7,7 +7,8 @@ import { sentItem } from './lib/listen.ts'
 import { parsePrivate, unseal } from './lib/private.ts'
 import { stop } from './lib/speech.ts'
 import { useStore } from './lib/store.ts'
-import { ListenBtns, ListenView, PlayBar, ReadOpts, Ruby, SentenceRow } from './ui.tsx'
+import { Recite } from './recite.tsx'
+import { ListenBtns, ListenView, PlayBar, ReadOpts, Ruby, Seg, SentenceRow } from './ui.tsx'
 
 export function AdminPage() {
   const [text, setText] = useState('')
@@ -26,12 +27,14 @@ function Pin({ done }: { done: (text: string) => void }) {
       {err && <p className="err" role="alert">{err}</p>}<button className="main wide" disabled={v.length < 4 || busy}>{busy ? '開啟中' : '進入'}</button></form></>
 }
 function Private({ text, lock }: { text: string; lock: () => void }) {
-  const s = useStore(), d = useMemo(() => parsePrivate(text, C.lex), [text]), [mask, setM] = useState(false), [seen, setSeen] = useState<Record<string, 1>>({})
+  const s = useStore(), d = useMemo(() => parsePrivate(text, C.lex), [text]), [tab, setTab] = useState<'read' | 'recite'>('read'), [mask, setM] = useState(false), [seen, setSeen] = useState<Record<string, 1>>({})
   const hear = d.sentences.map(x => sentItem(x.tokens, x.zh))
   return <ListenView id="priv" name={d.zh || surfaceOf(d.title)} items={hear}><h1><Ruby m={d.title} off={!s.settings.ruby} /></h1>{d.zh && <p className="muted">{d.zh}</p>}
+    <Seg label="學習方式" value={tab} set={v => { stop(); setTab(v) }} items={[['read', '閱讀'], ['recite', '背誦']]} />
+    {tab === 'recite' ? <><Recite list={d.sentences} /><ReadOpts only="kana" /></> : <>
     <div className="row wrap"><ListenBtns id="priv" items={hear} /></div>
     <ReadOpts><button aria-pressed={mask} onClick={() => { setM(!mask); setSeen({}) }}>聽力測驗</button></ReadOpts>
     <div className="story">{d.sentences.map(x => <SentenceRow key={x.id} s={x} mask={mask && !seen[x.id]} onMask={() => setSeen({ ...seen, [x.id]: 1 })} />)}</div>
-    <div className="row wrap end"><button onClick={lock}>鎖上</button></div>
-    <PlayBar sentences={d.sentences.map(x => ({ key: x.id, tokens: x.tokens }))} /></ListenView>
+    <PlayBar sentences={d.sentences.map(x => ({ key: x.id, tokens: x.tokens }))} /></>}
+    <div className="row wrap end"><button onClick={lock}>鎖上</button></div></ListenView>
 }

@@ -135,6 +135,7 @@ npm run build    # 檢查教材、型別並建置到 dist
 - 內容加密後放在 `src/content/private.json`，輸入密碼時在瀏覽器解開。四位數密碼只能避免別人隨手看到，有心的人仍可試出來，所以機密資料不要放。
 - 更新內容：明文檔放在儲存庫外面，執行 `PIN=密碼 npm run seal -- 明文檔路徑`，會先檢查字典和讀音再加密。
 - 明文檔第一行是 `# 日文標題|中文標題`；`+ ` 開頭是補充字典，格式同 `lexicon.txt`；其餘每行 `日文|中文`，寫法同 `lessons.txt`。
+- 背誦練習在 `src/recite.tsx`，進度只存關卡和句子編號在 localStorage（`priv-recite`）。
 - 測試時用環境變數 `PIN` 提供密碼。
 
 ## 開發歷程

@@ -42,6 +42,6 @@ function Paste({ close, lock }: { close?: () => void; lock: () => void }) {
   const save = () => { const d = parsePrivate(v, C.lex); if (d.errors.length) return setErr(d.errors); void set({ priv: { ...get().priv, text: v.trim() } }); toast('已存在這台裝置'); close?.() }
   return <><h1>{close ? '更換內容' : '放入內容'}</h1><p>把整段內容碼貼到下面。內容只存在這台裝置，不會上傳到網站。</p>
     <label>內容碼<textarea id="priv-text" rows={8} autoCapitalize="off" autoCorrect="off" spellCheck={false} value={v} onChange={e => { setV(e.target.value); setErr([]) }} /></label>
-    {err.length > 0 && <div className="err" role="alert">內容碼有問題，沒有儲存：{err.slice(0, 5).map(x => <p key={x}>{x}</p>)}</div>}
+    {err.length > 0 && <div className="err" role="alert">沒有儲存。貼上的文字可能不完整，請從第一行到最後一行全部複製，再貼一次。<details><summary>有問題的地方（{err.length}）</summary>{err.slice(0, 5).map((x, i) => <p key={i}>{x}</p>)}</details></div>}
     <div className="row wrap"><button className="main" disabled={!v.trim()} onClick={save}>儲存</button>{close ? <button onClick={close}>取消</button> : <button onClick={lock}>鎖上</button>}</div></>
 }

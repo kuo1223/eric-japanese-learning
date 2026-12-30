@@ -1,20 +1,22 @@
 /** 管理者用的私人教材：內容只存在使用者的裝置，不在這個公開儲存庫。這裡只有解析格式和密碼比對 */
 import { parseLexicon, parseTokens, type Sentence } from './content.ts'
-import type { Lemma } from './japanese.ts'
+import { POS, type Lemma } from './japanese.ts'
 
 /** 以 | 分欄，略過注音標記裡的 | */
 const cols = (s: string) => s.replace(/\{([^|}]+)\|([^}]+)\}/g, '{$1¦$2}').split('|').map(x => x.replace(/¦/g, '|').trim())
+const isWord = (s: string) => { const c = cols(s); return c.length > 2 && c[1].replace(/!$/, '') in POS }
 export interface PrivateDoc { title: string; zh: string; sentences: Sentence[]; errors: string[] }
-/** 內容碼格式：第一行「# 日文標題|中文標題」；「+ 」開頭是補充字典，格式同 lexicon.txt；其餘每行「日文|中文」，寫法同 lessons.txt */
+/** 內容碼格式：第一行「# 日文標題|中文標題」；「+ 」開頭是補充字典，格式同 lexicon.txt；其餘每行「日文|中文」，寫法同 lessons.txt。
+ * 從預覽畫面複製時，行首的「# 」「+ 」可能不見或變成清單符號，所以第一行一律當標題，字典行看第二欄是不是詞性 */
 export function parsePrivate(raw: string, base: Map<string, Lemma>): PrivateDoc {
   const errors: string[] = [], out: PrivateDoc = { title: '', zh: '', sentences: [], errors }
-  const lines = raw.split('\n').map(x => x.trim()).filter(x => x && !x.startsWith('```')), head = lines.shift() ?? ''
-  if (head[0] !== '#') { errors.push('這不是內容碼，第一行要以 # 開頭。'); return out }
-  ;[out.title, out.zh = ''] = cols(head.slice(1))
+  const lines = raw.split('\n').map(x => x.trim()).filter(x => x && !x.startsWith('```')).map(x => x.replace(/^[+＋•●◦▪‣·*\-–]\s*/, '')).filter(Boolean), head = lines.shift() ?? ''
+  if (isWord(head) || !cols(head)[1]) { errors.push('找不到開頭的標題，可能沒有複製到第一行。'); return out }
+  ;[out.title, out.zh = ''] = cols(head.replace(/^[#＃]+/, ''))
   /* 主字典日後可能收錄同一個字，所以重複時以補充字典為準，不算錯 */
-  const lex = new Map([...base, ...parseLexicon(lines.filter(x => x[0] === '+').map(x => x.slice(1).trim()).join('\n'), errors)])
+  const lex = new Map([...base, ...parseLexicon(lines.filter(isWord).join('\n'), errors)])
   for (const line of lines) {
-    if (line[0] === '+') continue
+    if (isWord(line)) continue
     const p = cols(line)
     if (!p[0] || !p[1]) { errors.push('缺少日文或中文：' + line); continue }
     try {

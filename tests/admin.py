@@ -22,8 +22,10 @@ with sync_playwright() as p:
         g.goto(URL + site); btn('單元').click(); a = g.locator('.usheet .last a').all_inner_texts(); ok('選單在設定上方 ' + (site or '首頁'), a[-2:] == ['管理者用', '設定'], a); shot('menu')
         g.locator('.usheet a', has_text='管理者用').click(); g.wait_for_selector('#pin'); ok('連到管理者用', '#admin' in g.url)
     shot('first'); pin('0000', '設定並進入'); ok('設定後要求內容碼', '放入內容' in txt()); shot('paste')
-    g.fill('#priv-text', '隨便的字'); btn('儲存').click(); ok('擋下錯的內容碼', '沒有儲存' in txt()); g.fill('#priv-text', CODE.replace('+ ', '// ')); btn('儲存').click(); ok('指出字典沒有的字', '試し書き' in txt())
+    g.fill('#priv-text', '隨便的字'); btn('儲存').click(); ok('擋下錯的內容碼', '沒有儲存' in txt()); shot('err'); g.fill('#priv-text', re.sub(r'\+ .*\n', '', CODE)); btn('儲存').click(); g.locator('.err summary').click(); ok('指出字典沒有的字', '試し書き' in txt())
     g.fill('#priv-text', CODE); btn('儲存').click(); g.wait_for_timeout(200); ok('顯示三句', g.locator('.sen').count() == 3); shot('read'); ok('不橫向捲動', wide() <= 390)
+    for name, code in [('少了 # 和 +', re.sub(r'(?m)^[#+] ', '', CODE)), ('+ 變成圓點', re.sub(r'(?m)^\+ ', '•\t', CODE)), ('+ 變成減號', re.sub(r'(?m)^\+ ', '- ', CODE).replace('\n', '\r\n\r\n'))]:
+        btn('更換內容').click(); g.fill('#priv-text', code); btn('儲存').click(); g.wait_for_timeout(200); ok('也能儲存：' + name, g.locator('.sen').count() == 3 and g.locator('h1 ruby').count() == 1 and '#' not in g.inner_text('h1'), txt()[:200])
     said(); btn('播放全文').click(); g.wait_for_function('L.length>=3', timeout=30000); a = said(); ok('播放全文', len(a) >= 3); ok('指定照假名發音', 'ためしがき' in ''.join(a), a); g.wait_for_timeout(300)
     if btn('暫停').count(): btn('暫停').click()
     said(); g.locator('.sen > .ic').nth(1).click(); g.wait_for_function('L.length>=1'); ok('播放整句', '起きます' in ''.join(said())); btn('羅馬字').click(); ok('羅馬字', 'tameshigaki' in txt(), txt()); btn('羅馬字').click()

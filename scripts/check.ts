@@ -53,3 +53,11 @@ console.log(c.errors.length ? e.join('\n') + `\n共 ${c.errors.length} 個問題
   const t = parseTyping(k('typing.txt')), e = [...t.errors, ...checkTyping(t.units, parseKana(k('kana.txt'), () => true).units.flatMap(u => u.rows.flatMap(r => r.items.map(i => i.k))))]
   console.log(e.length ? e.join('\n') : `日打學習 ${t.units.length} 個單元、${t.units.reduce((a, u) => a + u.words.length, 0)} 題`); if (e.length) process.exitCode = 1
 }
+/* 首頁的日語小常識：格式、讀音、長度，以及一輪內不重複 */
+{
+  const { parseTips, drawTip } = await import('../src/lib/tips.ts'), { tips, errors: e } = parseTips(r('tips.txt'))
+  let seen: string[] = []; for (let i = 0; i < tips.length; i++) seen = drawTip(tips, seen).seen
+  if (new Set(seen).size !== tips.length) e.push('小常識一輪內會重複')
+  if (tips.length > 1 && drawTip(tips, seen).tip.m === seen.at(-1)) e.push('小常識換輪時連續出現同一則')
+  console.log(e.length ? e.join('\n') : `日語小常識 ${tips.length} 則：` + [...new Set(tips.map(t => t.name))].map(n => `${n} ${tips.filter(t => t.name === n).length}`).join('、')); if (e.length) process.exitCode = 1
+}

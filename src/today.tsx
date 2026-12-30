@@ -115,9 +115,9 @@ export function Car({ children }: { children: ReactNode }) {
   if (!on) keep.current = now
   return <ListenView id="car" name="車上聽" items={keep.current} whole>{children}</ListenView>
 }
-export function CarBtn({ cls = '' }: { cls?: string }) {
+export function CarBtn({ cls = '', tile }: { cls?: string; tile?: boolean }) {
   const s = useStore(), k = useK(), { toast } = useApp()
-  return <button className={cls} onClick={() => { const a = carItems(s, k); if (a.length) listenOpen('car/0', a); else toast('先學一天的內容，就有東西可以聽') }}><Icon n="ear" />車上聽</button>
+  return <button className={cls} onClick={() => { const a = carItems(s, k); if (a.length) listenOpen('car/0', a); else toast('先學一天的內容，就有東西可以聽') }}><Icon n="ear" />{tile ? <><b>車上聽</b><small>不用看畫面</small></> : '車上聽'}</button>
 }
 
 /** 抽查：隔 7 天、30 天，從整週學過的單字和句子各抽 5 題，只看中文說日文 */

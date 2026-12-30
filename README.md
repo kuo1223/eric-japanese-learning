@@ -67,7 +67,7 @@ npm run build    # 檢查教材、型別並建置到 dist
 
 ## 歡迎頁與四週主線
 
-- 首頁（`src/home.tsx`）兼儀表板：今天的內容、強項弱項、整體進度、學習紀錄。統計都在 `src/stats.ts`，把兩個網站的紀錄合在一起看，不會搬動原本的資料。
+- 首頁（`src/home.tsx`）最上面只放今天的 10 分鐘、繼續上次、複習不熟、車上聽和日語小常識，其他統計用 `Fold` 摺疊，標題右邊有一句摘要。統計都在 `src/stats.ts`，把兩個網站的紀錄合在一起看，不會搬動原本的資料。
 - 首頁的「學習資源」總量由 `src/stats.ts` 的 `resources` 從教材計算，兩個網站重複的字句只算一次，不必手動改數字。
 - 主線教材在 `src/content/plan.txt`，每行一天，格式寫在檔案開頭，`npm run check` 會檢查代號和單字範圍。
 - 流程在 `src/today.tsx`：複習、新內容、開口說。中途離開會記住步驟。教材頁透過 `useApp().flow` 知道自己在流程裡，完成時呼叫它進下一步。
@@ -77,6 +77,10 @@ npm run build    # 檢查教材、型別並建置到 dist
 - 抽查：整週學完滿 7 天、30 天各考 10 題，結果存在 `check`。在進度表自行標記完成的週不抽查。
 - 階段測驗（`src/exam.tsx`）：從學過的內容即時出 20 題，成績存在 `tests`。首頁在主線走完、或距離上次滿四週時提醒。
 - 「車上聽」依學過的內容排出最長約 30 分鐘的清單，每 4 分鐘一段，先只聽日文，再中文→日文。
+
+## 日語小常識
+
+首頁每次進入會隨機出現一則，全部看過一輪才會重複；App 切到背景超過 5 分鐘再回來也會換。內容在 `src/content/tips.txt`，格式寫在檔案開頭，直接加一行就會輪到，`npm run check` 會檢查讀音、長度和重複。畫面在 `src/tips.tsx`。看過的紀錄只存在 localStorage，不算學習進度，也不進備份。流行語和法規會過時，更新時順便檢查附有年份的內容。
 
 ## 子站：基礎單字、基礎文法
 
@@ -142,6 +146,7 @@ python tests/e2e.py http://localhost:8123/ 截圖資料夾
 python tests/kotoba.py http://localhost:8123/ 截圖資料夾
 python tests/hard.py http://localhost:8123/ 截圖資料夾
 python tests/today.py http://localhost:8123/ 截圖資料夾
+python tests/home.py http://localhost:8123/ 截圖資料夾
 python tests/keep.py http://localhost:8123/ 截圖資料夾
 python tests/typing_.py http://localhost:8123/ 截圖資料夾
 ```

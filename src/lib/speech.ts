@@ -30,12 +30,14 @@ export const retry = () => { if (ls.id) void listenPlay(); else if (last) void p
 /** 中文聲線：台灣優先，其次其他普通話；不選粵語 */
 const pickZh = () => { const v = syn?.getVoices() ?? [], f = (r: RegExp) => v.find(x => r.test(x.lang)); return f(/^zh[-_](Hant[-_])?TW/i) ?? f(/^(zh|cmn)(?!.*(HK|MO))/i) }
 /** zh：唸中文；hush：無聲暖機。這兩種唸不出來時不當成錯誤，由呼叫端決定 */
+/** 最近一次用日文聲線出聲的時間。iPhone 停一陣子後再唸，開頭會由小變大 */
+let warmAt = 0
 function utter(text: string, onWord?: (c: number) => void, zh = false, hush = false): Promise<boolean> {
   const g = gen
   return new Promise(ok => {
     if (!syn) { up({ playing: false, error: '這個瀏覽器不支援語音朗讀，請改用 Safari 或 Chrome。' }); return ok(false) }
     const u = hold = new SpeechSynthesisUtterance(text); let begun = false, over = false, again = 0
-    const end = (r: boolean) => { if (over) return; over = true; clearTimeout(w); clearTimeout(again); ok(r && g === gen) }
+    const end = (r: boolean) => { if (over) return; over = true; clearTimeout(w); clearTimeout(again); if (zh) warmAt = 0; else if (begun && (r || !hush)) warmAt = Date.now(); ok(r && g === gen) }
     const fail = (m: string) => { if (g !== gen || zh || hush) return end(false); up({ playing: false, key: '', tok: -1, waiting: false, error: m }); end(false) }
     u.lang = zh ? 'zh-TW' : 'ja-JP'; u.rate = zh || hush ? 1 : get().settings.rate; u.volume = hush ? .01 : zh ? get().settings.zhVol : 1; const v = zh ? pickZh() : pick(); if (v) u.voice = v
     u.onstart = () => { begun = true; if (g === gen && st.error) up({ error: '', notice: 'open' }) }
@@ -43,12 +45,15 @@ function utter(text: string, onWord?: (c: number) => void, zh = false, hush = fa
     u.onerror = e => e.error === 'canceled' || e.error === 'interrupted' ? end(false) : fail(e.error === 'not-allowed' ? '瀏覽器擋下了播放。' : voices.length ? '這次沒有播出聲音。' : '這台裝置沒有日文聲線，無法朗讀。')
     if (onWord) u.onboundary = e => { if (g === gen) onWord(e.charIndex) }
     const w = window.setTimeout(() => { if (!begun && !over) { syn.cancel(); fail(voices.length ? '語音沒有啟動。' : '這台裝置沒有日文聲線，無法朗讀。') } }, 4000)
+    const h = hush ? window.setTimeout(() => { if (!begun && !over) { syn.cancel(); end(false) } }, 1200) : 0; if (h) clearTimeout(w)
     if (syn.paused) syn.resume()
     syn.speak(u)
     /* iPhone Safari 取消前一句後立刻播放，偶爾會吃掉新的一句：沒啟動就自動補送一次 */
     again = window.setTimeout(() => { if (!begun && !over && g === gen && !syn.speaking && !syn.pending) syn.speak(u) }, 700)
   })
 }
+/** 單獨播放前，先用日文聲線無聲唸一個音，讓開頭清楚；剛唸過日文就不用再等 */
+async function warm() { if (Date.now() - warmAt > 2000) await utter('あー', undefined, false, true) }
 const wait = (ms: number) => new Promise<void>(r => { timer = window.setTimeout(r, ms) })
 
 export interface Opt { loop?: boolean; shadow?: boolean; words?: boolean; done?: () => void }
@@ -57,7 +62,8 @@ export async function play(lines: Line[], o: Opt = {}) {
   do {
     for (const l of lines) {
       if (g !== gen) return
-      up({ key: l.key, tok: -1, waiting: false }); const t0 = Date.now()
+      up({ key: l.key, tok: -1, waiting: false }); await warm(); if (g !== gen) return
+      const t0 = Date.now()
       if (o.words && l.tokens) {
         for (let i = 0; i < l.tokens.length; i++) { const t = l.tokens[i]; if (!t.lemma) continue; up({ tok: i }); if (!await utter(ttsToken(t))) return }
       } else {

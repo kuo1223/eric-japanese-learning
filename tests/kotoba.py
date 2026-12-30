@@ -5,7 +5,7 @@ URL, SHOT = sys.argv[1], sys.argv[2]
 MOCK = """window.L=[];window.NOVOICE=false;(()=>{let q=0,cur;const s=speechSynthesis;
 s.getVoices=()=>[{name:'Kyoko',lang:'ja-JP',voiceURI:'kyoko'},{name:'Otoya',lang:'ja-JP',voiceURI:'otoya'}];
 window.SpeechSynthesisUtterance=class{constructor(t){this.text=t}};
-s.speak=u=>{L.push([u.text,u.rate,u.voice&&u.voice.name]);if(NOVOICE){setTimeout(()=>u.onerror&&u.onerror({error:'synthesis-failed'}),5);return}const me=++q;cur=u;setTimeout(()=>{if(me!==q)return;u.onstart&&u.onstart();u.onboundary&&u.onboundary({charIndex:0})},5);setTimeout(()=>{if(me===q)u.onend&&u.onend()},window.DUR||40)};
+window.W=0;s.speak=u=>{const hush=u.volume<.1;if(hush)W++;else L.push([u.text,u.rate,u.voice&&u.voice.name]);if(NOVOICE){setTimeout(()=>u.onerror&&u.onerror({error:'synthesis-failed'}),5);return}const me=++q;cur=u;setTimeout(()=>{if(me!==q)return;u.onstart&&u.onstart();u.onboundary&&u.onboundary({charIndex:0})},hush?0:5);setTimeout(()=>{if(me===q)u.onend&&u.onend()},hush?1:window.DUR||40)};
 s.cancel=()=>{q++;const u=cur;cur=null;if(u&&u.onerror)setTimeout(()=>u.onerror({error:'canceled'}),1)};
 Object.defineProperty(s,'speaking',{get:()=>!!cur});})()"""
 fails = []; n = 0

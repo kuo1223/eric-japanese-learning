@@ -40,3 +40,5 @@
 .kface{font-size:96px;line-height:1.3;font-weight:600;text-align:center;margin:8px 0}.kface.s{font-size:46px}.kops.kk{grid-template-columns:repeat(2,minmax(0,1fr))}.kops.kk button{font-size:32px;line-height:1.4;min-height:76px;font-weight:600}.kops.kk .s{font-size:22px}
 .kbad{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}.kbad button{min-width:72px;padding-inline:12px}
 @media(min-width:900px){.kn,.kws{max-width:640px}.kcd{max-width:640px}}
+.lis h1{font-size:22px;text-align:center}.lbig{min-height:88px;font-size:24px;margin:12px 0}.lnav{min-height:64px;font-size:19px}
+.lis .pic{max-width:200px}

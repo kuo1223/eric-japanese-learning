@@ -82,6 +82,10 @@ npm run build    # 檢查教材、型別並建置到 dist
 
 教材在 `src/kotoba/kana.txt`（格式寫在檔案開頭），畫面在 `kana.tsx`。進度存在子站資料庫的 `kana`、`kdone`，不影響單字複習。
 
+## 連續聽
+
+不看畫面時用：每個詞唸三次日文，設定可加一次中文。使用裝置語音（`src/lib/speech.ts` 的 `listenPlay`），所以 iPhone 鎖屏或切到其他 App 會暫停。開放的主題列在 `src/kotoba/main.tsx` 的 `LISTEN`，目前只有「數字」。
+
 ## 全站選單
 
 `src/menu.tsx` 是兩個網站共用的選單（桌面在左側，手機按「單元」開啟）。單元名稱由 `vite.config.ts` 從 `themes.txt`、`grammar.txt` 產生，新增教材後會自動出現。

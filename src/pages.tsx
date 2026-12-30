@@ -5,7 +5,7 @@ import { answered } from './lib/store.ts'
 import { build, checkOrder, shuffle, TYPES, type Question } from './lib/quiz.ts'
 import { normKana, parts, type Lemma } from './lib/japanese.ts'
 import { lineOf, play, speak, stop, useSpeech, useVoices } from './lib/speech.ts'
-import { Bar, Icon, lemmaToken, PlayBar, Rate, ReadOpts, Ruby, Seg, SentenceRow, Tokens, useApp, Voices, Zh } from './ui.tsx'
+import { Bar, Icon, lemmaToken, ListenOpts, PlayBar, Rate, ReadOpts, Ruby, Seg, SentenceRow, Tokens, useApp, Voices, Zh } from './ui.tsx'
 
 const mins = (sec: number) => sec < 3600 ? `${Math.floor(sec / 60)} 分鐘` : `${Math.floor(sec / 3600)} 小時 ${Math.floor(sec % 3600 / 60)} 分`
 const total = (s: State, k: 'sec' | 'right' | 'review') => Object.values(s.days).reduce((a, d) => a + (d[k] ?? 0), 0)
@@ -181,6 +181,7 @@ export function Settings({ applyUpdate }: { applyUpdate?: () => void }) {
   return <><h1>設定</h1>{applyUpdate && <div className="box"><p>有新版本可用，更新不會影響學習進度。</p><button className="main" onClick={applyUpdate}>立即更新</button></div>}
     <section><h2>學習</h2><h3>每日目標</h3><Seg label="每日目標" value={x.goal} set={v => setting({ goal: v })} items={[[5, '5 分'], [10, '10 分'], [15, '15 分'], [30, '30 分']]} /><h3>目前程度</h3><Seg label="目前程度" value={x.level} set={v => setting({ level: v })} items={COURSES.map(c => [c.id, c.name])} /><p className="muted">影響首頁推薦的下一課與今日短文。</p></section>
     <section id="voice-sec"><h2>語音</h2><p className={sp.error || !voices.length ? 'err' : 'box'} role="status">{sp.error || (voices.length ? `已找到 ${voices.length} 個日文聲線，可以播放。` : '還沒有偵測到日文聲線。')}</p><label htmlFor="voice">日文聲線</label><Voices /><h3>播放速度</h3><Seg label="播放速度" value={x.rate} set={v => setting({ rate: v })} items={[[.5, '0.5×'], [.75, '0.75×'], [1, '1.0×']]} /><button onClick={() => speak('この壁の仕上げは木材です。')}><Icon n="play" fill />試聽</button><p className="muted">iPhone 沒有聲音時：確認側邊靜音開關已關閉、音量已調高，並暫停其他正在播放的 App，再按一次試聽。</p></section>
+    <section><h2>連續聽</h2><ListenOpts /><p className="muted">不看畫面時用。目前開放「基礎單字 → 數字」，播放速度沿用上面的設定。</p></section>
     <section><h2>閱讀</h2><h3>點單字時的解說</h3><Seg label="點單字時的解說" value={x.panel} set={v => setting({ panel: v })} items={[['pop', '單字旁小視窗'], ['dock', '下方固定視窗']]} /><p className="muted">兩種都會直接發音。固定視窗預設不顯示中文，按「中譯」才出現。</p><h3>預設顯示</h3><ReadOpts /></section>
     <section><h2>顯示</h2><h3>外觀</h3><Seg label="外觀" value={x.theme} set={v => setting({ theme: v })} items={[['auto', '跟隨系統'], ['light', '淺色'], ['dark', '深色']]} /><h3>日文字級</h3><Seg label="日文字級" value={x.size} set={v => setting({ size: v })} items={[[.88, '小'], [1, '中'], [1.18, '大'], [1.36, '特大']]} /><p className="sample"><Ruby m="この{壁|かべ}の{仕|し}{上|あ}げは{木|もく}{材|ざい}です。" /></p></section>
     <section><h2>備份與還原</h2><p>進度只存在這台裝置的瀏覽器。建議每週匯出一次，換手機或在 Mac 使用時再匯入。</p>{storageError && <p className="err" role="alert">{storageError}</p>}
@@ -193,5 +194,5 @@ export function Settings({ applyUpdate }: { applyUpdate?: () => void }) {
     <section><h2>加入 iPhone 主畫面</h2><ol><li>用 Safari 開啟正式網址。</li><li>點「分享」，選「加入主畫面」。</li><li>從主畫面開啟一次並保持連線，等畫面載入完成後即可離線使用。</li></ol><p className="muted">主畫面 App 和 Safari 的進度可能分開儲存，建議固定從主畫面開啟。</p></section>
     <section><h2>其他學習網頁</h2><div className="row wrap"><a className="btn" href="./kotoba/index.html"><Icon n="kids" />基礎單字</a><a className="btn" href="./kotoba/index.html#grammar"><Icon n="course" />基礎文法</a></div></section>
     <section><h2>清除資料</h2>{wipe ? <div className="box"><p>會清除這台裝置的進度、收藏、錯題和自訂教材。</p><div className="row"><button className="danger" onClick={() => swap(fresh(), '已清除全部資料')}>確定清除</button><button onClick={() => setW(false)}>取消</button></div></div> : <button onClick={() => setW(true)}>清除全部學習資料</button>}</section>
-    <p className="muted">版本 1.5.0｜{C.lex.size} 個詞條、{C.lessons.reduce((a, l) => a + l.sentences.length, 0)} 句原創教材</p></>
+    <p className="muted">版本 1.6.0｜{C.lex.size} 個詞條、{C.lessons.reduce((a, l) => a + l.sentences.length, 0)} 句原創教材</p></>
 }

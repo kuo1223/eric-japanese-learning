@@ -5,13 +5,13 @@ import type { Question } from './quiz.ts'
 export interface Srs { box: number; due: number; right: number; wrong: number }
 export interface Custom { id: string; kind: 'word' | 'sentence'; ja: string; kana: string; zh: string; note: string; cat: string; at: number }
 export interface Day { sec: number; right: number; total: number; review: number; lessons: number }
-export interface Settings { goal: number; theme: 'auto' | 'light' | 'dark'; size: number; voice: string; rate: number; ruby: boolean; romaji: boolean; zh: boolean; panel: 'pop' | 'dock'; level: string }
+export interface Settings { goal: number; theme: 'auto' | 'light' | 'dark'; size: number; voice: string; rate: number; ruby: boolean; romaji: boolean; zh: boolean; panel: 'pop' | 'dock'; level: string; listen: 'ja' | 'jazh'; listenLoop: boolean }
 export interface State {
   settings: Settings; done: Record<string, number>; last: string; plan: string[]
   srs: Record<string, Srs>; fav: Record<string, number>; wrong: Record<string, { q: Question; n: number; at: number }>
   custom: Custom[]; days: Record<string, Day>
 }
-export const fresh = (): State => ({ settings: { goal: 10, theme: 'auto', size: 1, voice: '', rate: 1, ruby: true, romaji: false, zh: false, panel: 'pop', level: 'n5' }, done: {}, last: '', plan: [], srs: {}, fav: {}, wrong: {}, custom: [], days: {} })
+export const fresh = (): State => ({ settings: { goal: 10, theme: 'auto', size: 1, voice: '', rate: 1, ruby: true, romaji: false, zh: false, panel: 'pop', level: 'n5', listen: 'ja', listenLoop: true }, done: {}, last: '', plan: [], srs: {}, fav: {}, wrong: {}, custom: [], days: {} })
 const DB = 'eric-japanese-learning', ST = 'state', KEYS = Object.keys(fresh()) as (keyof State)[]
 let state = fresh(), db: IDBDatabase | undefined
 const subs = new Set<() => void>(); const emit = () => subs.forEach(f => f())

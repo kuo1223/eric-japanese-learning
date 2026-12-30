@@ -20,20 +20,23 @@ const pick = () => { if (!voices.length) loadV(); const w = get().settings.voice
 
 export const lineOf = (key: string, tokens: Token[]): Line => ({ key, tokens, text: tokens.map(spoken).join('') })
 
-export function stop() { gen++; clearTimeout(timer); if (syn && (syn.speaking || syn.pending || syn.paused)) syn.cancel(); if (st.playing) up({ playing: false, key: '', tok: -1, waiting: false }) }
+export function stop() { gen++; clearTimeout(timer); if (syn && (syn.speaking || syn.pending || syn.paused)) syn.cancel(); if (st.playing) up({ playing: false, key: '', tok: -1, waiting: false }); if (ls.on) upL({ on: false }) }
 export const minimize = () => up({ notice: 'min' })
 export const expand = () => up({ notice: 'open' })
 let last: [Line[], Opt] | undefined
-export const retry = () => { if (last) void play(...last) }
+export const retry = () => { if (ls.id) void listenPlay(); else if (last) void play(...last) }
 
-function utter(text: string, onWord?: (c: number) => void): Promise<boolean> {
+/** 中文聲線：台灣優先，其次其他普通話；不選粵語 */
+const pickZh = () => { const v = syn?.getVoices() ?? [], f = (r: RegExp) => v.find(x => r.test(x.lang)); return f(/^zh[-_](Hant[-_])?TW/i) ?? f(/^(zh|cmn)(?!.*(HK|MO))/i) }
+/** zh：唸中文。中文唸不出來時不當成錯誤，由呼叫端決定 */
+function utter(text: string, onWord?: (c: number) => void, zh = false): Promise<boolean> {
   const g = gen
   return new Promise(ok => {
     if (!syn) { up({ playing: false, error: '這個瀏覽器不支援語音朗讀，請改用 Safari 或 Chrome。' }); return ok(false) }
     const u = hold = new SpeechSynthesisUtterance(text); let begun = false, over = false, again = 0
     const end = (r: boolean) => { if (over) return; over = true; clearTimeout(w); clearTimeout(again); ok(r && g === gen) }
-    const fail = (m: string) => { if (g !== gen) return end(false); up({ playing: false, key: '', tok: -1, waiting: false, error: m }); end(false) }
-    u.lang = 'ja-JP'; u.rate = get().settings.rate; const v = pick(); if (v) u.voice = v
+    const fail = (m: string) => { if (g !== gen || zh) return end(false); up({ playing: false, key: '', tok: -1, waiting: false, error: m }); end(false) }
+    u.lang = zh ? 'zh-TW' : 'ja-JP'; u.rate = zh ? 1 : get().settings.rate; const v = zh ? pickZh() : pick(); if (v) u.voice = v
     u.onstart = () => { begun = true; if (g === gen && st.error) up({ error: '', notice: 'open' }) }
     u.onend = () => end(true)
     u.onerror = e => e.error === 'canceled' || e.error === 'interrupted' ? end(false) : fail(e.error === 'not-allowed' ? '瀏覽器擋下了播放。' : voices.length ? '這次沒有播出聲音。' : '這台裝置沒有日文聲線，無法朗讀。')
@@ -67,3 +70,57 @@ export async function play(lines: Line[], o: Opt = {}) {
   if (g === gen) { up({ playing: false, key: '', tok: -1, waiting: false }); o.done?.() }
 }
 export const speak = (text: string, key = 'w') => void play([{ key, text }])
+
+/* ── 連續聽：不看畫面也能練習。每個詞唸三次日文，可再加一次中文 ── */
+export interface LItem { ja: string; zh: string }
+/** i 第幾個詞、rep 第幾次（4 是中文）、note 要告訴使用者的狀況 */
+export interface Ls { id: string; i: number; rep: number; on: boolean; done: boolean; note: string; awake: boolean }
+const idle: Ls = { id: '', i: 0, rep: 0, on: false, done: false, note: '', awake: true }
+let ls = idle, list: LItem[] = []
+const lsubs = new Set<() => void>()
+const upL = (p: Partial<Ls>) => { ls = { ...ls, ...p }; lsubs.forEach(f => f()) }
+export const useListen = () => useSyncExternalStore(f => { lsubs.add(f); return () => lsubs.delete(f) }, () => ls)
+
+/* 分頁在背景時，瀏覽器會把一般計時器拖慢到一分鐘一次，所以改由 Worker 計時 */
+let clock: Worker | undefined, tid = 0; const ticks = new Map<number, () => void>()
+try { clock = new Worker(URL.createObjectURL(new Blob(['onmessage=e=>setTimeout(()=>postMessage(e.data[0]),e.data[1])'], { type: 'text/javascript' }))); clock.onmessage = e => { ticks.get(e.data)?.(); ticks.delete(e.data) }; clock.onerror = () => { clock = undefined; ticks.forEach(f => f()); ticks.clear() } } catch { clock = undefined }
+const rest = (ms: number) => new Promise<void>(r => { if (clock) { ticks.set(++tid, r); clock.postMessage([tid, ms]) } else setTimeout(r, ms) })
+
+/* 播放時不讓螢幕自動關閉 */
+let lock: WakeLockSentinel | undefined
+async function awake() {
+  if (lock && !lock.released) return
+  try { const l = await navigator.wakeLock.request('screen'); if (ls.on) { lock = l; upL({ awake: true }) } else void l.release() } catch { if (ls.on && !document.hidden) upL({ awake: false }) }
+}
+const sleep = () => { void lock?.release().catch(() => {}); lock = undefined }
+const IOS = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1)
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {
+  if (!ls.on) return
+  if (!document.hidden) void awake(); else if (IOS) { listenPause(); upL({ note: '剛才鎖屏或切到其他 App，播放已暫停。按「繼續」接著聽。' }) }
+})
+
+/** 語音偶爾會唸到一半沒有回報結束：等 15 秒就往下唸，不讓播放卡住 */
+const once = (p: Promise<boolean>) => { const g = gen; let over = false; return Promise.race([p, rest(15000).then(() => { if (g === gen && !over) syn?.cancel(); return true })]).finally(() => { over = true }) }
+export function listenOpen(id: string, items: LItem[]) { list = items; ls = { ...idle, id }; void listenPlay() }
+export function listenPause() { stop(); sleep() }
+export function listenClose() { listenPause(); upL(idle) }
+/** 跳到第 i 個詞；原本在播就接著播 */
+export function listenTo(i: number) { const on = ls.on; upL({ i, rep: 0, done: false }); if (on) void listenPlay() }
+export async function listenPlay() {
+  stop(); const g = gen; upL({ on: true, note: '', ...(ls.done && { i: 0, done: false }) }); up({ error: '' }); void awake()
+  const off = () => { if (g === gen) { upL({ on: false }); sleep() } }
+  for (;;) {
+    const w = list[ls.i]; if (!w) return off()
+    for (let rep = 1; rep <= 3; rep++) {
+      upL({ rep }); const t0 = Date.now(); if (!await once(utter(w.ja))) return off()
+      await rest(Math.max(1200, (Date.now() - t0) * 1.2)); if (g !== gen) return
+    }
+    if (get().settings.listen === 'jazh') {
+      upL({ rep: 4 }); const y = await once(utter(w.zh, undefined, true)); if (g !== gen) return
+      upL({ note: y ? '' : '這台裝置唸不出中文，這次先略過。' }); await rest(1200); if (g !== gen) return
+    }
+    if (ls.i + 1 < list.length) upL({ i: ls.i + 1, rep: 0 })
+    else if (get().settings.listenLoop) { await rest(1000); if (g !== gen) return; upL({ i: 0, rep: 0 }) }
+    else { upL({ done: true }); return off() }
+  }
+}

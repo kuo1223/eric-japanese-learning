@@ -1,0 +1,44 @@
+"""連續聽測試。用法同 e2e.py：python tests/listen.py http://localhost:8123/ 截圖資料夾"""
+import sys, re
+from playwright.sync_api import sync_playwright
+URL, SHOT = sys.argv[1], sys.argv[2]
+MOCK = """window.L=[];window.ZH=true;window.WL=0;window.MUTE=false;(()=>{let q=0,cur;const s=speechSynthesis;
+s.getVoices=()=>[{name:'Sinji',lang:'zh-HK'},{name:'Tingting',lang:'zh-CN'},{name:'Meijia',lang:'zh-TW'},{name:'Kyoko',lang:'ja-JP',voiceURI:'kyoko'}];
+window.SpeechSynthesisUtterance=class{constructor(t){this.text=t}};
+s.speak=u=>{L.push([u.text,u.lang,u.voice&&u.voice.name,u.rate,Date.now()]);if(MUTE||(!ZH&&u.lang=='zh-TW')){setTimeout(()=>u.onerror({error:'synthesis-failed'}),5);return}const me=++q;cur=u;setTimeout(()=>{if(me===q)u.onstart&&u.onstart()},5);setTimeout(()=>{if(me===q){cur=null;u.onend&&u.onend()}},40)};
+s.cancel=()=>{q++;const u=cur;cur=null;if(u&&u.onerror)setTimeout(()=>u.onerror({error:'canceled'}),1)};
+Object.defineProperty(s,'speaking',{get:()=>!!cur});
+Object.defineProperty(navigator,'wakeLock',{value:{request:async()=>{WL++;return{released:false,release:async function(){if(!this.released){this.released=true;WL--}}}}}});
+let hid=false;Object.defineProperty(document,'hidden',{get:()=>hid});window.HIDE=h=>{hid=h;document.dispatchEvent(new Event('visibilitychange'))}})()"""
+bad = []; n = 0
+def ok(name, c, info=''):
+    global n; n += 1; print(('通過 ' if c else '失敗 ') + name, '' if c else info)
+    if not c: bad.append(name)
+UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'
+with sync_playwright() as p:
+    b = p.chromium.launch(); cx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True, user_agent=UA); cx.add_init_script(MOCK); g = cx.new_page(); errs = []
+    g.on('pageerror', lambda e: errs.append(str(e))); g.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
+    btn = lambda x: g.get_by_role('button', name=x, exact=True); said = lambda: g.evaluate('L.splice(0)'); shot = lambda f: g.screenshot(path=f'{SHOT}/l-{f}.png', full_page=True)
+    wait = lambda c, t=30000: g.wait_for_function('c=>L.length>=c', arg=c, timeout=t); go = lambda h: (g.evaluate(f"location.hash='{h}'"), g.wait_for_timeout(200))
+    g.goto(URL + 'kotoba/index.html#theme-greet'); g.wait_for_selector('.wc'); ok('其他主題還沒開放', btn('連續聽').count() == 0)
+    go('theme-num'); shot('theme'); btn('連續聽').click(); wait(4); s = said()
+    ok('每個詞唸三次再換下一個，預設沒有中文', [x[0] for x in s] == ['ゼロ'] * 3 + ['いち'], s); ok('每次之間留跟讀時間', all(b[4] - a[4] >= 1200 for a, b in zip(s, s[1:])), s); ok('播放時保持螢幕開啟', g.evaluate('WL') == 1); shot('ja')
+    ok('版面不橫向捲動', g.evaluate('document.documentElement.scrollWidth') <= 390)
+    btn('暫停').click(); said(); g.wait_for_timeout(1800); ok('暫停後停止並釋放螢幕', not said() and g.evaluate('WL') == 0 and '已暫停' in g.inner_text('main'))
+    btn('日文三次＋中文').click(); btn('下一個').click(); g.wait_for_timeout(200); ok('暫停時換詞不會自己播', not said()); btn('繼續').click(); wait(5); s = said()
+    ok('日文三次後唸一次中文', [x[0] for x in s] == ['に'] * 3 + ['二', 'さん'], s); ok('中文使用台灣聲線', s[3][1:4] == ['zh-TW', 'Meijia', 1], s[3]); shot('jazh')
+    btn('下一個').click(); g.wait_for_timeout(100); s = said(); ok('播放中換詞會接著播', s and s[-1][0] == 'よん', s)
+    g.evaluate('HIDE(true)'); g.wait_for_timeout(1800); said(); g.wait_for_timeout(1500); ok('iPhone 鎖屏時暫停', not said()); g.evaluate('HIDE(false)'); g.wait_for_timeout(100); ok('回來後說明原因', '播放已暫停' in g.inner_text('main')); shot('hidden'); btn('繼續').click(); wait(1); ok('可從同一個詞接著聽', said()[0][0] == 'よん')
+    g.evaluate('ZH=false'); wait(4); s = said(); ok('沒有中文聲線時略過並繼續', [x[0] for x in s] == ['よん', 'よん', '四', 'ご'], s)
+    g.evaluate('ZH=true'); btn('日文三次').click()
+    while btn('下一個').is_enabled(): btn('下一個').click()
+    g.wait_for_timeout(50); said(); wait(3); s = said(); ok('最後一個詞播完從頭重播', [x[0] for x in s][-1] == 'ゼロ' and '1／14' in g.inner_text('main'), s)
+    btn('播完停止').click()
+    while btn('下一個').is_enabled(): btn('下一個').click()
+    g.get_by_role('button', name='再聽一次').wait_for(timeout=15000); ok('可設定播完停止', '播放完畢' in g.inner_text('main') and g.evaluate('WL') == 0); said(); btn('再聽一次').click(); wait(1); ok('再聽一次從第一個開始', said()[0][0] == 'ゼロ')
+    btn('結束').click(); g.wait_for_timeout(200); said(); g.wait_for_timeout(1600); ok('結束後回到主題並停止', g.locator('.wc').count() == 14 and not said())
+    btn('連續聽').click(); wait(1); go('home'); said(); g.wait_for_timeout(1600); ok('離開頁面就停止', not said() and g.evaluate('WL') == 0)
+    go('theme-num'); g.evaluate('MUTE=true'); btn('連續聽').click(); g.locator('.vnote').wait_for(); ok('發音失敗時提示', btn('繼續').count() == 1); g.evaluate('MUTE=false'); said(); btn('重試').click(); wait(2); ok('重試後接著播', btn('暫停').count() == 1)
+    go('config'); ok('設定頁記住選擇', btn('日文三次').get_attribute('aria-pressed') == 'true' and btn('播完停止').get_attribute('aria-pressed') == 'true'); btn('日文三次＋中文').click(); g.wait_for_timeout(200); g.goto(URL + '#config'); g.wait_for_selector('#voice-sec'); ok('與日文日和的設定共用', btn('日文三次＋中文').get_attribute('aria-pressed') == 'true' and '1.6.0' in g.inner_text('main')); ok('沒有程式錯誤', not errs, errs[:4])
+    cx.close(); cx = b.new_context(viewport={'width': 1280, 'height': 900}, color_scheme='dark'); cx.add_init_script(MOCK); g = cx.new_page(); g.goto(URL + 'kotoba/index.html#theme-num'); g.wait_for_selector('.wc'); btn('連續聽').click(); wait(1); g.evaluate('HIDE(true)'); said(); wait(2); ok('電腦切到其他視窗仍繼續播', True); shot('desk')
+print(f'\n{n - len(bad)}/{n} 通過'); sys.exit(bool(bad))

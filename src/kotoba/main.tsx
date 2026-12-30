@@ -18,6 +18,7 @@ import { App, Bar, Icon, ListenBtns, ListenOpts, ListenView, ReadOpts, Ruby, Seg
 import { HardCards, HardLink, HardPage } from '../hard.tsx'
 import { dueAll, ReviewAll } from '../review.tsx'
 import { useStudyTime } from '../lib/clock.ts'
+import { Keep, useKeep } from '../keep.tsx'
 
 const CATS = [...new Set(parsed.themes.map(t => t.cat))]
 const SOON = ['食物', '味道', '生活用品', '動物', '感受', '日常動作', '常用短句', '一年級漢字', '擬聲擬態語']
@@ -86,21 +87,20 @@ const NAV = [['kana', '五十音', 'kana'], ['home', '基礎單字', 'kids'], ['
 const read = () => location.hash.slice(1) || 'home'
 function Main() {
   const g = useStore().settings; useK(); useStudyTime()
-  const [r, setR] = useState(read), [w, setW] = useState<{ t: Token; el?: HTMLElement }>(), [msg, setMsg] = useState<{ m: string; undo?: () => void }>(), tm = useRef(0)
-  const go = useCallback((h: string) => { stop(); setW(undefined); location.hash = h; setR(h) }, []), open = useCallback((t: Token, el?: HTMLElement) => { speak(ttsToken(t)); setW({ t, el }) }, [])
+  const [r, setR] = useState(read), [w, setW] = useState<{ t: Token; el?: HTMLElement }>(), [msg, setMsg] = useState<{ m: string; undo?: () => void }>(), tm = useRef(0), kp = useKeep('kotoba', r)
+  const go = useCallback((h: string) => { kp.leave(h); stop(); setW(undefined); location.hash = h; setR(h) }, []), open = useCallback((t: Token, el?: HTMLElement) => { speak(ttsToken(t)); setW({ t, el }) }, [])
   const toast = useCallback((m: string, undo?: () => void) => { clearTimeout(tm.current); setMsg({ m, undo }); tm.current = window.setTimeout(() => setMsg(undefined), undo ? 7000 : 2500) }, [])
-  useEffect(() => { const f = () => { stop(); setW(undefined); setR(read()) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
-  useEffect(() => { scrollTo(0, 0) }, [r])
+  useEffect(() => { const f = () => { kp.leave(read()); stop(); setW(undefined); setR(read()) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
   useEffect(() => { const d = document.documentElement; if (g.theme === 'auto') delete d.dataset.mode; else d.dataset.mode = g.theme; d.style.setProperty('--ja', String(g.size)) }, [g.theme, g.size])
   const dock = g.panel === 'dock' && /^(theme|learn|g)-/.test(r); useEffect(() => { document.documentElement.classList.toggle('docked', dock) }, [dock])
   const here = w && words.find(x => x.lemma === w.t.lemma), detail = here && !r.startsWith('learn-') ? () => go(`learn-${here.theme}-${themes.find(t => t.id === here.theme)!.words.indexOf(here)}`) : undefined
-  const m = r.match(/^learn-(\w+)-(\d+)$/), tab = /^kq?-/.test(r) ? 'kana' : r.startsWith('g') ? 'grammar' : r.startsWith('quiz') ? 'practice' : /^(review|hard)/.test(r) ? 'review' : NAV.some(n => n[0] === r) ? r : 'home'
+  const p = kp.page, m = p.match(/^learn-(\w+)-(\d+)$/), tab = /^kq?-/.test(r) ? 'kana' : r.startsWith('g') ? 'grammar' : r.startsWith('quiz') ? 'practice' : /^(review|hard)/.test(r) ? 'review' : NAV.some(n => n[0] === r) ? r : 'home'
   let page: ReactNode = <Home />
-  if (m) page = <Learn key={r} id={m[1]} n={+m[2]} />; else if (r.startsWith('theme-')) page = <ThemePage key={r} id={r.slice(6)} />; else if (r === 'quiz-match') page = <Match />; else if (r.startsWith('quiz-')) page = <Quiz key={r} kind={r.slice(5)} />; else if (r.startsWith('review')) page = <ReviewAll key={r} />; else if (r === 'grammar') page = <GrammarHome />; else if (r.startsWith('g-')) page = <GrammarLesson key={r} id={r.slice(2)} />; else if (r.startsWith('gq-')) page = <GrammarQuiz key={r} id={r.slice(3)} />; else if (r === 'kana') page = <KanaHome />; else if (r.startsWith('k-')) page = <KanaUnit key={r} id={r.slice(2)} />; else if (r.startsWith('kq-')) page = <KanaQuiz key={r} kind={r.slice(3)} />; else if (r === 'hard') page = <HardPage />; else if (r === 'hard-cards') page = <HardCards />; else if (r === 'practice') page = <Practice />; else if (r === 'config') page = <Config />
+  if (!p) page = null; else if (m) page = <Learn key={p} id={m[1]} n={+m[2]} />; else if (p.startsWith('theme-')) page = <ThemePage key={p} id={p.slice(6)} />; else if (p === 'quiz-match') page = <Match />; else if (p.startsWith('quiz-')) page = <Quiz key={p} kind={p.slice(5)} />; else if (p.startsWith('review')) page = <ReviewAll key={p} />; else if (p === 'grammar') page = <GrammarHome />; else if (p.startsWith('g-')) page = <GrammarLesson key={p} id={p.slice(2)} />; else if (p.startsWith('gq-')) page = <GrammarQuiz key={p} id={p.slice(3)} />; else if (p === 'kana') page = <KanaHome />; else if (p.startsWith('k-')) page = <KanaUnit key={p} id={p.slice(2)} />; else if (p.startsWith('kq-')) page = <KanaQuiz key={p} kind={p.slice(3)} />; else if (p === 'hard') page = <HardPage />; else if (p === 'hard-cards') page = <HardCards />; else if (p === 'practice') page = <Practice />
   return <App.Provider value={{ open, go, toast, sel: w?.t }}>
     <nav className="side" aria-label="全站選單"><Menu site="kotoba" route={r} /></nav><TopBar site="kotoba" route={r} title={tab === 'kana' ? '學五十音' : tab === 'grammar' ? '基礎文法' : '基礎單字'} />
     <nav className="bot" aria-label="主選單">{NAV.map(([h, n, i]) => <button key={h} aria-current={tab === h ? 'page' : undefined} onClick={() => go(h)}><Icon n={i} />{n}</button>)}</nav>
-    <main>{kError && <p className="err" role="alert">{kError}</p>}{page}<Copyright /></main>
+    <main>{kError && <p className="err" role="alert">{kError}</p>}<Keep page={page} config={r === 'config' && <Config />} back={kp.back ? () => go(kp.back!) : undefined} /><Copyright /></main>
     {dock && <WordDock t={w?.t} detail={detail} />}{w?.el && !dock && <WordPop t={w.t} el={w.el} detail={detail} close={() => setW(undefined)} />}
     <VoiceNotice settings={() => { go('config'); setTimeout(() => document.getElementById('voice-sec')?.scrollIntoView(), 80) }} />
     {msg && <div className="toast" role="status">{msg.m}{msg.undo && <button onClick={() => { msg.undo!(); setMsg(undefined) }}>復原</button>}</div>}

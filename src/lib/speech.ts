@@ -25,7 +25,7 @@ export function stop() { gen++; clearTimeout(timer); if (syn && (syn.speaking ||
 export const minimize = () => up({ notice: 'min' })
 export const expand = () => up({ notice: 'open' })
 let last: [Line[], Opt] | undefined
-export const retry = () => { if (ls.id) void listenPlay(); else if (last) void play(...last) }
+export const retry = () => { if (last) void play(...last); else if (ls.id) void listenPlay() }
 
 /** 中文聲線：台灣優先，其次其他普通話；不選粵語 */
 const pickZh = () => { const v = syn?.getVoices() ?? [], f = (r: RegExp) => v.find(x => r.test(x.lang)); return f(/^zh[-_](Hant[-_])?TW/i) ?? f(/^(zh|cmn)(?!.*(HK|MO))/i) }
@@ -145,7 +145,7 @@ export function listenTo(i: number) { const on = ls.on; upL({ i, rep: 0, done: f
 /** 在不熟複習區連續聽時，已經移除的字不再播 */
 const live = (w: LItem) => !ls.id.startsWith('hard/') || !!get().hard[w.m]
 export async function listenPlay() {
-  stop(); const g = gen; prime(); upL({ on: true, note: '', ...(ls.done && { i: 0, done: false }) }); up({ error: '' }); void awake()
+  stop(); last = undefined; const g = gen; prime(); upL({ on: true, note: '', ...(ls.done && { i: 0, done: false }) }); up({ error: '' }); void awake()
   const off = () => { if (g === gen) { upL({ on: false }); sleep() } }
   for (;;) {
     const w = list[ls.i]; if (!w) return off()

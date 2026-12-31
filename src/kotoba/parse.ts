@@ -4,8 +4,8 @@ import type { Lemma } from '../lib/japanese.ts'
 export interface Pic { note?: string; tag?: string; icon?: string; label?: string; num?: number; img?: string; times?: number; color?: string; week?: number; month?: number; day?: number; clock?: [number, number]; half?: 'am' | 'pm' }
 export interface Word { id: string; theme: string; lemma: Lemma; pic: Pic; picKey: string; tokens: Token[]; zh: string }
 export interface Theme { id: string; ja: string; zh: string; cover: Pic; tip: string; cat: string; words: Word[]; ready: boolean }
-/** 這個類別的主題是整句，獨立放在「常用短句」，不列入基礎單字 */
-export const PHRASE = '常用短句'
+/** 類別寫「常用短句：分組」的主題是整句，獨立放在「常用短句」，不列入基礎單字 */
+export const PHRASE = '常用短句', isPhraseCat = (cat: string) => cat.startsWith(PHRASE), groupName = (cat: string) => cat.split('：').pop()!
 export interface Slot { token: Token; zh: string; pic?: Pic }
 export interface Drill { pre: Token[]; post: Token[]; zh: string; slots: Slot[] }
 export interface Fill { id: string; pre: Token[]; post: Token[]; ans: Token; others: Token[]; zh: string; why: string }

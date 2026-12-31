@@ -2,7 +2,7 @@ import { StrictMode, useCallback, useEffect, useMemo, useRef, useState, type Rea
 import { createRoot } from 'react-dom/client'
 import '../style.css'
 import './kotoba.css'
-import type { Theme, Word } from './parse.ts'
+import { groupName, type Theme, type Word } from './parse.ts'
 import { byId, isPhrase, parsed, phrases, phraseThemes, themes, vocab, waiting, words, wordThemes } from './content.ts'
 import { Quiz, same, say, shuffle, tok, WordFace } from './words.tsx'
 import { GrammarHome, GrammarLesson, GrammarQuiz } from './grammar.tsx'
@@ -40,7 +40,7 @@ function NextTheme({ x }: { x: Theme }) {
 function Phrases() {
   const s = useK(), n = stat(s, phrases)
   return <><h1>常用短句</h1><p>依場合整句記，聽熟了就能直接說出口。</p><div className="row"><div className="grow"><Bar v={n / phrases.length} label="短句學習進度" /></div><span>{n}／{phrases.length} 句</span></div>
-    <NextTheme x={nextOf(s, phraseThemes)} /><section><div className="tiles">{phraseThemes.map(x => <Tile key={x.id} x={x} />)}</div></section></>
+    <NextTheme x={nextOf(s, phraseThemes)} />{[...new Set(phraseThemes.map(x => x.cat))].map(c => <section key={c}><h2>{groupName(c)}</h2><div className="tiles">{phraseThemes.filter(x => x.cat === c).map(x => <Tile key={x.id} x={x} />)}</div></section>)}</>
 }
 function Home() {
   const s = useK(), { go } = useApp(), d = dueAll(useStore(), s).length, t = kToday(s)
@@ -58,7 +58,7 @@ function ThemePage({ id }: { id: string }) {
   const ph = isPhrase(id), group = ph ? phraseThemes : wordThemes, nx = group[group.indexOf(t) + 1]
   return <ListenView id={t.id} name={t.zh} items={t.words.map(w => wordItem(w.lemma))} pic={i => <Picture p={t.words[i].pic} />}><button className="link back" onClick={() => go(ph ? 'phrases' : 'home')}><Icon n="back" />{ph ? '全部短句' : '全部主題'}</button><h1 lang="ja">{t.ja}</h1><p className="muted">{t.zh}｜{t.words.length} {ph ? '句' : '個字'}</p><p className="box">{t.tip}</p>
     <div className="row wrap"><button className="main" onClick={() => go(`learn-${t.id}-0`)}>一張一張學</button><button onClick={() => go('quiz-' + t.id)}>練習</button><ListenBtns id={t.id} items={t.words.map(w => wordItem(w.lemma))} /></div><ReadOpts />
-    <div className="wg">{t.words.map(w => <button key={w.id} data-word className={'wc' + (sel?.lemma === w.lemma ? ' sel' : '')} onClick={e => open(tok(w), e.currentTarget)}><Picture p={w.pic} /><span className="ja t"><Ruby m={w.lemma.markup} off={!g.ruby} /></span>{g.romaji && <small>{toRomaji(w.lemma.kana)}</small>}{g.zh && <small>{w.lemma.zh}</small>}</button>)}</div>
+    <div className="wg">{t.words.map(w => <button key={w.id} data-word className={'wc' + (sel?.lemma === w.lemma ? ' sel' : '')} onClick={e => open(tok(w), e.currentTarget)}><Picture p={w.pic} /><span className="ja t"><Ruby m={w.lemma.markup} off={!g.ruby} /></span>{g.romaji && <small>{toRomaji(w.lemma.say)}</small>}{g.zh && <small>{w.lemma.zh}</small>}</button>)}</div>
     <div className="row wrap end"><button className={s.done[t.id] ? '' : 'main'} onClick={() => { kFinish(t.id, t.words.map(w => w.id)); toast('完成，明天開始安排複習') }}>{s.done[t.id] ? '再次完成' : '完成這個主題'}</button>{nx && <button onClick={() => go('theme-' + nx.id)}>下一個主題</button>}</div></ListenView>
 }
 

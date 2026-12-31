@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { kanaOf } from './lib/japanese.ts'
 import { hardItem, type LItem } from './lib/listen.ts'
-import type { Token } from './lib/content.ts'
+import { readPhrase, type Token } from './lib/content.ts'
 import { get, hardList, setHard, useStore } from './lib/store.ts'
 import { play, stop, useListen, useSpeech } from './lib/speech.ts'
 import { Bar, Icon, ListenBtns, ListenView, LoopBtn, ReadOpts, Ruby, toRomaji, useApp, Zh } from './ui.tsx'
@@ -18,7 +18,8 @@ export const HardWord = ({ t, short }: { t: Token; short?: boolean }) => t.lemma
 /** 首頁和練習頁的入口 */
 export function HardLink() { const n = Object.keys(useStore().hard).length, { go } = useApp(); return <button className="hardl" onClick={() => go('hard')}><span><b>不熟複習區</b><span className="muted">{n ? '聽熟、記熟後就移除' : '聽到不熟的字，按「加入不熟」'}</span></span><b className="num">{n}</b></button> }
 
-const roma = (m: string) => toRomaji(kanaOf(m))
+/** 整句短句的助詞「は」拼成 wa */
+const roma = (m: string) => toRomaji(/(です|ます|ません)か?$/.test(m) ? readPhrase(m) : kanaOf(m))
 export function HardPage() {
   const s = useStore(), g = s.settings, sp = useSpeech(), { go } = useApp(), drop = useDrop(), now = hardList(s), live = useListen().id.startsWith('hard/'), keep = useRef<LItem[]>(now)
   /* 連續聽途中移除字時，播放清單先不變，避免畫面和聲音對不上；播放程式會自己跳過 */

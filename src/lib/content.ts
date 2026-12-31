@@ -11,6 +11,9 @@ export interface Content { lex: Map<string, Lemma>; lessons: Lesson[]; kanji: Ma
 const SAY: Record<string, string> = { は: 'わ', へ: 'え', を: 'お' }
 export const PUNCT = /^[。、！？「」・,.!?\s]+$/
 
+/** 整句短句裡的助詞「は」唸 wa：漢字以外、不在句首句尾的「は」都算，「はぐれる」這類動詞除外 */
+export const readPhrase = (markup: string) => markup.replace(/\{[^|}]+\|([^}]+)\}|(?<=.)は(?=.)(?!ぐれ)/g, (_, k) => k ?? 'わ')
+
 export function parseLexicon(raw: string, errors: string[] = []) {
   const lex = new Map<string, Lemma>()
   for (const line of raw.split('\n')) {
@@ -20,7 +23,7 @@ export function parseLexicon(raw: string, errors: string[] = []) {
     if (lex.has(id)) errors.push('字典重複：' + id)
     if (/\p{Script=Han}/u.test(m0.replace(/\{[^}]+\}/g, ''))) errors.push('字典漏標讀音：' + id)
     const kana = kanaOf(m0), kanaSay = p[1]?.endsWith('!') || undefined; if (kanaSay) p[1] = p[1].slice(0, -1)
-    lex.set(id, { id, markup: m0, surface, kana, pos: p[1], zh: p[2], note: p[3] ?? '', say: p[1] === 'p' ? SAY[kana] ?? kana : kana, kanaSay })
+    lex.set(id, { id, markup: m0, surface, kana, pos: p[1], zh: p[2], note: p[3] ?? '', say: p[1] === 'p' ? SAY[kana] ?? kana : p[1] === 'exp' ? readPhrase(m0) : kana, kanaSay })
   }
   return lex
 }
@@ -66,6 +69,8 @@ export const sayToken = (t: Token) => t.lemma && t.surface === t.lemma.surface &
 const FORCE = new Set(['十分', '明日', '一日', '梁', '七時', '九時', '辛く', '二日目', '何分', '数', '後', '日', '施主', '下地', '仕上げ', '今日', '辛い', '年'])
 /** 大一點的數字送漢字，語音會當成一個數來唸，語調比一長串假名自然 */
 const BIG = /^[一二三四五六七八九十百千万]{2,}$|^[一二三四五六七八九十百千万]{3,}円$/
-export const spoken = (t: Token) => BIG.test(t.surface) ? t.surface : FORCE.has(t.surface) || t.lemma?.kanaSay || t.lemma?.pos === 'num' ? t.kana : t.surface
+export const spoken = (t: Token) => BIG.test(t.surface) ? t.surface : FORCE.has(t.surface) || t.lemma?.kanaSay || t.lemma?.pos === 'num' ? t.lemma?.kanaSay ? sayToken(t) : t.kana : t.surface
+/** 句中有助詞「は」的短句，整串假名容易唸錯，改送原文 */
+const PHR = (t: Token) => t.lemma?.pos === 'exp' && !t.lemma.kanaSay && t.surface === t.lemma.surface && t.lemma.say !== t.lemma.kana
 /** 單獨唸一個詞。只有一個假名的名詞（歯、手、目）改送漢字，避免「は」被唸成 wa */
-export const ttsToken = (t: Token) => BIG.test(t.surface) || t.kana.length === 1 && t.lemma?.pos === 'n' && !t.lemma.kanaSay && !FORCE.has(t.surface) ? t.surface : sayToken(t)
+export const ttsToken = (t: Token) => BIG.test(t.surface) || PHR(t) || t.kana.length === 1 && t.lemma?.pos === 'n' && !t.lemma.kanaSay && !FORCE.has(t.surface) ? t.surface : sayToken(t)

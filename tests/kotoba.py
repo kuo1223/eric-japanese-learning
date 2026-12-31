@@ -28,12 +28,13 @@ with sync_playwright() as p:
     ok('基礎單字 24 個主題、356 字，不含短句', g.locator('.tile').count() == 24 and '招呼語' not in g.inner_text('main') and '356' in g.inner_text('.kstat'), g.inner_text('.kstat')); ok('文字主題連結分類', all(x in g.inner_text('.tlinks') for x in ['基礎', '時間', '生活', '漢字', '基礎文法', '星期', '季節天氣', '節日']) and g.locator('.tlinks a').count() == 29 and '準備中' not in g.inner_text('.tlinks'))
     g.locator('.tlinks a', has_text='顏色').click(); g.wait_for_timeout(150); ok('點文字連結進入主題', 'theme-color' in g.url and 'いろ' in g.inner_text('h1')); go('home')
     m0 = json.dumps({a: v for a, v in main().items() if a not in ('settings', 'skill', 'days')}, sort_keys=True)
-    go('phrases'); g.evaluate("document.querySelectorAll('img').forEach(i=>i.loading='eager')"); g.wait_for_timeout(300); shot('phrases', True); ok('常用短句 4 個主題、66 句', g.locator('.tile').count() == 4 and '66 句' in g.inner_text('main') and all(x in g.inner_text('.tiles') for x in ['招呼語', '基本', '辦公室', '社交']))
+    go('phrases'); g.evaluate("document.querySelectorAll('img').forEach(i=>i.loading='eager')"); g.wait_for_timeout(300); shot('phrases', True); ok('常用短句 16 個主題、210 句', g.locator('.tile').count() == 16 and '210 句' in g.inner_text('main') and all(x in g.inner_text('main') for x in ['日常', '社交', '交通', '機場', '吃和買', '住和玩', '雪場', '求助']))
     go('theme-greet'); ok('短句主題標示在短句區', g.locator('.bot [aria-current]').inner_text().strip() == '短句' and '12 句' in g.inner_text('main')); btn('下一個主題').click(); g.wait_for_timeout(150); ok('下一個主題留在短句區', 'theme-phrase' in g.url); btn('全部短句').click(); g.wait_for_timeout(150); ok('可回到全部短句', g.inner_text('h1') == '常用短句')
-    go('theme-social'); ok('最後一個短句主題不接到單字', btn('下一個主題').count() == 0); go('home')
+    go('learn-gas-3'); g.wait_for_timeout(150); ok('短句的助詞「は」唸 wa', 'konokurumawakeiyudesuka' in g.inner_text('.kcard') and said()[-1] == 'この車は軽油ですか')
+    go('theme-sos'); ok('最後一個短句主題不接到單字', btn('下一個主題').count() == 0); go('home')
     # 每個主題：圖都載入、點字發音、小視窗在畫面內、不橫向捲動、無中文
     bad = []; cnt = 0
-    for t in ['greet', 'num', 'bignum', 'lifenum', 'count', 'family', 'body', 'color', 'week', 'month', 'date', 'time', 'season', 'festival', 'food', 'taste', 'goods', 'animal', 'feel', 'act1', 'act2', 'phrase', 'office', 'social', 'onoma', 'kan1', 'kan2', 'kan3']:
+    for t in ['greet', 'num', 'bignum', 'lifenum', 'count', 'family', 'body', 'color', 'week', 'month', 'date', 'time', 'season', 'festival', 'food', 'taste', 'goods', 'animal', 'feel', 'act1', 'act2', 'phrase', 'office', 'social', 'airport', 'subway', 'rentcar', 'gas', 'restaurant', 'conbini', 'omiyage', 'drug', 'hotel', 'onsen', 'ski', 'sos', 'onoma', 'kan1', 'kan2', 'kan3']:
         go('theme-' + t); g.evaluate("document.querySelectorAll('img').forEach(i=>i.loading='eager')"); g.wait_for_timeout(400); shot('t-' + t, True)
         if g.evaluate("[...document.images].some(i=>!i.complete||!i.naturalWidth)"): bad.append((t, '圖沒載入'))
         if g.evaluate('document.documentElement.scrollWidth') > 390: bad.append((t, '橫向捲動'))
@@ -41,7 +42,7 @@ with sync_playwright() as p:
             g.keyboard.press('Escape'); said(); e = g.locator('.wc').nth(i); e.scroll_into_view_if_needed(); e.click(); g.wait_for_timeout(15); q = g.locator('.pop').bounding_box(); s = said(); cnt += 1
             if len(s) != 1 or not q or q['x'] < 0 or q['x'] + q['width'] > 390 or q['y'] < 0 or q['y'] + q['height'] > 844: bad.append((t, i, s, q))
         g.keyboard.press('Escape')
-    ok(f'{cnt} 個字：圖片、發音、小視窗位置', cnt == 422 and not bad, bad[:5])
+    ok(f'{cnt} 個字：圖片、發音、小視窗位置', cnt == 566 and not bad, bad[:5])
     go('theme-date'); ok('日期圖沒有被切到', g.evaluate("[...document.querySelectorAll('.cal')].every(c=>{const a=c.getBoundingClientRect(),b=c.closest('.pic').getBoundingClientRect();return a.top>=b.top-1&&a.bottom<=b.bottom+1})")); shot('t-date', True); ok('手機底部選單只有一行', g.locator('.bot').bounding_box()['height'] < 80)
     go('theme-body'); g.locator('.wc', has_text='歯').click(); g.wait_for_timeout(20); ok('「歯」送漢字給語音，避免唸成 wa', said()[-1] == '歯'); t = g.inner_text('.pop'); ok('小視窗預設無中文', 'は' in t and 'ha' in t and '牙齒' not in t, t); shot('pop')
     g.locator('.pop').get_by_role('button', name='中譯').click(); ok('按中譯才顯示', '牙齒' in g.inner_text('.pop')); g.locator('.pop').get_by_role('button', name='詳細').click(); g.wait_for_timeout(200); ok('詳細進入單字卡，可看例句', '磨きます' in g.eval_on_selector('.kcard', "e=>{const c=e.cloneNode(true);c.querySelectorAll('rt').forEach(x=>x.remove());return c.textContent}")); shot('card', True)
@@ -54,7 +55,7 @@ with sync_playwright() as p:
     go('theme-greet'); btn('完成這個主題').click(); g.wait_for_timeout(100); ok('完成主題後排入複習', len(k()['srs']) == 12 and 'greet' in k()['done'])
     # 練習
     dup = []
-    for kd in ['listen', 'look', 'all', 'greet', 'num', 'bignum', 'lifenum', 'count', 'family', 'body', 'color', 'week', 'month', 'date', 'time', 'season', 'festival', 'food', 'taste', 'goods', 'animal', 'feel', 'act1', 'act2', 'phrase', 'office', 'social', 'onoma', 'kan1', 'kan2', 'kan3']:
+    for kd in ['listen', 'look', 'all', 'greet', 'num', 'bignum', 'lifenum', 'count', 'family', 'body', 'color', 'week', 'month', 'date', 'time', 'season', 'festival', 'food', 'taste', 'goods', 'animal', 'feel', 'act1', 'act2', 'phrase', 'office', 'social', 'airport', 'subway', 'rentcar', 'gas', 'restaurant', 'conbini', 'omiyage', 'drug', 'hotel', 'onsen', 'ski', 'sos', 'onoma', 'kan1', 'kan2', 'kan3']:
         go('quiz-' + kd); g.wait_for_timeout(100)
         for i in range(10):
             if g.locator('.result').count(): break

@@ -8,7 +8,7 @@ import { kanaItem, sentItem, wordItem } from './lib/listen.ts'
 import { parseChangelog } from './lib/changelog.ts'
 import changelog from './content/changelog.txt?raw'
 import { speak, stop, useSpeech, useVoices } from './lib/speech.ts'
-import { Bar, Icon, lemmaToken, ListenBtns, ListenOpts, ListenView, PlayBar, Rate, ReadOpts, Ruby, Seg, SentenceRow, Tokens, useApp, Voices, Zh } from './ui.tsx'
+import { Bar, Icon, lemmaToken, ListenBtns, ListenOpts, ListenView, LoopBtn, PlayBar, Rate, ReadOpts, Ruby, Seg, SentenceRow, Tokens, useApp, Voices, Zh } from './ui.tsx'
 import { Version } from './update.tsx'
 import { HardLink } from './hard.tsx'
 import { Scores } from './exam.tsx'
@@ -148,7 +148,7 @@ function Mine() {
     {s.custom.length > 0 && <div className="row wrap" role="group" aria-label="篩選分類"><button aria-pressed={!cat} onClick={() => setCat('')}>全部</button>{[...new Set(s.custom.map(c => c.cat))].map(c => <button key={c} aria-pressed={cat === c} onClick={() => setCat(c)}>{c}</button>)}</div>}
     
     {list.length ? <ul className="list">{list.map(c => { const l = lem.find(x => x.id === 'custom:' + c.id), fav = !!s.fav['custom:' + c.id], r = !!s.srs['c:' + c.id]; return <li key={c.id} className="mine"><div>{l ? <span className="t"><Ruby m={l.markup} /></span> : <><Tokens tokens={segment(c.ja, lem)} ruby={s.settings.ruby} romaji={s.settings.romaji} />{c.kana && <p lang="ja" className="muted">{c.kana}</p>}</>}<Zh text={c.zh} />{c.note && <p className="muted">{c.note}</p>}<span className="tag">{c.cat}</span></div>
-      <div className="row wrap"><button className="ic main" aria-label={'播放 ' + c.ja} onClick={() => speak(c.kind === 'word' && c.kana ? c.kana : c.ja)}><Icon n="play" fill /></button><button className={'ic' + (fav ? ' on' : '')} aria-pressed={fav} aria-label={'收藏 ' + c.ja} onClick={() => { const f = { ...s.fav }; if (fav) delete f['custom:' + c.id]; else f['custom:' + c.id] = Date.now(); set({ fav: f }) }}><Icon n="star" fill={fav} /></button><button className={r ? 'on' : ''} onClick={() => { if (r) dropSrs('c:' + c.id); else addSrs(['c:' + c.id]) }}>{r ? '已在複習' : '加入複習'}</button><button onClick={() => { setD({ kind: c.kind, ja: c.ja, kana: c.kana, zh: c.zh, note: c.note, cat: c.cat }); setEd(c.id); setShow(true); scrollTo(0, 0) }}>編輯</button><button onClick={() => del(c)}>刪除</button></div></li> })}</ul> : !show && <p>還沒有自己的教材。</p>}
+      <div className="row wrap"><button className="ic main" aria-label={'播放 ' + c.ja} onClick={() => speak(c.kind === 'word' && c.kana ? c.kana : c.ja)}><Icon n="play" fill /></button>{c.kind !== 'word' && <LoopBtn line={{ key: 'mine:' + c.id, text: c.ja }} />}<button className={'ic' + (fav ? ' on' : '')} aria-pressed={fav} aria-label={'收藏 ' + c.ja} onClick={() => { const f = { ...s.fav }; if (fav) delete f['custom:' + c.id]; else f['custom:' + c.id] = Date.now(); set({ fav: f }) }}><Icon n="star" fill={fav} /></button><button className={r ? 'on' : ''} onClick={() => { if (r) dropSrs('c:' + c.id); else addSrs(['c:' + c.id]) }}>{r ? '已在複習' : '加入複習'}</button><button onClick={() => { setD({ kind: c.kind, ja: c.ja, kana: c.kana, zh: c.zh, note: c.note, cat: c.cat }); setEd(c.id); setShow(true); scrollTo(0, 0) }}>編輯</button><button onClick={() => del(c)}>刪除</button></div></li> })}</ul> : !show && <p>還沒有自己的教材。</p>}
     <p className="muted">例句會用內建字典自動拆解，點字解說僅供參考；沒有收錄的詞不能點，可以先把它新增成單字。</p></>
 }
 

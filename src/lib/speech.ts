@@ -6,8 +6,8 @@ import type { LItem } from './listen.ts'
 
 export interface Line { key: string; text: string; tokens?: Token[] }
 /** notice：同一時間只有一則語音提示。open 展開、min 縮成圖示 */
-export interface Sp { playing: boolean; key: string; tok: number; error: string; notice: 'open' | 'min'; waiting: boolean }
-let st: Sp = { playing: false, key: '', tok: -1, error: '', notice: 'open', waiting: false }, gen = 0, hold: SpeechSynthesisUtterance | undefined, timer = 0
+export interface Sp { playing: boolean; key: string; tok: number; error: string; notice: 'open' | 'min'; waiting: boolean; /** 正在單句循環 */ loop: boolean }
+let st: Sp = { playing: false, key: '', tok: -1, error: '', notice: 'open', waiting: false, loop: false }, gen = 0, hold: SpeechSynthesisUtterance | undefined, timer = 0
 const subs = new Set<() => void>()
 const up = (p: Partial<Sp>) => { st = { ...st, ...p }; subs.forEach(f => f()) }
 export const useSpeech = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f) }, () => st)
@@ -21,7 +21,9 @@ const pick = () => { if (!voices.length) loadV(); const w = get().settings.voice
 
 export const lineOf = (key: string, tokens: Token[]): Line => ({ key, tokens, text: tokens.map(spoken).join('') })
 
-export function stop() { gen++; clearTimeout(timer); if (syn && (syn.speaking || syn.pending || syn.paused)) syn.cancel(); if (st.playing) up({ playing: false, key: '', tok: -1, waiting: false }); if (ls.on) upL({ on: false }) }
+export function stop() { gen++; clearTimeout(timer); if (syn && (syn.speaking || syn.pending || syn.paused)) syn.cancel(); if (st.loop) sleep(); if (st.playing) up({ playing: false, key: '', tok: -1, waiting: false, loop: false }); if (ls.on) upL({ on: false }) }
+/** 離開畫面時，停掉那個畫面的單句循環 */
+export const stopLoop = (key: string) => { if (st.loop && st.key === key) stop() }
 export const minimize = () => up({ notice: 'min' })
 export const expand = () => up({ notice: 'open' })
 let last: [Line[], Opt] | undefined
@@ -38,7 +40,7 @@ function utter(text: string, onWord?: (c: number) => void, zh = false, hush = fa
     if (!syn) { up({ playing: false, error: '這個瀏覽器不支援語音朗讀，請改用 Safari 或 Chrome。' }); return ok(false) }
     const u = hold = new SpeechSynthesisUtterance(text); let begun = false, over = false, again = 0
     const end = (r: boolean) => { if (over) return; over = true; clearTimeout(w); clearTimeout(again); if (zh) warmAt = 0; else if (begun && (r || !hush)) warmAt = Date.now(); ok(r && g === gen) }
-    const fail = (m: string) => { if (g !== gen || zh || hush) return end(false); up({ playing: false, key: '', tok: -1, waiting: false, error: m }); end(false) }
+    const fail = (m: string) => { if (g !== gen || zh || hush) return end(false); if (st.loop) sleep(); up({ loop: false, playing: false, key: '', tok: -1, waiting: false, error: m }); end(false) }
     u.lang = zh ? 'zh-TW' : 'ja-JP'; u.rate = zh || hush ? 1 : get().settings.rate; u.volume = hush ? .01 : zh ? get().settings.zhVol : 1; const v = zh ? pickZh() : pick(); if (v) u.voice = v
     u.onstart = () => { begun = true; if (g === gen && st.error) up({ error: '', notice: 'open' }) }
     u.onend = () => end(true)
@@ -56,9 +58,18 @@ function utter(text: string, onWord?: (c: number) => void, zh = false, hush = fa
 async function warm() { if (Date.now() - warmAt > 2000) await utter('あー', undefined, false, true) }
 const wait = (ms: number) => new Promise<void>(r => { timer = window.setTimeout(r, ms) })
 
+/** 單句循環時，兩次之間停多久 */
+const GAP = 3000
+/** 停一下再唸同一句。暖機放在停頓裡做，實際間隔才不會變長 */
+async function gap(ms: number) {
+  const g = gen, until = Date.now() + ms; up({ waiting: true, tok: -1 }); await wait(ms - 1400); if (g !== gen) return
+  await utter('あー', undefined, false, true); if (g !== gen) return
+  await wait(Math.max(0, until - Date.now()))
+}
+
 export interface Opt { loop?: boolean; shadow?: boolean; words?: boolean; done?: () => void }
 export async function play(lines: Line[], o: Opt = {}) {
-  stop(); last = [lines, o]; const g = gen; up({ playing: true, key: lines[0]?.key ?? '', tok: -1 })
+  stop(); last = [lines, o]; const g = gen; up({ playing: true, key: lines[0]?.key ?? '', tok: -1, loop: !!o.loop }); if (o.loop) void awake()
   do {
     for (const l of lines) {
       if (g !== gen) return
@@ -71,7 +82,8 @@ export async function play(lines: Line[], o: Opt = {}) {
         if (!await utter(l.text, l.tokens && (c => { let i = at.length - 1; while (i > 0 && at[i] > c) i--; if (l.tokens![i]?.lemma) up({ tok: i }) }))) return
       }
       if (g !== gen) return
-      if (o.shadow) { up({ waiting: true, tok: -1 }); await wait(Math.max(1500, (Date.now() - t0) * 1.3)) } else if (o.loop) await wait(500)
+      const own = Math.max(1500, (Date.now() - t0) * 1.3)
+      if (o.loop) await gap(o.shadow ? Math.max(GAP, own) : GAP); else if (o.shadow) { up({ waiting: true, tok: -1 }); await wait(own) }
     }
   } while (o.loop && g === gen)
   if (g === gen) { up({ playing: false, key: '', tok: -1, waiting: false }); o.done?.() }
@@ -96,11 +108,12 @@ const rest = (ms: number) => new Promise<void>(r => { if (clock) { ticks.set(++t
 let lock: WakeLockSentinel | undefined
 async function awake() {
   if (lock && !lock.released) return
-  try { const l = await navigator.wakeLock.request('screen'); if (ls.on) { lock = l; upL({ awake: true }) } else void l.release() } catch { if (ls.on && !document.hidden) upL({ awake: false }) }
+  try { const l = await navigator.wakeLock.request('screen'); if ((ls.on || st.loop) && (!lock || lock.released)) { lock = l; upL({ awake: true }) } else void l.release() } catch { if (ls.on && !document.hidden) upL({ awake: false }) }
 }
 const sleep = () => { void lock?.release().catch(() => {}); lock = undefined }
 const IOS = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1)
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {
+  if (st.loop && !document.hidden) void awake()
   if (!ls.on) return
   if (!document.hidden) void awake(); else if (IOS) { listenPause(); upL({ note: '剛才鎖屏或切到其他 App，播放已暫停。按「繼續」接著聽。' }) }
 })

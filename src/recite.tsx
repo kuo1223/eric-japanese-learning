@@ -5,7 +5,7 @@ import { sentItem } from './lib/listen.ts'
 import { lineOf, play, stop, useSpeech } from './lib/speech.ts'
 import { useStore } from './lib/store.ts'
 import { HardBtn } from './hard.tsx'
-import { Bar, Icon, Ruby, Seg, Tokens } from './ui.tsx'
+import { Bar, Icon, LoopBtn, Ruby, Seg, Tokens } from './ui.tsx'
 
 const LV: [number, string, string][] = [[0, '看開頭', '看第一個詞和中文，說出整句。'], [1, '看中文', '只看中文，說出日文。'], [2, '接上一句', '只看上一句，接著說出下一句。']]
 /** 只記關卡和句子編號，下次打開從中斷的地方繼續 */
@@ -38,6 +38,6 @@ export function Recite({ list }: { list: Sentence[] }) {
       {show ? <><div className="f s"><Tokens tokens={s.tokens} ruby={g.ruby} romaji={g.romaji} active={sp.key === s.id ? sp.tok : -1} /></div><p>{s.zh}</p></>
         : p.lv === 2 ? prev ? <><p className="muted">上一句</p><p className="f s"><Ruby m={prev.tokens.map(t => t.markup).join('')} off={!g.ruby} /></p><button onClick={() => say(prev)}><Icon n="play" fill />聽上一句</button></> : <p className="sh-zh">從第一句開始說</p>
           : <>{p.lv === 0 && <p className="f s"><Lead s={s} off={!g.ruby} /></p>}<p className="sh-zh">{s.zh}</p></>}
-      {show && <div className="row wrap"><button onClick={() => say(s)}><Icon n="play" fill />再聽一次</button><HardBtn item={sentItem(s.tokens, s.zh)} /></div>}</div>
+      {show && <div className="row wrap"><button onClick={() => say(s)}><Icon n="play" fill />再聽一次</button><LoopBtn line={lineOf(s.id, s.tokens)} /><HardBtn item={sentItem(s.tokens, s.zh)} /></div>}</div>
     {show ? <div className="duo"><button className="lnav" onClick={() => put({ ...p, left: [...rest, i], miss: p.miss.includes(i) ? p.miss : [...p.miss, i] })}>還不熟</button><button className="main lnav" onClick={() => put({ ...p, left: rest })}>說對了</button></div> : <button className="main wide lnav" onClick={() => { setShow(true); say(s) }}>說完了，看答案</button>}</>
 }

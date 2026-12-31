@@ -42,7 +42,7 @@ with sync_playwright() as p:
     g.get_by_role('button', name=re.compile('播放：')).nth(1).click(); g.wait_for_timeout(100); a = said(); ok('逐句播放', a == ['どんな木ですか。'], a)
     g.get_by_role('button', name='逐字', exact=True).click(); g.get_by_role('button', name='下一句').click(); g.wait_for_timeout(900); a = said(); ok('逐字播放逐詞唸', len(a) > 4 and a[0] == 'オーク', a)
     g.get_by_role('button', name='逐字', exact=True).click()
-    g.get_by_role('button', name='單句循環').click(); g.wait_for_timeout(1500); a = said(); ok('單句循環重複同一句', len(a) >= 2 and len(set(a)) == 1, a); g.get_by_role('button', name='單句循環').click(); g.wait_for_timeout(700); said(); g.wait_for_timeout(700); ok('關閉循環後停止', said() == [])
+    g.get_by_role('button', name='單句循環').click(); g.wait_for_timeout(4500); a = said(); ok('單句循環重複同一句', len(a) >= 2 and len(set(a)) == 1, a); g.get_by_role('button', name='單句循環').click(); g.wait_for_timeout(700); said(); g.wait_for_timeout(3500); ok('關閉循環後停止', said() == [])
     g.get_by_role('button', name='跟讀停頓').click(); g.get_by_role('button', name=re.compile('^(播放全文|繼續播放)$')).click(); g.wait_for_timeout(300); ok('跟讀停頓提示', '換你跟著唸' in g.inner_text('.bar')); g.get_by_role('button', name='暫停', exact=True).click(); g.get_by_role('button', name='跟讀停頓').click()
     g.get_by_role('button', name=re.compile('播放速度')).click(); g.evaluate('L.length=0'); g.get_by_role('button', name=re.compile('播放：')).first.click(); g.wait_for_timeout(100); ok('切換倍速生效', g.evaluate('L[0][1]') == 0.5, g.evaluate('L'))
     ok('優先日文聲線', g.evaluate('L[0][2]') == 'Kyoko')

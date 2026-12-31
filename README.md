@@ -116,6 +116,10 @@ npm run build    # 檢查教材、型別並建置到 dist
 
 不看畫面時用：設定可選日文三次、日文三次加中文一次，或先唸中文、停三秒再唸日文。使用裝置語音（`src/lib/speech.ts` 的 `listenPlay`），所以 iPhone 鎖屏或切到其他 App 會暫停。單獨播放也一樣，距離上次唸日文超過兩秒才暖機。每個新的詞唸日文前，會先用日文聲線無聲暖機，再響一聲提示音，避免 iPhone 剛切換聲線時第一句太小聲。每個單元都有，內容由 `src/lib/listen.ts` 從教材產生，新增教材後會自動出現。一輪以 4 分鐘為上限，太長會自動分段，`npm run check` 會檢查。
 
+## 單句循環
+
+同一句一直重播，每次之間停 3 秒（`src/lib/speech.ts` 的 `GAP`，暖機算在停頓裡）。課程和短文用下方播放列的按鈕，循環中點別句會換成循環那一句；其他地方用 `src/ui.tsx` 的 `LoopBtn`，畫面離開時會自動停止。測試用 `tests/loop.py`。
+
 ## 更新
 
 `src/lib/update.ts` 管理兩個網站的換版：開啟、回到前景和恢復連線時檢查新版。使用途中只在首頁和設定頁提示，不會自己重新載入；已下載好的新版會在下次開啟、畫面出來之前換上。測試用 `tests/update.py`，需要兩份不同版本的 dist。
@@ -158,6 +162,7 @@ python tests/hard.py http://localhost:8123/ 截圖資料夾
 python tests/today.py http://localhost:8123/ 截圖資料夾
 python tests/home.py http://localhost:8123/ 截圖資料夾
 python tests/keep.py http://localhost:8123/ 截圖資料夾
+python tests/loop.py http://localhost:8123/ 截圖資料夾
 python tests/typing_.py http://localhost:8123/ 截圖資料夾
 PIN=密碼 python tests/admin.py http://localhost:8123/ 截圖資料夾
 ```

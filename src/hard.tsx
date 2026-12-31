@@ -5,7 +5,7 @@ import { hardItem, type LItem } from './lib/listen.ts'
 import type { Token } from './lib/content.ts'
 import { get, hardList, setHard, useStore } from './lib/store.ts'
 import { play, stop, useListen, useSpeech } from './lib/speech.ts'
-import { Bar, Icon, ListenBtns, ListenView, ReadOpts, Ruby, toRomaji, useApp, Zh } from './ui.tsx'
+import { Bar, Icon, ListenBtns, ListenView, LoopBtn, ReadOpts, Ruby, toRomaji, useApp, Zh } from './ui.tsx'
 
 /** 移除後可以復原，保留原本的加入時間 */
 export function useDrop() { const { toast } = useApp(); return (x: LItem) => { const o = get().hard[x.m]; setHard(x); toast('已移出不熟複習區', () => setHard(x, o?.at ?? Date.now())) } }
@@ -38,6 +38,6 @@ export function HardCards() {
   if (!x) return <section className="result"><h1>{list.length ? '這一輪練完了' : '目前沒有不熟的字'}</h1>{list.length > 0 && <p>練了 {list.length} 個，其中 {out} 個已經熟了，還有 {left} 個不熟。</p>}<div className="row wrap">{left > 0 && <button className="main" onClick={() => { setL(mix(hardList(get()))); setI(0); setO(0); setF(false) }}>再練一輪</button>}<button onClick={() => go('hard')}>回不熟複習區</button></div></section>
   const next = () => { setF(false); setI(i + 1) }
   return <><div className="row"><button className="link back" onClick={() => go('hard')}><Icon n="back" />離開</button><div className="grow"><Bar v={i / list.length} label="翻卡進度" /></div><span>{i + 1}／{list.length}</span></div>
-    <div className="flash"><p className={'f' + (x.n > 8 ? ' s' : '')}><Ruby m={x.m} off={!flip} /></p>{flip && <><p className="muted">{roma(x.m)}</p>{x.show && <p className="sh-zh">{x.show}</p>}</>}<button onClick={say}><Icon n="play" fill />聽發音</button></div>
+    <div className="flash"><p className={'f' + (x.n > 8 ? ' s' : '')}><Ruby m={x.m} off={!flip} /></p>{flip && <><p className="muted">{roma(x.m)}</p>{x.show && <p className="sh-zh">{x.show}</p>}</>}<div className="row wrap"><button onClick={say}><Icon n="play" fill />聽發音</button><LoopBtn line={{ key: 'hard', text: x.ja }} label="循環播放" /></div></div>
     {flip ? <div className="duo"><button onClick={next}>還不熟</button><button className="main" onClick={() => { drop(x); setO(out + 1); next() }}>熟了，移除</button></div> : <button className="main wide" onClick={() => { setF(true); say() }}>看答案</button>}</>
 }

@@ -7,7 +7,7 @@ import { kAnswer, kFinish, kget } from './store.ts'
 import { ttsToken } from '../lib/content.ts'
 import { mark, useStore } from '../lib/store.ts'
 import { lineOf, play, speak, useSpeech } from '../lib/speech.ts'
-import { Bar, Icon, lemmaToken, Ruby, Tokens, toRomaji, useApp, Zh } from '../ui.tsx'
+import { Bar, Icon, lemmaToken, LoopBtn, Ruby, Tokens, toRomaji, useApp, Zh } from '../ui.tsx'
 import { HardWord } from '../hard.tsx'
 
 export const shuffle = <T,>(a: T[]) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
@@ -17,7 +17,7 @@ export function WordFace({ w }: { w: Word }) {
   const sp = useSpeech(), g = useStore().settings
   return <><p className="big" lang="ja"><Ruby m={w.lemma.markup} off={!g.ruby} /></p><p className="muted"><span lang="ja">{w.lemma.kana}</span>　{toRomaji(w.lemma.kana)}</p><div className="row" style={{ justifyContent: 'center' }}><button className="main" onClick={() => say(w)}><Icon n="play" fill />聽發音</button><HardWord t={tok(w)} /></div>
     <Zh text={w.lemma.zh} />{w.lemma.note && <p className="box">{w.lemma.note}</p>}
-    <div className="ex"><button className="ic" aria-label="播放例句" onClick={() => play([lineOf('k' + w.id, w.tokens)])}><Icon n="play" fill /></button><div><Tokens tokens={w.tokens} ruby={g.ruby} romaji={g.romaji} active={sp.key === 'k' + w.id ? sp.tok : -1} /><Zh text={w.zh} /></div></div></>
+    <div className="ex"><button className="ic" aria-label="播放例句" onClick={() => play([lineOf('k' + w.id, w.tokens)])}><Icon n="play" fill /></button><div><Tokens tokens={w.tokens} ruby={g.ruby} romaji={g.romaji} active={sp.key === 'k' + w.id ? sp.tok : -1} /><Zh text={w.zh}><LoopBtn line={lineOf('k' + w.id, w.tokens)} /></Zh></div></div></>
 }
 interface Q { kind: 'listen' | 'look'; w: Word; ops: Word[]; pic: Pic }
 export const same = (a: Word, b: Word) => a.picKey.split(':').pop() === b.picKey.split(':').pop() && (a.pic.times ?? 1) === (b.pic.times ?? 1) || a.lemma.kana === b.lemma.kana

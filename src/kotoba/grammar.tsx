@@ -4,7 +4,7 @@ import { PUNCT, spoken, type Token } from '../lib/content.ts'
 import { mark, useStore } from '../lib/store.ts'
 import { lineOf, play, speak, stop, useSpeech } from '../lib/speech.ts'
 import { sentItem } from '../lib/listen.ts'
-import { Bar, Icon, ListenBtns, ListenView, ReadOpts, Ruby, Tokens, useApp, Zh } from '../ui.tsx'
+import { Bar, Icon, ListenBtns, ListenView, LoopBtn, ReadOpts, Ruby, Tokens, useApp, Zh } from '../ui.tsx'
 import type { Lesson } from './parse.ts'
 import { lessons } from './content.ts'
 import { addSents } from '../sents.ts'
@@ -34,10 +34,10 @@ export function GrammarLesson({ id }: { id: string }) {
   const hear = heard(l)
   return <ListenView id={l.id} name={l.zh} items={hear.map(x => x.item)} pic={hear.every(x => x.pic) ? j => <Picture p={hear[j].pic!} /> : undefined}>{!flow && <button className="link back" onClick={() => go('grammar')}><Icon n="back" />基礎文法</button>}<p className="muted">第 {i + 1} 課｜{l.zh}</p><h1><Ruby m={mk(l.title)} off={!g.ruby} /></h1><p className="box">{l.tip}</p><div className="row wrap"><ListenBtns id={l.id} items={hear.map(x => x.item)} /></div><ReadOpts />
     {cover && <div className="gcover"><Picture p={cover} /></div>}
-    <section><h2>例句</h2><div className="story">{l.ex.map(x => <div className={'gx' + (sp.key === x.id ? ' on' : '') + (x.pic ? '' : ' np')} key={x.id}>{x.pic && <Picture p={x.pic} />}<div><Tokens tokens={x.tokens} ruby={g.ruby} romaji={g.romaji} active={sp.key === x.id ? sp.tok : -1} /><div className="row"><button className="ic" aria-label={'播放例句：' + say(x.tokens)} onClick={() => play([lineOf(x.id, x.tokens)])}><Icon n="play" fill /></button><Zh text={x.zh} /></div></div></div>)}</div>
+    <section><h2>例句</h2><div className="story">{l.ex.map(x => <div className={'gx' + (sp.key === x.id ? ' on' : '') + (x.pic ? '' : ' np')} key={x.id}>{x.pic && <Picture p={x.pic} />}<div><Tokens tokens={x.tokens} ruby={g.ruby} romaji={g.romaji} active={sp.key === x.id ? sp.tok : -1} /><div className="row"><button className="ic" aria-label={'播放例句：' + say(x.tokens)} onClick={() => play([lineOf(x.id, x.tokens)])}><Icon n="play" fill /></button><Zh text={x.zh}><LoopBtn line={lineOf(x.id, x.tokens)} /></Zh></div></div></div>)}</div>
       <button className="main" onClick={() => play(l.ex.map(x => lineOf(x.id, x.tokens)))}><Icon n="play" fill />播放全部例句</button></section>
-    <section><h2>換單字</h2><p className="muted">點下面的字，句子會跟著換並唸出來。</p><div className="drill">{sl.pic && <Picture p={sl.pic} />}<Tokens tokens={full} ruby={g.ruby} romaji={g.romaji} active={sp.key === 'drill' && sp.tok >= 0 ? sp.tok : d.pre.length} /><Zh text={d.zh.replace('＿', sl.zh)} /></div>
-      <div className="row wrap">{d.slots.map((x, j) => <button key={j} className="slotb" aria-pressed={j === k} onClick={() => { setK(j); play([lineOf('drill', [...d.pre, x.token, ...d.post])]) }}><Ruby m={x.token.markup} off={!g.ruby} /></button>)}</div></section>
+    <section><h2>換單字</h2><p className="muted">點下面的字，句子會跟著換並唸出來。</p><div className="drill">{sl.pic && <Picture p={sl.pic} />}<Tokens tokens={full} ruby={g.ruby} romaji={g.romaji} active={sp.key === 'drill' && sp.tok >= 0 ? sp.tok : d.pre.length} /><Zh text={d.zh.replace('＿', sl.zh)}><LoopBtn line={lineOf('drill', full)} /></Zh></div>
+      <div className="row wrap">{d.slots.map((x, j) => <button key={j} className="slotb" aria-pressed={j === k} onClick={() => { setK(j); play([lineOf('drill', [...d.pre, x.token, ...d.post])], { loop: sp.loop && sp.key === 'drill' }) }}><Ruby m={x.token.markup} off={!g.ruby} /></button>)}</div></section>
     <div className="row wrap end"><button className="main" onClick={() => go('gq-' + l.id)}>做 5 題練習</button>{!flow && nx && <button onClick={() => go('g-' + nx.id)}>下一課</button>}</div></ListenView>
 }
 

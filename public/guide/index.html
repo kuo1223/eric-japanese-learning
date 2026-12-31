@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>日文日和使用說明</title>
-<meta name="claude:search" content="日文日和這個日文學習網站的圖文使用說明。先用樹狀圖呈現網站架構，再說明各部分怎麼搭配，再逐步介紹開始使用、每天的學習順序、主要功能、依情境使用和常見問題，每段都附手機畫面。">
+<meta name="claude:search" content="日文日和這個日文學習網站的圖文使用說明。最上面有約 1 分鐘的介紹影片，接著用樹狀圖呈現網站架構，再說明各部分怎麼搭配，再逐步介紹開始使用、每天的學習順序、主要功能、依情境使用和常見問題，每段都附手機畫面。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="第一次使用日文日和，從這一頁開始：網站怎麼搭配、每天怎麼學、每個功能在哪裡。">
 <meta property="og:type" content="website"><meta property="og:title" content="日文日和使用說明"><meta property="og:description" content="看圖、聽音，每天 10 分鐘學日文。第一次使用，從這裡開始。"><meta property="og:url" content="https://kuo1223.github.io/eric-japanese-learning/guide/"><meta property="og:image" content="https://kuo1223.github.io/eric-japanese-learning/guide/cover.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
@@ -22,7 +22,9 @@ img{display:block;width:100%;height:auto}
 
 .hero{background:var(--band);color:#fff;overflow:hidden}
 .hero .w{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:32px;align-items:center;min-height:460px}
-.hero p{font-size:19px}.hero .shots{align-self:end;padding-top:40px;height:460px}
+.hero p{font-size:19px}.vid{width:100%;max-width:290px;justify-self:center;padding:32px 0 24px}.vid p{font-size:15px;text-align:center}.vid p a{color:#fff}
+.play{position:relative;display:block;aspect-ratio:9/16;border-radius:16px;overflow:hidden;background:#000}.play iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.play span{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;white-space:nowrap;background:var(--red);color:#fff;font-weight:600;border-radius:8px;padding:10px 20px}.play span::before{content:"";border:8px solid transparent;border-left:13px solid #fff;border-right:0}
 .btn{display:inline-flex;align-items:center;min-height:48px;padding:8px 22px;border-radius:8px;background:#fff;color:#35472d;font-weight:600;text-decoration:none;margin-top:8px}
 .toc{display:flex;flex-wrap:wrap;gap:8px;padding:20px 0 0}.toc a{display:inline-flex;align-items:center;min-height:44px;padding:4px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);text-decoration:none;font-size:16px}
 section{padding:56px 0 0}
@@ -64,13 +66,13 @@ figure{margin:0;max-width:290px;width:100%;justify-self:center}figcaption{font-s
 .use{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px}.use>li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}.use .big{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:24px;align-items:center}
 details{border-top:1px solid var(--line)}details:last-of-type{border-bottom:1px solid var(--line)}summary{min-height:56px;padding:14px 0;font-weight:600;font-size:18px;cursor:pointer}details>*:not(summary){margin-bottom:18px}details figure{max-width:340px}
 .end{background:var(--band);color:#fff;margin-top:64px;padding:40px 0}.end h2{margin-bottom:6px}.end small{display:block;margin-top:28px;font-size:14px;opacity:.85}
-@media(max-width:720px){section{padding-top:48px}.hero .w,.split,.feat:nth-of-type(even),.use,.use .big,.cmp{grid-template-columns:minmax(0,1fr)}.hero .w{gap:0}.hero .t{padding-top:40px}.hero .shots{height:330px;padding-top:28px}.feat figure{order:0!important}figure{max-width:270px}.cmp li{padding:14px 16px}}
+@media(max-width:720px){section{padding-top:48px}.hero .w,.split,.feat:nth-of-type(even),.use,.use .big,.cmp{grid-template-columns:minmax(0,1fr)}.hero .w{gap:0}.hero .t{padding-top:40px}.feat figure{order:0!important}figure{max-width:270px}.cmp li{padding:14px 16px}}
 </style>
 </head>
 <body>
 <header class="hero"><div class="w">
-  <div class="t"><h1>日文日和<br>使用說明</h1><p>先看懂網站怎麼搭配，再知道每天做什麼。讀完大約 5 分鐘，不用全部記住，用到再回來查。</p><a class="btn" href="https://kuo1223.github.io/eric-japanese-learning/">打開日文日和</a></div>
-  <figure class="shots"><div class="ph"><img src="home.webp" width="640" height="1247" alt="日文日和首頁：今天的 10 分鐘、下一課、複習不熟、車上聽"></div></figure>
+  <div class="t"><h1>日文日和<br>使用說明</h1><p>先看 1 分鐘影片認識網站，想了解更多，再往下看圖文說明。不用全部記住，用到再回來查。</p><a class="btn" href="https://kuo1223.github.io/eric-japanese-learning/">打開日文日和</a></div>
+  <div class="vid"><a class="play" id="video" href="https://www.youtube.com/shorts/VnD0mgo7iTU"><img src="video.webp" width="720" height="1280" alt="日文日和介紹影片封面：三個背書包的孩子走進木造小學"><span>播放介紹影片</span></a><p>約 1 分鐘。播不出來時，<a href="https://www.youtube.com/shorts/VnD0mgo7iTU">到 YouTube 觀看</a></p></div>
 </div></header>
 <main class="w">
 <nav class="toc" aria-label="本頁目錄"><a href="#tree">網站地圖</a><a href="#map">怎麼搭配</a><a href="#start">開始使用</a><a href="#order">學習順序</a><a href="#features">主要功能</a><a href="#when">依情境使用</a><a href="#faq">常見問題</a></nav>
@@ -160,5 +162,9 @@ details{border-top:1px solid var(--line)}details:last-of-type{border-bottom:1px 
 </div></section>
 </main>
 <footer class="end"><div class="w"><h2>現在就試第一天</h2><p>打開首頁，按「今天的 10 分鐘」。</p><a class="btn" href="https://kuo1223.github.io/eric-japanese-learning/">打開日文日和</a><small>© 2026 Eric・日文日和　版權所有。畫面為示範資料，功能更新後可能略有不同。</small></div></footer>
+<script>
+// 按下封面才載入 YouTube，平常不連線；沒有 JavaScript 時直接開 YouTube
+{const v=document.getElementById('video');v.addEventListener('click',e=>{e.preventDefault();const d=document.createElement('div'),f=document.createElement('iframe');d.className='play';f.src='https://www.youtube-nocookie.com/embed/VnD0mgo7iTU?autoplay=1&playsinline=1&rel=0';f.title='日文日和介紹影片';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';d.append(f);v.replaceWith(d)})}
+</script>
 </body>
 </html>

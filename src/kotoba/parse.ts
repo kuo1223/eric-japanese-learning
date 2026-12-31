@@ -1,7 +1,7 @@
 /** 基礎單字、基礎文法 教材解析 */
 import { parseLexicon, parseTokens, type Token } from '../lib/content.ts'
 import type { Lemma } from '../lib/japanese.ts'
-export interface Pic { icon?: string; label?: string; num?: number; img?: string; times?: number; color?: string; week?: number; month?: number; day?: number; clock?: [number, number]; half?: 'am' | 'pm' }
+export interface Pic { note?: string; icon?: string; label?: string; num?: number; img?: string; times?: number; color?: string; week?: number; month?: number; day?: number; clock?: [number, number]; half?: 'am' | 'pm' }
 export interface Word { id: string; theme: string; lemma: Lemma; pic: Pic; picKey: string; tokens: Token[]; zh: string }
 export interface Theme { id: string; ja: string; zh: string; cover: Pic; tip: string; cat: string; words: Word[]; ready: boolean }
 export interface Slot { token: Token; zh: string; pic?: Pic }
@@ -34,7 +34,7 @@ export function parseThemes(mainLex: string, ownLex: string, raw: string, has: (
     if (line.startsWith('# ')) { T = { id: p[0].slice(2), ja: p[1], zh: p[2], cover: parsePic(pick(p[3])), tip: p[4], cat: p[5] ?? '其他', words: [], ready: true }; themes.push(T); continue }
     const lemma = lex.get(p[0]); if (!lemma || !T) { errors.push('查無單字：' + line); continue }
     const key = pick(p[1])
-    const tokens = parseTokens(p[2], lex, errors), pic = parsePic(key); if (!p[3]) errors.push('缺中文：' + line)
+    const tokens = parseTokens(p[2], lex, errors), pic = parsePic(key), note = p[1].split('~')[1]?.split(':')[1]; if (note && pic.img) pic.note = note; if (!p[3]) errors.push('缺中文：' + line)
     if (pic.img && !has(pic.img)) { waiting.add(pic.img); if (pic.week === undefined) T.ready = false }
     T.words.push({ id: p[0], theme: T.id, lemma, pic, picKey: key, tokens, zh: p[3] })
   }

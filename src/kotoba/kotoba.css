@@ -64,3 +64,5 @@ p.tguide{display:flex;flex-wrap:wrap;gap:6px 8px;margin:8px 0;justify-content:ce
 main .tsel{position:sticky;top:calc(54px + env(safe-area-inset-top));z-index:5}.usheet .tsel{top:-10px}.tsel .r3{display:none!important}.tsel .tkb{gap:5px;margin:4px auto 6px}.tsel .tkb div>button{min-height:38px}.tsel .row{margin:4px 0}@media(min-width:900px){main .tsel{top:0}}
 .twr{display:flex;align-items:center;gap:8px;padding:8px 0}.twr .muted{display:block}.twr button{padding:4px 12px}.tcard{width:100%;margin-top:12px}.tcard b{font-size:19px;font-weight:600}.tcard span{color:var(--mut);font-size:15px}
 .treal{font-size:26px;text-align:center;min-height:60px;margin-top:10px;border-width:2px}.tsteps{list-style:decimal;padding-left:1.5em}.tsteps li{padding:3px 0}
+/* 插圖下方的情境說明；圖太小，或旁邊已有中文時不顯示 */
+.pic.cp{flex-direction:column;gap:0}.pic.cp img{flex:1 1 0;min-height:0}.cap{flex:none;font-size:16px;line-height:1.4;color:#444}.wc .cap,.match .cap,.tile .cap,.peek .cap{display:none}

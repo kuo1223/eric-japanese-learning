@@ -133,3 +133,23 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px 4px;
 .segback{position:fixed;inset:0;z-index:35;background:#0006}.segback .sheet{max-height:80vh}.segback h2{margin:8px 0}
 .segs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}.segs button{font-size:calc(22px*var(--ja));line-height:1.8;padding:4px 12px;flex-shrink:1;display:block}
 .mora{font-size:calc(22px*var(--ja));font-weight:600;line-height:1.6;overflow-wrap:anywhere}.mora .muted{display:block;font-weight:400;white-space:nowrap}.segx button{flex:1;padding-inline:6px}
+
+/* 手機橫放：連續聽變成全螢幕大字，其他頁面只收窄上下選單。條件要和 ui.tsx 的 WIDE 相同 */
+@media (orientation:landscape) and (max-height:500px){
+ .topbar{position:static;padding:calc(3px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 3px max(12px,env(safe-area-inset-left))}main .tsel{top:0}html{scroll-padding:12px 0 120px}
+ .bot{padding:0 max(6px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(6px,env(safe-area-inset-left))}.bot button{flex-direction:row;gap:5px;min-height:44px}
+ .sheet{max-height:84vh}
+ .bar{display:flex;align-items:center;gap:8px;bottom:calc(44px + env(safe-area-inset-bottom))}.bar p{margin:0;font-size:15px;line-height:1.3}.bar .row{margin:2px 0;gap:6px}.bar .row:first-of-type,.bar .opts{flex:1 1 auto}.bar button{padding-inline:8px}.bar .opts button{padding-inline:4px}
+ .dock{bottom:calc(44px + env(safe-area-inset-bottom))}.docked .bar{bottom:calc(166px + env(safe-area-inset-bottom))}.toast{bottom:calc(62px + env(safe-area-inset-bottom))}
+ main{padding-top:10px}main .kcard{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);column-gap:20px}.kcard>*{grid-column:2}main .kcard>.pic{grid-column:1;grid-row:1/span 9;align-self:start;margin:0}main .kcard .big{font-size:calc(52px*var(--ja));line-height:1.5;margin:0}
+ html:has(.lis){overflow:hidden}[hidden] .lis{display:none}
+ .lis{position:fixed;inset:0;z-index:25;background:var(--bg);display:grid;grid-template:"top top top top" auto "card card card card" minmax(0,1fr) "note note note note" auto "prev play next hard" auto/1fr 1.5fr 1fr 1fr;column-gap:8px;padding:calc(2px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+ .lis>h1,.lis>.seg,.lis>.muted,.lis>.box:not([role=status]){display:none}
+ .lis>.row{grid-area:top;margin:0}.lis>.box{grid-area:note;margin:6px 0 0;padding:4px 12px;font-size:15px}
+ .lis>.duo{display:contents}.lis .duo>:first-child{grid-area:prev}.lis .duo>:last-child{grid-area:next}.lis>.lbig{grid-area:play}.lis>.lhard{grid-area:hard}.lis>button,.lis .lnav{min-height:50px;margin:8px 0 0;font-size:18px;padding:4px 8px}
+ .lis .lcard{grid-area:card;min-height:0;padding:6px 14px;grid-template-rows:minmax(0,1fr);grid-auto-rows:auto;align-content:stretch}.lis .lcard p{margin:0}
+ .lis .lcard:has(>.pic){grid-template-columns:minmax(0,24vw) minmax(0,1fr);column-gap:16px}.lis .lcard:has(>.pic)>p{grid-column:2}.lis .lcard>.pic{grid-column:1;grid-row:1/span 3;align-self:center;width:min(100%,46vh);max-width:none}
+ .lis .lja{display:grid;align-content:center;overflow:hidden auto;line-height:1.5}.lja>span{display:block;text-wrap:balance}
+ .lis .lja+p:not(.muted){font-size:clamp(24px,9vh,38px);line-height:1.35;font-weight:600}.lis .lja.s+p:not(.muted){font-size:clamp(20px,6.5vh,28px)}
+}
+@media (orientation:landscape) and (max-height:500px) and (min-width:900px){.bar,.dock{bottom:0}.docked .bar{bottom:122px}.toast{bottom:28px}}

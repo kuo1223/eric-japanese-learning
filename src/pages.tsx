@@ -16,12 +16,21 @@ import { addSents } from './sents.ts'
 import { cardOf, Cards, dueAll } from './review.tsx'
 import { dayAll, known, nextDay, streak, sum } from './stats.ts'
 import { useK, type KState } from './kotoba/store.ts'
+import { themes } from './kotoba/content.ts'
+import type { Pic } from './kotoba/parse.ts'
+import { Picture } from './kotoba/picture.tsx'
 
 export const doneIn = (s: State, c?: string) => { const a = items.filter(i => !c || i.course === c); return [a.filter(i => s.done[i.id]).length, a.length] }
 
 export const customLemmas = (s: State): Lemma[] => s.custom.filter(c => c.kind === 'word').map(c => ({ id: 'custom:' + c.id, markup: c.kana && c.kana !== c.ja ? `{${c.ja.replace(/[{}|]/g, '')}|${c.kana.replace(/[{}|]/g, '')}}` : c.ja, surface: c.ja, kana: c.kana || c.ja, pos: 'n', zh: c.zh, note: c.note, say: c.kana || c.ja }))
 
-const Row = ({ i, extra }: { i: Item; extra?: React.ReactNode }) => { const s = useStore(), { go } = useApp(); return <li className="les"><button className="grow" onClick={() => go('lesson-' + i.id)}><span className={'dot' + (s.done[i.id] ? ' ok' : '')}>{s.done[i.id] ? <Icon n="check" /> : null}</span><span><span lang={i.kind === 'kana' ? undefined : 'ja'} className="t">{i.title}</span><span className="muted">{KIND[i.kind]}{i.zh && '｜' + i.zh}{s.done[i.id] ? '｜已完成' : ''}</span></span></button>{extra}</li> }
+/** 單字課的圖：整課的字都有插圖才顯示，避免有的有、有的沒有。「水、果物」在基礎單字沒有合適的圖，另外指定 */
+const OWN: Record<string, Pic> = { 水: { img: '20-2' }, 果物: { img: 'fruit' } }, WPIC = new Map(themes.flatMap(t => t.words).filter(w => w.pic.img && !w.pic.note).map(w => [w.id, w.pic]))
+const wordPics = (ids: string[]) => { const a = ids.map(x => OWN[x] ?? WPIC.get(x)); return a.length && a.every(x => x) ? a as Pic[] : undefined }
+/** 會話和短文的情境圖，寫在 lessons.txt 課程標題的最後一欄 */
+const sceneOf = (id: string): Pic | undefined => { const l = lessonOf(id); return l && (l.kind === 'dialog' || l.kind === 'text') && l.extra ? { img: l.extra } : undefined }
+
+const Row = ({ i, extra }: { i: Item; extra?: React.ReactNode }) => { const s = useStore(), { go } = useApp(), pic = sceneOf(i.id); return <li className="les"><button className="grow" onClick={() => go('lesson-' + i.id)}><span className={'dot' + (s.done[i.id] ? ' ok' : '')}>{s.done[i.id] ? <Icon n="check" /> : null}</span>{pic && <Picture p={pic} />}<span><span lang={i.kind === 'kana' ? undefined : 'ja'} className="t">{i.title}</span><span className="muted">{KIND[i.kind]}{i.zh && '｜' + i.zh}{s.done[i.id] ? '｜已完成' : ''}</span></span></button>{extra}</li> }
 
 export function next(s: State): Item {
   const l = s.last && !s.done[s.last] ? itemOf(s.last) : undefined
@@ -58,13 +67,13 @@ export function Lesson({ id }: { id: string }) {
     const sen = l && !s.done[id] ? l.sentences.filter(x => l.sentences.every(y => y.speaker !== '客') || x.speaker === '客').map(x => sentItem(x.tokens, x.zh)) : []; addSents(sen)
     toast(add.length || sen.length ? '完成，明天開始安排複習' : '完成這一課')
   }
-  const hearW = k ? k.rows.flat().filter(x => !!x).map(x => kanaItem(x!.k)) : words.map(wordItem), hearS = l ? l.sentences.map(x => sentItem(x.tokens, x.zh)) : [], name = i.zh || i.title
+  const hearW = k ? k.rows.flat().filter(x => !!x).map(x => kanaItem(x!.k)) : words.map(wordItem), hearS = l ? l.sentences.map(x => sentItem(x.tokens, x.zh)) : [], name = i.zh || i.title, scene = sceneOf(id), pics = l?.kind === 'words' ? wordPics(l.extra.split(' ')) : undefined
   return <ListenView id={id + '-w'} name={name} items={hearW}><ListenView id={id + '-s'} name={name} items={hearS}>{!flow && <button className="link back" onClick={() => go('course')}><Icon n="back" />{COURSES.find(c => c.id === i.course)!.name}課程</button>}
-    <h1 lang={k ? undefined : 'ja'}>{i.title}</h1><p className="muted">{KIND[i.kind]}{i.zh && '｜' + i.zh}</p><div className="row wrap">{hearW.length > 0 && <ListenBtns id={id + '-w'} items={hearW} label={k ? '連續聽' : '連續聽單字'} />}{hearS.length > 0 && <ListenBtns id={id + '-s'} items={hearS} label={words.length ? '連續聽例句' : '連續聽'} />}</div>
+    <h1 lang={k ? undefined : 'ja'}>{i.title}</h1><p className="muted">{KIND[i.kind]}{i.zh && '｜' + i.zh}</p>{scene && <div className="scene"><Picture p={scene} alt={i.zh} /></div>}<div className="row wrap">{hearW.length > 0 && <ListenBtns id={id + '-w'} items={hearW} label={k ? '連續聽' : '連續聽單字'} />}{hearS.length > 0 && <ListenBtns id={id + '-s'} items={hearS} label={words.length ? '連續聽例句' : '連續聽'} />}</div>
     {k && <><p>{k.note}點任何一格聽發音。</p><div className="kana">{k.rows.map((r, a) => <div key={a} style={{ gridTemplateColumns: `repeat(${r.length},minmax(0,1fr))` }}>{r.map((x, b) => x ? <button key={b} onClick={() => speak(x.k)}><span lang="ja">{x.k}</span><small>{x.ro}</small></button> : <i key={b} />)}</div>)}</div></>}
     {l && <>
       {l.kind === 'pattern' && <p className="box">{l.extra}</p>}
-      {words.length > 0 && <div className="chips">{words.map(w => <button key={w.id} data-word onClick={e => open(lemmaToken(w), e.currentTarget)}><Ruby m={w.markup} off={!st.ruby} />{st.zh && <small>{w.zh.split(/[、；（]/)[0] || w.zh}</small>}</button>)}</div>}
+      {words.length > 0 && <div className={'chips' + (pics ? ' wp' : '')}>{words.map((w, n) => <button key={w.id} data-word onClick={e => open(lemmaToken(w), e.currentTarget)}>{pics && <Picture p={pics[n]} />}<Ruby m={w.markup} off={!st.ruby} />{st.zh && <small>{w.zh.split(/[、；（]/)[0] || w.zh}</small>}</button>)}</div>}
       <ReadOpts><button aria-pressed={mask} onClick={() => { setM(!mask); setSeen({}) }}>聽力測驗</button></ReadOpts>
       <div className="story">{l.sentences.map(x => <SentenceRow key={x.id} s={x} mask={mask && !seen[x.id]} onMask={() => setSeen({ ...seen, [x.id]: 1 })} />)}</div></>}
     <div className="row wrap end"><button className={s.done[id] && !flow ? '' : 'main'} onClick={finish}>{flow ? '讀完了，繼續' : s.done[id] ? '再次完成' : '完成這一課'}</button>{!flow && <button onClick={() => go('quiz-lesson-' + id)}>本課練習</button>}{!flow && nx && <button onClick={() => go('lesson-' + nx.id)}>下一課</button>}</div>

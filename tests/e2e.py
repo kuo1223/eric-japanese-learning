@@ -25,7 +25,7 @@ with sync_playwright() as p:
     g.goto(URL); g.wait_for_selector('.hero'); shot('home')
     # 閱讀與點字
     go('lesson-d1'); g.wait_for_selector('.sen'); shot('reader')
-    g.locator('.sen').first.locator('.tk', has_text='壁').click(); g.wait_for_timeout(60); ok('點單字直接發音', said() == ['かべ']); t = g.inner_text('.pop'); ok('小視窗預設有日文、假名、羅馬字、播放、關閉、詳細，沒有中文', all(x in t for x in ['壁', 'かべ', 'kabe', '中譯', '詳細']) and '牆壁' not in t and g.locator('.pop .ic').count() == 2, t)
+    g.locator('.sen').first.locator('.tk', has_text='壁').evaluate("e => e.scrollIntoView({ block: 'center' })"); g.locator('.sen').first.locator('.tk', has_text='壁').click(); g.wait_for_timeout(60); ok('點單字直接發音', said() == ['かべ']); t = g.inner_text('.pop'); ok('小視窗預設有日文、假名、羅馬字、播放、關閉、詳細，沒有中文', all(x in t for x in ['壁', 'かべ', 'kabe', '中譯', '詳細']) and '牆壁' not in t and g.locator('.pop .ic').count() == 2, t)
     w = g.locator('.tk.sel').bounding_box(); q = g.locator('.pop').bounding_box(); ok('小視窗在單字正下方且不超出畫面', 0 <= q['y'] - w['y'] - w['height'] < 20 and q['x'] >= 0 and q['x'] + q['width'] <= 390, [w, q]); shot('pop'); g.locator('.pop').get_by_role('button', name='中譯').click(); ok('小視窗按中譯才展開', '牆壁' in g.inner_text('.pop')); shot('pop-zh')
     g.get_by_role('button', name='關閉', exact=True).click(); ok('小視窗可關閉', g.locator('.pop').count() == 0)
     ok('中譯預設關閉', g.locator('.zh').count() == 0); g.locator('.sen .zhb').nth(1).click(); ok('逐句中譯只展開指定句子', g.locator('.zh').count() == 1 and g.locator('.sen').nth(1).locator('.zh').inner_text() == '是什麼樣的木頭？'); g.locator('.sen .zhb').nth(1).click()

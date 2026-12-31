@@ -150,6 +150,10 @@ npm run build    # 檢查教材、型別並建置到 dist
 - 背誦練習在 `src/recite.tsx`，進度只存關卡和句子編號在 localStorage（`priv-recite`）。
 - 測試時用環境變數 `PIN` 提供密碼。
 
+## 使用說明
+
+`public/guide/` 是獨立的靜態網頁，網址是 `…/eric-japanese-learning/guide/`，選單有連結，也可以直接傳給朋友。畫面截圖是 `guide/*.webp`，功能或按鈕名稱改變時要一起更新文字和截圖。為了不增加離線下載量，這一頁不放進離線快取。不要寫到「管理者用」。
+
 ## 開發歷程
 
 設定頁的「開發歷程」和版本號來自 `src/content/changelog.txt`。每次上線都要更新 `package.json` 的版本，並在這個檔案最上面加一筆重點，一兩句就好；沒加的話 `npm run check` 會擋下，不會部署。

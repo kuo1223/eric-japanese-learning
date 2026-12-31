@@ -41,7 +41,7 @@ with sync_playwright() as p:
         g.locator('.fb .main').click(); g.wait_for_timeout(20)
     ok('照著亮起的鍵按，14 題都能完成', '練習完成' in g.inner_text('.result') and {'跟著提示打', '看字打', '聽音打字'} <= seen); ok('練習不計入測驗紀錄', not db().get('type'))
     # 電腦：實體鍵盤
-    g = ctx(viewport={'width': 1280, 'height': 860}); go('y-4', g); shot('desk', g); ok('左側選單位置與單元', g.locator('.side .mh a').all_inner_texts()[3:5] == ['基礎文法', '日打學習'] and '鍵盤對照表' in g.inner_text('.side') and '小的' not in g.inner_text('.side'))
+    g = ctx(viewport={'width': 1280, 'height': 860}); go('y-4', g); shot('desk', g); ok('左側選單位置與單元', g.locator('.side .mh a').all_inner_texts()[3:6] == ['基礎文法', '常用短句', '日打學習'] and '鍵盤對照表' in g.inner_text('.side') and '小的' not in g.inner_text('.side'))
     KE = {}
     def keysof(k):
         return KE[k]

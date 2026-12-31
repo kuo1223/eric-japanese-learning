@@ -5,7 +5,7 @@ import { dayKey, useStore } from './lib/store.ts'
 import { lineOf, play, stop, useSpeech } from './lib/speech.ts'
 import { useK } from './kotoba/store.ts'
 import { TipCard } from './tips.tsx'
-import { themes } from './kotoba/content.ts'
+import { phraseThemes, themes, wordThemes } from './kotoba/content.ts'
 import { units } from './kotoba/kana.tsx'
 import { Picture } from './kotoba/picture.tsx'
 import type { PDay } from './lib/plan.ts'
@@ -20,7 +20,7 @@ const mins = (sec: number) => sec < 3600 ? `${Math.floor(sec / 60)} 分鐘` : `$
 const hello = (h = new Date().getHours()) => h >= 4 && h < 11 ? 'おはようございます' : h >= 11 && h < 18 ? 'こんにちは' : 'こんばんは'
 const TONE = { good: '強項', ok: '穩定', weak: '弱項', '': '資料不足' }
 
-const cover = themes.find(t => t.ready && t.words[0]?.pic.img)!.words[0].pic
+const cover = wordThemes.find(t => t.id === 'food')!.cover, phraseCover = phraseThemes[0].cover
 /** 摺疊區：平常只看到名稱和一句摘要，點開才顯示內容 */
 function Fold({ icon, name, hint, children }: { icon: string; name: string; hint: string; children: ReactNode }) {
   return <details className="fold"><summary><Icon n={icon} /><b>{name}</b><span className="muted">{hint}</span></summary><div>{children}</div></details>
@@ -46,7 +46,7 @@ export function Home() {
     {chk && <button className="card chk" onClick={() => go('check')}><b>第 {chk.w.n} 週抽查</b><span>學完 {chk.days} 天了，用 10 題看看還記得多少</span></button>}
     {(() => { const l = s.tests.at(-1); return ready && !chk && (l ? Date.now() - l.at > 28 * 864e5 : !nx) && <button className="card chk" onClick={() => go('exam')}><b>階段測驗</b><span>{l ? '上次測驗滿四週了，再考一次看看進步多少' : '四週主線走完了，用 20 題看看學到多少'}</span></button> })()}
     <TipCard />
-    <section className="pick"><h2>自己選內容</h2><div>{[['./kotoba/index.html#kana', '五十音', <span className="pic"><b lang="ja">あ</b></span>], ['./kotoba/index.html#home', '單字', <Picture p={cover} />], ['./kotoba/index.html#grammar', '文法', <span className="pic"><b lang="ja">です</b></span>], ['#course', '會話短文', <Picture p={{ img: '40-6' }} />]].map(([to, n, pic]) => <a key={n as string} href={to as string}>{pic}{n}</a>)}</div></section>
+    <section className="pick"><h2>自己選內容</h2><div>{[['./kotoba/index.html#kana', '五十音', <span className="pic"><b lang="ja">あ</b></span>], ['./kotoba/index.html#home', '單字', <Picture p={cover} />], ['./kotoba/index.html#grammar', '文法', <span className="pic"><b lang="ja">です</b></span>], ['./kotoba/index.html#phrases', '短句', <Picture p={phraseCover} />], ['#course', '會話短文', <Picture p={{ img: '40-6' }} />]].map(([to, n, pic]) => <a key={n as string} href={to as string}>{pic}{n}</a>)}</div></section>
     <a className="guidel" href="./guide/index.html"><Icon n="course" /><b>本站使用介紹</b><span className="muted">第一次來，先看這裡</span></a>
     <section className="folds">
       <Fold icon="practice" name="更多練習" hint={d ? `${d} 張待複習` : '複習都完成了'}><div className="duo"><button className="card" onClick={() => go('today-quick')}><b className="num">{d}</b><span>3 分鐘複習</span></button><button className="card" onClick={() => go(wrong ? 'quiz-wrong' : 'practice')}><b className="num">{wrong}</b><span>錯題重練</span></button></div></Fold>

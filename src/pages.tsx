@@ -185,7 +185,7 @@ export function Settings() {
       {err && <p className="err" role="alert">{err}</p>}
       {pend && <div className="box"><p>備份內有 {Object.keys(pend.done).length} 課完成、{Object.keys(pend.srs).length} 張複習卡、{pend.custom.length} 筆自訂教材。還原會取代這台裝置目前的資料。</p><div className="row"><button className="main" onClick={() => swap(pend, '已還原備份')}>還原並取代</button><button onClick={() => setP(null)}>取消</button></div></div>}</section>
     <section><h2>加入 iPhone 主畫面</h2><ol><li>用 Safari 開啟正式網址。</li><li>點「分享」，選「加入主畫面」。</li><li>從主畫面開啟一次並保持連線，等畫面載入完成後即可離線使用。</li></ol><p className="muted">主畫面 App 和 Safari 的進度可能分開儲存，建議固定從主畫面開啟。</p></section>
-    <section><h2>其他學習網頁</h2><div className="row wrap"><a className="btn" href="./kotoba/index.html"><Icon n="kids" />基礎單字</a><a className="btn" href="./kotoba/index.html#grammar"><Icon n="course" />基礎文法</a></div></section>
+    <section><h2>其他學習網頁</h2><div className="row wrap"><a className="btn" href="./kotoba/index.html"><Icon n="kids" />基礎單字</a><a className="btn" href="./kotoba/index.html#grammar"><Icon n="course" />基礎文法</a><a className="btn" href="./kotoba/index.html#phrases"><Icon n="phrase" />常用短句</a></div></section>
     <section><h2>清除資料</h2>{wipe ? <div className="box"><p>會清除這台裝置的進度、收藏、錯題、不熟複習區和自訂教材。</p><div className="row"><button className="danger" onClick={() => swap(fresh(), '已清除全部資料')}>確定清除</button><button onClick={() => setW(false)}>取消</button></div></div> : <button onClick={() => setW(true)}>清除全部學習資料</button>}</section>
     <Changelog />
     <p className="muted">版本 {LOG.version}｜{C.lex.size} 個詞條、{C.lessons.reduce((a, l) => a + l.sentences.length, 0)} 句原創教材</p></>

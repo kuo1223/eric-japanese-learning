@@ -5,7 +5,7 @@ import { carList, sentItem, wordItem, type LItem } from './lib/listen.ts'
 import type { PDay, Step } from './lib/plan.ts'
 import { listenOpen, play, stop, useListen } from './lib/speech.ts'
 import { get, hardList, mark, set, useStore, type State } from './lib/store.ts'
-import { byId, lessons, themes } from './kotoba/content.ts'
+import { byId, isPhrase, lessons, themes } from './kotoba/content.ts'
 import { GrammarLesson, GrammarQuiz, heard } from './kotoba/grammar.tsx'
 import { KanaQuiz, KanaUnit, units } from './kotoba/kana.tsx'
 import type { Word } from './kotoba/parse.ts'
@@ -22,7 +22,7 @@ import { App, Bar, Icon, ListenView, LoopBtn, Ruby, useApp } from './ui.tsx'
 
 const theme = (id: string) => themes.find(t => t.id === id)!, gram = (id: string) => lessons.find(l => l.id === id)!, lesson = (id: string) => C.lessons.find(l => l.id === id)!
 const wordsOf = (x: Step) => theme(x.id).words.slice(x.a - 1, x.b)
-export const stepName = (x: Step) => x.t === 'kana' ? (u => u.set === '易混淆' ? u.zh : u.set + ' ' + u.zh)(units.find(u => u.id === x.id)!) : x.t === 'gram' ? '文法：' + gram(x.id).zh : x.t === 'lesson' ? '會話：' + lesson(x.id).zh : `單字：${theme(x.id).zh} ${x.b - x.a + 1} 個`
+export const stepName = (x: Step) => x.t === 'kana' ? (u => u.set === '易混淆' ? u.zh : u.set + ' ' + u.zh)(units.find(u => u.id === x.id)!) : x.t === 'gram' ? '文法：' + gram(x.id).zh : x.t === 'lesson' ? '會話：' + lesson(x.id).zh : `${isPhrase(x.id) ? '短句' : '單字'}：${theme(x.id).zh} ${x.b - x.a + 1} ${isPhrase(x.id) ? '句' : '個'}`
 export const dayName = (d: PDay) => `第 ${d.w} 週第 ${d.n} 天`
 const week = (d: PDay) => plan.weeks[d.w - 1]
 const sents = (x: Step): LItem[] => x.t === 'gram' ? heard(gram(x.id)).map(y => y.item) : x.t === 'lesson' ? lesson(x.id).sentences.filter(s => s.speaker === '客').map(s => sentItem(s.tokens, s.zh)) : []
@@ -83,7 +83,7 @@ export function Today({ id, quick }: { id?: string; quick?: boolean }) {
     if (n >= all.length && !quick) set({ path: { done: { ...get().path.done, [d.id]: Date.now() } } })
     if (jump) scrollTo(0, 0); setAt(n)
   }
-  const label = (c: string) => c === 'r' ? '複習' : c === 't' ? d.mission ? '開口任務' : '開口說' : ({ kana: '五十音', gram: '文法', words: '單字', lesson: '會話', talk: '' })[d.steps[+c].t]
+  const label = (c: string) => c === 'r' ? '複習' : c === 't' ? d.mission ? '開口任務' : '開口說' : ({ kana: '五十音', gram: '文法', words: isPhrase(d.steps[+c].id) ? '短句' : '單字', lesson: '會話', talk: '' })[d.steps[+c].t]
   if (quick && !due.length) return <Car><section className="result"><h1>今天沒有到期的內容</h1><p>可以放著聽一輪，或學新的內容。</p><div className="row wrap"><button className="main" onClick={() => go('today')}>學新的</button><CarBtn /><button onClick={() => go('home')}>回首頁</button></div></section></Car>
   if (!cur) { const nx = nextDay(s), left = dueAll(s, k).length; return <Car><section className="result"><h1>{quick ? '複習完成' : `${dayName(d)}完成`}</h1>{note && <p>{note}</p>}{!quick && <ul className="did">{d.steps.map((x, i) => <li key={i}><Icon n="check" />{stepName(x)}</li>)}</ul>}<p>{quick ? left ? `還有 ${left} 張到期，有空再練。` : '到期的都複習完了。' : nx ? `接下來是${dayName(nx)}。明天會先複習今天的單字和句子。` : '四週主線全部走完了。'}</p>
     <div className="row wrap"><button className="main" onClick={() => go('home')}>回首頁</button><CarBtn />{!quick && nx && <button onClick={() => go('today-' + nx.id)}>還有力氣，學下一天</button>}</div></section></Car> }

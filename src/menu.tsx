@@ -3,10 +3,11 @@ import { useEffect, useRef, useState } from 'react'
 import { COURSES, items, itemOf } from './lib/data.ts'
 import { useStore } from './lib/store.ts'
 import { useK } from './kotoba/store.ts'
+import { PHRASE } from './kotoba/parse.ts'
 import { Icon } from './ui.tsx'
 
 type Site = 'main' | 'kotoba'
-const { themes, lessons, kana, typing } = __MENU__, SETS = [...new Set(kana.map(t => t.set))], CATS = [...new Set(themes.map(t => t.cat))]
+const { themes, lessons, kana, typing } = __MENU__, SETS = [...new Set(kana.map(t => t.set))], CATS = [...new Set(themes.map(t => t.cat))].filter(c => c !== PHRASE)
 /** 目前位置：[區塊, 單元] */
 function where(site: Site, r: string, level: string): [string, string] {
   if (r === 'config') return ['config', 'config']
@@ -23,7 +24,8 @@ function where(site: Site, r: string, level: string): [string, string] {
   if (r === 'kana') return ['kana', '']
   const g = r.match(/^gq?-(\w+)/); if (g) return ['gram', g[1]]
   if (r === 'grammar') return ['gram', '']
-  const t = r.match(/^(?:theme|learn|quiz)-([a-z]+)/); if (t && themes.some(x => x.id === t[1])) return ['word', t[1]]
+  const t = r.match(/^(?:theme|learn|quiz)-(\w+)/), th = t && themes.find(x => x.id === t[1]); if (th) return [th.cat === PHRASE ? 'phrase' : 'word', th.id]
+  if (r === 'phrases') return ['phrase', '']
   if (/^(practice|quiz)/.test(r)) return ['drill', 'practice']
   return r.startsWith('review') ? ['drill', 'review'] : ['word', '']
 }
@@ -34,6 +36,7 @@ export function Menu({ site, route }: { site: Site; route: string }) {
   const to = (w: Site, h: string) => w === site ? '#' + h : (w === 'main' ? '../index.html#' : './kotoba/index.html#') + h
   const link = (w: Site, h: string, name: string, on: boolean, done = false, cls = '') => <a key={h} href={to(w, h)} className={cls} aria-current={on ? 'page' : undefined}><span>{name}</span>{done && <span className="ok" role="img" aria-label="已完成"><Icon n="check" /></span>}</a>
   const head = (id: string, w: Site, h: string, name: string) => <div className={'mh' + (sec === id ? ' cur' : '')}>{link(w, h, name, sec === id && !unit)}<button aria-expanded={!!open[id]} aria-label={(open[id] ? '收合' : '展開') + name} onClick={() => setOpen({ ...open, [id]: !open[id] })}><Icon n={open[id] ? 'up' : 'down'} /></button></div>
+  const topics = (c: string, id: string) => themes.filter(t => t.cat === c).map(t => t.ready ? link('kotoba', 'theme-' + t.id, t.zh, sec === id && unit === t.id, !!k.done[t.id]) : <span key={t.id} className="wait">{t.zh}（準備中）</span>)
   const fin = (c: string) => items.filter(i => i.course === c).every(i => s.done[i.id])
   return <div className="menu" ref={box}>
     {head('main', 'main', 'home', '日文日和')}
@@ -41,9 +44,11 @@ export function Menu({ site, route }: { site: Site; route: string }) {
     {head('kana', 'kotoba', 'kana', '學五十音')}
     {open.kana && <div className="mb">{SETS.map(c => <div key={c}><b>{c}</b>{kana.filter(t => t.set === c).map(t => link('kotoba', 'k-' + t.id, t.zh, sec === 'kana' && unit === t.id, !!k.kdone[t.id]))}</div>)}</div>}
     {head('word', 'kotoba', 'home', '基礎單字')}
-    {open.word && <div className="mb">{CATS.map(c => <div key={c}><b>{c}</b>{themes.filter(t => t.cat === c).map(t => t.ready ? link('kotoba', 'theme-' + t.id, t.zh, sec === 'word' && unit === t.id, !!k.done[t.id]) : <span key={t.id} className="wait">{t.zh}（準備中）</span>)}</div>)}</div>}
+    {open.word && <div className="mb">{CATS.map(c => <div key={c}><b>{c}</b>{topics(c, 'word')}</div>)}</div>}
     {head('gram', 'kotoba', 'grammar', '基礎文法')}
     {open.gram && <div className="mb num">{lessons.map((l, i) => link('kotoba', 'g-' + l.id, `${i + 1}　${l.zh}`, sec === 'gram' && unit === l.id, !!k.gram[l.id]))}</div>}
+    {head('phrase', 'kotoba', 'phrases', PHRASE)}
+    {open.phrase && <div className="mb">{topics(PHRASE, 'phrase')}</div>}
     {head('type', 'kotoba', 'type', '日打學習')}
     {open.type && <div className="mb">{link('kotoba', 'type-map', '鍵盤對照表', sec === 'type' && unit === 'map')}{typing.map(u => link('kotoba', 'y-' + u.id, +u.id ? `${u.id}　${u.zh}` : u.zh, sec === 'type' && unit === u.id, !!k.tdone[u.id]))}{link('kotoba', 'type-words', '教材單字練習', sec === 'type' && unit === 'words')}</div>}
     <div className="mb flat"><b>單字與文法</b>{link('kotoba', 'practice', '練習', sec === 'drill' && unit === 'practice')}{link('kotoba', 'review', '複習', sec === 'drill' && unit === 'review')}</div>

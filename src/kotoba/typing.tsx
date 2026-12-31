@@ -6,7 +6,7 @@ import { C, COURSES } from '../lib/data.ts'
 import type { Lemma } from '../lib/japanese.ts'
 import { get, useStore, type State } from '../lib/store.ts'
 import { Bar, Icon, Seg, useApp } from '../ui.tsx'
-import { byId, themes } from './content.ts'
+import { byId, isPhrase, themes } from './content.ts'
 import { also, back, check, convert, enter, guide, hira, isKata, kata, keys, keysOf, none, press, text, why, type Typed } from './ime.ts'
 import { chars, sayK } from './kana.tsx'
 import { kget, kset, typeAnswer, typeFinish, useK, type KState } from './store.ts'
@@ -18,7 +18,7 @@ export const units = parseTyping(raw).units
 interface Group { id: string; zh: string; cat: string; words: TWord[] }
 const toWords = (l: Lemma[]): TWord[] => [...new Map(l.filter(x => /^[ぁ-ゖァ-ヶー]+$/.test(x.kana)).map(x => [x.kana, { k: x.kana, ja: x.surface, zh: x.zh, say: x.say }] as const)).values()]
 const scene = (c: string) => [...new Set(C.lessons.filter(l => l.course === c).flatMap(l => l.sentences.flatMap(s => s.tokens.map(t => t.lemma))))].filter((l): l is Lemma => !!l && !['p', 'aux', 'suf', 'conj'].includes(l.pos) && !l.id.includes('#') && l.id !== 'エリック')
-const groups: Group[] = [...['pro', 'travel'].map(c => ({ id: 'w_' + c, zh: c === 'pro' ? '建材與施工' : '旅遊', cat: '情境用語', words: toWords(scene(c)) })), ...themes.map(t => ({ id: 'w_' + t.id, zh: t.zh, cat: '基礎單字：' + t.cat, words: toWords(t.words.map(w => w.lemma)) })),
+const groups: Group[] = [...['pro', 'travel'].map(c => ({ id: 'w_' + c, zh: c === 'pro' ? '建材與施工' : '旅遊', cat: '情境用語', words: toWords(scene(c)) })), ...themes.map(t => ({ id: 'w_' + t.id, zh: t.zh, cat: isPhrase(t.id) ? t.cat : '基礎單字：' + t.cat, words: toWords(t.words.map(w => w.lemma)) })),
   ...C.lessons.filter(l => l.kind === 'words').map(l => ({ id: 'w_' + l.id, zh: l.zh, cat: `日文日和：${COURSES.find(c => c.id === l.course)!.name}單字`, words: toWords(l.extra.split(' ').map(w => C.lex.get(w)!)) }))].filter(g => g.words.length)
 /** 兩個網站學過（已排進複習）的單字 */
 const learned = (s: State, k: KState) => toWords([...Object.keys(k.srs).map(i => byId.get(i)?.lemma), ...Object.keys(s.srs).map(i => i.startsWith('w:') ? C.lex.get(i.slice(2)) : undefined)].filter(x => !!x))

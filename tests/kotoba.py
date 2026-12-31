@@ -21,13 +21,16 @@ with sync_playwright() as p:
     g.goto(URL); g.wait_for_selector('.hero'); g.locator('.pick').scroll_into_view_if_needed(); g.wait_for_timeout(300); shot('entry'); g.locator('.pick a', has_text='單字').click(); g.wait_for_selector('.khero'); ok('首頁可進入子站', 'kotoba' in g.url); g.wait_for_timeout(300); shot('home', True)
     clip = g.evaluate('''async()=>{for(const i of document.images){i.loading='eager'}await new Promise(r=>setTimeout(r,500));return [...document.querySelectorAll('.tile .pic img')].filter(i=>{const a=i.getBoundingClientRect(),b=i.closest('.pic').getBoundingClientRect();return !i.naturalWidth||a.top<b.top-1||a.bottom>b.bottom+1||a.left<b.left-1||a.right>b.right+1}).length}'''); ok('主題卡插圖完整顯示', clip == 0, clip); shot('home', True)
     miss = []
-    for h in ['kana', 'k-h1', 'k-t6', 'k-x2', 'kq-h1', 'home', 'grammar', 'g-g1', 'gq-g1', 'theme-body', 'learn-body-0', 'quiz-all', 'practice', 'review', 'config']:
+    for h in ['kana', 'k-h1', 'k-t6', 'k-x2', 'kq-h1', 'home', 'grammar', 'phrases', 'g-g1', 'gq-g1', 'theme-body', 'learn-body-0', 'quiz-all', 'practice', 'review', 'config']:
         go(h)
         if g.locator('.copy').count() != 1: miss.append(h)
     ok('每頁都有版權聲明', not miss, miss); go('home')
-    ok('28 個主題、422 字', g.locator('.tile').count() == 28 and '422' in g.inner_text('.kstat'), g.inner_text('.kstat')); ok('文字主題連結分類', all(x in g.inner_text('.tlinks') for x in ['基礎', '時間', '生活', '漢字', '基礎文法', '星期', '季節天氣', '節日']) and g.locator('.tlinks a').count() == 32 and '準備中' not in g.inner_text('.tlinks'))
+    ok('基礎單字 24 個主題、356 字，不含短句', g.locator('.tile').count() == 24 and '招呼語' not in g.inner_text('main') and '356' in g.inner_text('.kstat'), g.inner_text('.kstat')); ok('文字主題連結分類', all(x in g.inner_text('.tlinks') for x in ['基礎', '時間', '生活', '漢字', '基礎文法', '星期', '季節天氣', '節日']) and g.locator('.tlinks a').count() == 29 and '準備中' not in g.inner_text('.tlinks'))
     g.locator('.tlinks a', has_text='顏色').click(); g.wait_for_timeout(150); ok('點文字連結進入主題', 'theme-color' in g.url and 'いろ' in g.inner_text('h1')); go('home')
     m0 = json.dumps({a: v for a, v in main().items() if a not in ('settings', 'skill', 'days')}, sort_keys=True)
+    go('phrases'); g.evaluate("document.querySelectorAll('img').forEach(i=>i.loading='eager')"); g.wait_for_timeout(300); shot('phrases', True); ok('常用短句 4 個主題、66 句', g.locator('.tile').count() == 4 and '66 句' in g.inner_text('main') and all(x in g.inner_text('.tiles') for x in ['招呼語', '基本', '辦公室', '社交']))
+    go('theme-greet'); ok('短句主題標示在短句區', g.locator('.bot [aria-current]').inner_text().strip() == '短句' and '12 句' in g.inner_text('main')); btn('下一個主題').click(); g.wait_for_timeout(150); ok('下一個主題留在短句區', 'theme-phrase' in g.url); btn('全部短句').click(); g.wait_for_timeout(150); ok('可回到全部短句', g.inner_text('h1') == '常用短句')
+    go('theme-social'); ok('最後一個短句主題不接到單字', btn('下一個主題').count() == 0); go('home')
     # 每個主題：圖都載入、點字發音、小視窗在畫面內、不橫向捲動、無中文
     bad = []; cnt = 0
     for t in ['greet', 'num', 'bignum', 'lifenum', 'count', 'family', 'body', 'color', 'week', 'month', 'date', 'time', 'season', 'festival', 'food', 'taste', 'goods', 'animal', 'feel', 'act1', 'act2', 'phrase', 'office', 'social', 'onoma', 'kan1', 'kan2', 'kan3']:
@@ -173,7 +176,8 @@ with sync_playwright() as p:
     shot('d-main'); ok('日文日和選單可展開課程', all(lk(x).count() == 1 for x in ['首頁', '入門', 'N5', 'N3', '專業', '單字庫'])); lk('旅遊').click(); g.wait_for_timeout(150); ok('選單直接切換課程程度', 'タクシー' in g.inner_text('main') and lk('旅遊').get_attribute('aria-current') == 'page')
     g.get_by_role('button', name='展開基礎文法').click(); side.get_by_role('link', name=re.compile('^8')).click(); g.wait_for_timeout(600); ok('從日文日和直接跳到文法第 8 課', 'g-g8' in g.url and '第 8 課' in g.inner_text('main')); shot('d-gram')
     ok('文法頁自動展開文法並標示目前單元', side.locator('[aria-current]').count() == 1 and side.locator('[aria-current]').inner_text().startswith('8'))
-    ok('五十音排在基礎單字前面', [x for x in g.locator('.side .mh a').all_inner_texts()] == ['日文日和', '學五十音', '基礎單字', '基礎文法', '日打學習']); g.get_by_role('button', name='展開學五十音').click(); lk('容易看錯的片假名').click(); g.wait_for_timeout(200); ok('選單可直接到五十音單元', 'k-x2' in g.url and lk('容易看錯的片假名').get_attribute('aria-current') == 'page'); shot('d-kana'); g.evaluate("location.hash='g-g8'"); g.wait_for_timeout(200)
+    ok('五十音排在基礎單字前面', [x for x in g.locator('.side .mh a').all_inner_texts()] == ['日文日和', '學五十音', '基礎單字', '基礎文法', '常用短句', '日打學習']); g.get_by_role('button', name='展開學五十音').click(); lk('容易看錯的片假名').click(); g.wait_for_timeout(200); ok('選單可直接到五十音單元', 'k-x2' in g.url and lk('容易看錯的片假名').get_attribute('aria-current') == 'page'); shot('d-kana'); g.evaluate("location.hash='g-g8'"); g.wait_for_timeout(200)
+    g.get_by_role('button', name='展開常用短句').click(); lk('辦公室').click(); g.wait_for_timeout(200); ok('選單可直接到短句主題', 'theme-office' in g.url and lk('辦公室').get_attribute('aria-current') == 'page'); shot('d-phrase'); g.evaluate("location.hash='g-g8'"); g.wait_for_timeout(200)
     side.get_by_role('link', name=re.compile('^3')).click(); g.wait_for_timeout(150); ok('文法課之間直接切換', '第 3 課' in g.inner_text('main'))
     g.get_by_role('button', name='展開基礎單字').click(); lk('顏色').click(); g.wait_for_timeout(200); ok('從文法直接跳到單字主題', 'theme-color' in g.url and lk('顏色').get_attribute('aria-current') == 'page'); g.get_by_role('button', name='完成這個主題').click(); g.wait_for_timeout(100); ok('完成的單元在選單打勾', lk('顏色 已完成').count() == 1 or '已完成' in (side.locator('a[href="#theme-color"]').inner_html()))
     g.set_viewport_size({'width': 1280, 'height': 900})

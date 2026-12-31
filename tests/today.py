@@ -47,7 +47,7 @@ with sync_playwright() as p:
     g.locator('button', has_text='車上聽').first.click(); g.wait_for_timeout(400); ok('學完就能車上聽', '車上聽' in g.inner_text('main') and '每 4 分鐘一段' in g.inner_text('main'), g.inner_text('main')[:300]); shot('car'); go('home')
     btn('回首頁').click() if btn('回首頁').count() else None; go('home'); g.wait_for_timeout(200)
     t = g.inner_text('main'); ok('首頁改成今天完成', '今天的份完成了' in t and '先學第 1 週第 2 天' in t, t[:300])
-    ok('首頁可直接選五十音、單字、文法、會話', g.locator('.pick a').count() == 4)
+    ok('首頁可直接選五十音、單字、文法、短句、會話', g.locator('.pick a').count() == 5)
     g.locator('.pick a').nth(2).click(); g.wait_for_url('**/kotoba/**'); g.wait_for_timeout(500); ok('子站上方有首頁按鈕', '基礎文法' in g.inner_text('main')); shot('k-top', False); g.locator('.tohome').click(); g.wait_for_selector('.hero'); ok('按首頁就回到歡迎頁', '/kotoba' not in g.url)
     # 直接開每一天，確認都打得開而且跳得完
     for w in range(1, 5):

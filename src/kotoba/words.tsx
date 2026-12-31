@@ -1,7 +1,7 @@
 /** 單字卡與看圖練習，基礎單字和「今天的 10 分鐘」共用 */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Pic, Word } from './parse.ts'
-import { byId, themes, words } from './content.ts'
+import { byId, isPhrase, themes, words } from './content.ts'
 import { Picture } from './picture.tsx'
 import { kAnswer, kFinish, kget } from './store.ts'
 import { ttsToken } from '../lib/content.ts'
@@ -33,7 +33,7 @@ export function Quiz({ kind, pool: only }: { kind: string; pool?: Word[] }) {
   useEffect(() => { if (q?.kind === 'listen') say(q.w) }, [q]); useEffect(() => { if (ans) nx.current?.focus({ preventScroll: false }) }, [ans])
   const again = () => { setI(0); setA(''); setOk(0); setR(round + 1) }
   if (!qs.length) return <><h1>目前沒有答錯的字</h1><button onClick={() => go('practice')}>回練習</button></>
-  if (!q) return <section className="result"><h1>{ok === qs.length ? '全部答對' : '練習完成'}</h1><p className="num">{ok}／{qs.length}</p>{ok < qs.length && <p>答錯的字已排入複習。</p>}<div className="row wrap">{flow && <button className="main" onClick={flow}>繼續</button>}<button className={flow ? '' : 'main'} onClick={again}>再練一次</button>{!flow && t && <button onClick={() => { kFinish(t.id, t.words.map(w => w.id)); go('home') }}>完成這個主題</button>}{!flow && <button onClick={() => go(back)}>結束</button>}</div></section>
+  if (!q) return <section className="result"><h1>{ok === qs.length ? '全部答對' : '練習完成'}</h1><p className="num">{ok}／{qs.length}</p>{ok < qs.length && <p>答錯的字已排入複習。</p>}<div className="row wrap">{flow && <button className="main" onClick={flow}>繼續</button>}<button className={flow ? '' : 'main'} onClick={again}>再練一次</button>{!flow && t && <button onClick={() => { kFinish(t.id, t.words.map(w => w.id)); go(isPhrase(t.id) ? 'phrases' : 'home') }}>完成這個主題</button>}{!flow && <button onClick={() => go(back)}>結束</button>}</div></section>
   const pick = (w: Word) => { if (ans) return; const y = w.id === q.w.id; setA(w.id); if (y) setOk(ok + 1); kAnswer(q.w.id, y); mark(q.kind === 'listen' ? 'listen' : 'word', y); say(q.w) }
   return <><div className="row">{!flow && <button className="link back" onClick={() => go(back)}><Icon n="back" />離開</button>}<div className="grow"><Bar v={i / qs.length} label="練習進度" /></div><span>{i + 1}／{qs.length}</span></div>
     <h1 className="ask">{q.kind === 'listen' ? '聽到的是哪張圖？' : '這張圖是哪個字？'}</h1>

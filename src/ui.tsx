@@ -7,6 +7,7 @@ import { split, type LItem } from './lib/listen.ts'
 import { expand, lineOf, listenClose, listenOpen, listenPause, listenPlay, listenTo, tryChime, tryZh, minimize, play, retry, speak, stop, stopLoop, useListen, useSpeech, useVoices, type Line } from './lib/speech.ts'
 import { PUNCT, sayToken, ttsToken } from './lib/content.ts'
 import { HardBtn, HardWord } from './hard.tsx'
+import { SegBtn } from './seg.tsx'
 
 export const Ruby = ({ m, off }: { m: string; off?: boolean }) => <span lang="ja">{parts(m).map((p, i) => p.ruby && !off ? <ruby key={i}>{p.text}<rt>{p.ruby}</rt></ruby> : p.text)}</span>
 
@@ -64,11 +65,11 @@ export function WordSheet({ t, close }: { t: Token; close: () => void }) {
   </Sheet>
 }
 
-/** 重複唸同一句，每次之間停 3 秒；再按一次停止 */
+/** 重複唸同一句，每次之間停 3 秒；再按一次停止。長句旁邊會多一個「分段練習」 */
 export function LoopBtn({ line, label = '單句循環' }: { line: Line; label?: string }) {
   const sp = useSpeech(), on = sp.loop && sp.key === line.key
   useEffect(() => () => stopLoop(line.key), [line.key])
-  return <button className="loopb" aria-pressed={on} onClick={() => on ? stop() : void play([line], { loop: true })}><Icon n="loop" />{label}</button>
+  return <><button className="loopb" aria-pressed={on} onClick={() => on ? stop() : void play([line], { loop: true })}><Icon n="loop" />{label}</button><SegBtn tokens={line.tokens} /></>
 }
 
 export function PlayBar({ sentences }: { sentences: { key: string; tokens: Token[] }[] }) {
@@ -82,7 +83,7 @@ export function PlayBar({ sentences }: { sentences: { key: string; tokens: Token
     <div className="row"><button className="main grow" onClick={() => mine ? stop() : start(at.current)}><Icon n={mine ? 'pause' : 'play'} fill={!mine} />{mine ? '暫停' : at.current ? '繼續播放' : '播放全文'}</button>
       <button className="ic" aria-label="上一句" onClick={() => one(Math.max(0, at.current - 1))}><Icon n="up" /></button><button className="ic" aria-label="下一句" onClick={() => one(Math.min(n - 1, at.current + 1))}><Icon n="down" /></button>
       <Rate /></div>
-    <div className="row opts"><button aria-pressed={words} onClick={() => { stop(); setW(!words) }}>逐字</button><button aria-pressed={shadow} onClick={() => { stop(); setS(!shadow) }}>跟讀停頓</button><button aria-pressed={loop} onClick={() => loop ? stop() : one(at.current, true)}>單句循環</button></div>
+    <div className="row opts"><button aria-pressed={words} onClick={() => { stop(); setW(!words) }}>逐字</button><button aria-pressed={shadow} onClick={() => { stop(); setS(!shadow) }}>跟讀停頓</button><button aria-pressed={loop} onClick={() => loop ? stop() : one(at.current, true)}>單句循環</button><SegBtn key={sentences[at.current]?.key} tokens={sentences[at.current]?.tokens} min={2} cls="" /></div>
   </div>
 }
 export const Rate = () => { const r = useStore().settings.rate, a = [.5, .75, 1]; return <button aria-label={`播放速度 ${r}，按下切換`} onClick={() => setting({ rate: a[(a.indexOf(r) + 1) % 3] })}>{r === 1 ? '1.0' : r}×</button> }
@@ -180,7 +181,7 @@ export function SentenceRow({ s, mask, onMask }: { s: Sentence; mask: boolean; o
   return <div className={'sen' + (on ? ' on' : '')} ref={r}>
     <button className="ic" aria-label={mask ? '播放這一句' : '播放：' + s.text} onClick={() => on ? stop() : play([lineOf(s.id, s.tokens)], { loop: sp.loop })}><Icon n={on ? 'pause' : 'play'} fill={!on} /></button>
     <div>{s.speaker && <span className="tag">{s.speaker}</span>}
-      {mask ? <button className="mask" onClick={onMask}>文字已遮蔽，聽完點這裡顯示</button> : <><Tokens tokens={s.tokens} ruby={st.ruby} romaji={st.romaji} active={on ? sp.tok : -1} /><Zh text={s.zh} /></>}</div></div>
+      {mask ? <button className="mask" onClick={onMask}>文字已遮蔽，聽完點這裡顯示</button> : <><Tokens tokens={s.tokens} ruby={st.ruby} romaji={st.romaji} active={on ? sp.tok : -1} /><Zh text={s.zh}><SegBtn tokens={s.tokens} /></Zh></>}</div></div>
 }
 
 /* 假名轉羅馬字（平文式） */

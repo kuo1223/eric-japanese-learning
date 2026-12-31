@@ -120,6 +120,12 @@ npm run build    # 檢查教材、型別並建置到 dist
 
 同一句一直重播，每次之間停 3 秒（`src/lib/speech.ts` 的 `GAP`，暖機算在停頓裡）。課程和短文用下方播放列的按鈕，循環中點別句會換成循環那一句；其他地方用 `src/ui.tsx` 的 `LoopBtn`，畫面離開時會自動停止。測試用 `tests/loop.py`。
 
+## 分段練習
+
+長句拆成小段，點哪一段就循環哪一段，再用「加前一段」「加後一段」接回整句。畫面在 `src/seg.tsx`，按鈕 `SegBtn` 出現在課程、短文每一句、播放列，以及 `LoopBtn` 旁邊（三段以上才顯示；沒有 `tokens` 的句子不顯示）。
+
+切法在 `src/lib/chunks.ts`，依文節切：詞和後面的助詞、助動詞、て形後的補助動詞不拆開，不是人工標註，所以新增教材不必另外處理。`npm run check` 會檢查每一段開頭不是助詞，也沒有漏字。測試用 `tests/seg.py`。
+
 ## 更新
 
 `src/lib/update.ts` 管理兩個網站的換版：開啟、回到前景和恢復連線時檢查新版。使用途中只在首頁和設定頁提示，不會自己重新載入；已下載好的新版會在下次開啟、畫面出來之前換上。測試用 `tests/update.py`，需要兩份不同版本的 dist。
@@ -163,6 +169,7 @@ python tests/today.py http://localhost:8123/ 截圖資料夾
 python tests/home.py http://localhost:8123/ 截圖資料夾
 python tests/keep.py http://localhost:8123/ 截圖資料夾
 python tests/loop.py http://localhost:8123/ 截圖資料夾
+python tests/seg.py http://localhost:8123/ 截圖資料夾
 python tests/typing_.py http://localhost:8123/ 截圖資料夾
 PIN=密碼 python tests/admin.py http://localhost:8123/ 截圖資料夾
 ```

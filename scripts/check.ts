@@ -31,6 +31,14 @@ console.log(c.errors.length ? e.join('\n') + `\n共 ${c.errors.length} 個問題
   console.log(`連續聽 ${sets.length} 組，最長一輪約 ${Math.round(top)} 秒`)
   const J = (a: { surface: string }[]) => a.map(x => x.surface).join(''), Kn = (a: { kana: string }[]) => a.map(x => x.kana).join('')
   if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify({ s: [...t.themes.flatMap(x => x.words.map(w => [J(w.tokens), Kn(w.tokens), w.id])), ...g.lessons.flatMap(l => [...l.ex.map(x => [J(x.tokens), Kn(x.tokens), x.id]), ...l.fills.map(f => { const a = [...f.pre, f.ans, ...f.post]; return [J(a), Kn(a), f.id] }), ...l.drill!.slots.map((s, i) => { const a = [...l.drill!.pre, s.token, ...l.drill!.post]; return [J(a), Kn(a), l.id + '~' + i] })])] }))
+  /* 分段練習：不漏字，每一段開頭不能是助詞或助動詞 */
+  const { chunks } = await import('../src/lib/chunks.ts'); let cut = 0
+  for (const x of [...c.lessons.flatMap(l => l.sentences.map(s => s.tokens)), ...t.themes.flatMap(x => x.words.map(w => w.tokens)), ...g.lessons.flatMap(l => l.ex.map(x => x.tokens))]) {
+    const a = chunks(x); if (a.length > 2) cut++
+    if (a.flat().map(y => y.surface).join('') !== x.map(y => y.surface).join('')) e.push('分段漏字：' + x.map(y => y.surface).join(''))
+    for (const p of a) if (['p', 'aux', 'suf'].includes(p.find(y => y.lemma)?.lemma?.pos ?? 'p')) e.push('分段開頭不對：' + a.map(q => q.map(y => y.surface).join('')).join('｜'))
+  }
+  console.log(`分段練習 ${cut} 句可以拆成三段以上`)
   /* 四週主線：每個代號都要存在，單字範圍不能超出主題 */
   const { parsePlan } = await import('../src/lib/plan.ts'), pl = parsePlan(r('plan.txt'), t.lex); e.push(...pl.errors)
   for (const d of pl.weeks.flatMap(w => w.days)) for (const s of d.steps) {

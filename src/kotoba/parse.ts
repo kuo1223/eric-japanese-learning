@@ -1,7 +1,7 @@
 /** 基礎單字、基礎文法 教材解析 */
 import { parseLexicon, parseTokens, type Token } from '../lib/content.ts'
 import type { Lemma } from '../lib/japanese.ts'
-export interface Pic { note?: string; icon?: string; label?: string; num?: number; img?: string; times?: number; color?: string; week?: number; month?: number; day?: number; clock?: [number, number]; half?: 'am' | 'pm' }
+export interface Pic { note?: string; tag?: string; icon?: string; label?: string; num?: number; img?: string; times?: number; color?: string; week?: number; month?: number; day?: number; clock?: [number, number]; half?: 'am' | 'pm' }
 export interface Word { id: string; theme: string; lemma: Lemma; pic: Pic; picKey: string; tokens: Token[]; zh: string }
 export interface Theme { id: string; ja: string; zh: string; cover: Pic; tip: string; cat: string; words: Word[]; ready: boolean }
 export interface Slot { token: Token; zh: string; pic?: Pic }
@@ -15,6 +15,7 @@ export function parsePic(s: string): Pic {
   if ((m = s.match(/^c(#\w{6}):(.+)$/))) return { color: m[1], img: m[2] }
   if ((m = s.match(/^w(\d):(.+)$/))) return { week: +m[1], img: m[2] }
   if ((m = s.match(/^e([^:]+):(.+)$/))) return { icon: m[1], label: m[2] }
+  if ((m = s.match(/^i([^:]+):(.+)$/))) return { img: m[1], tag: m[2] }
   if ((m = s.match(/^m(\d+)$/))) return { month: +m[1] }
   if ((m = s.match(/^d(\d+)$/))) return { day: +m[1] }
   if ((m = s.match(/^t(\d+):(\d+)$/))) return { clock: [+m[1], +m[2]] }

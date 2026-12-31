@@ -25,7 +25,7 @@ export const doneIn = (s: State, c?: string) => { const a = items.filter(i => !c
 export const customLemmas = (s: State): Lemma[] => s.custom.filter(c => c.kind === 'word').map(c => ({ id: 'custom:' + c.id, markup: c.kana && c.kana !== c.ja ? `{${c.ja.replace(/[{}|]/g, '')}|${c.kana.replace(/[{}|]/g, '')}}` : c.ja, surface: c.ja, kana: c.kana || c.ja, pos: 'n', zh: c.zh, note: c.note, say: c.kana || c.ja }))
 
 /** 單字課的圖：整課的字都有插圖才顯示，避免有的有、有的沒有。「水、果物」在基礎單字沒有合適的圖，另外指定 */
-const OWN: Record<string, Pic> = { 水: { img: '20-2' }, 果物: { img: 'fruit' } }, WPIC = new Map(themes.flatMap(t => t.words).filter(w => w.pic.img && !w.pic.note).map(w => [w.id, w.pic]))
+const OWN: Record<string, Pic> = { 水: { img: '20-2' }, 果物: { img: 'fruit' } }, WPIC = new Map(themes.flatMap(t => t.words).filter(w => w.pic.img && !w.pic.note && !w.pic.tag).map(w => [w.id, w.pic]))
 const wordPics = (ids: string[]) => { const a = ids.map(x => OWN[x] ?? WPIC.get(x)); return a.length && a.every(x => x) ? a as Pic[] : undefined }
 /** 會話和短文的情境圖，寫在 lessons.txt 課程標題的最後一欄 */
 const sceneOf = (id: string): Pic | undefined => { const l = lessonOf(id); return l && (l.kind === 'dialog' || l.kind === 'text') && l.extra ? { img: l.extra } : undefined }

@@ -12,7 +12,8 @@ const Cal = ({ head, big, day }: { head: string; big: string; day?: number }) =>
 const Half = ({ pm }: { pm: boolean }) => <svg viewBox="0 0 100 100" className="fit" aria-hidden="true"><path d="M8 66A42 42 0 0 1 92 66" fill="none" stroke="#d9d2c2" strokeWidth="5" strokeDasharray="2 7" strokeLinecap="round" /><path d={pm ? 'M50 24A42 42 0 0 1 92 66' : 'M8 66A42 42 0 0 1 50 24'} fill="none" stroke="#f0a02c" strokeWidth="6" strokeLinecap="round" /><circle cx={pm ? 80 : 20} cy="36" r="9" fill="#f6c02f" /><line x1="4" x2="96" y1="70" y2="70" stroke="#3b3a37" strokeWidth="2.5" /><g fontSize="9" fontWeight="600" fill="#3b3a37" textAnchor="middle"><text x="50" y="17">12:00</text><text x="50" y="88">{pm ? '12:00 到 24:00' : '0:00 到 12:00'}</text></g></svg>
 const WD = '日一二三四五六'
 export function Picture({ p, alt = '' }: { p: Pic; alt?: string }) {
-  const box = (c: React.ReactNode, a: string) => <span className="pic" role="img" aria-label={alt || a}>{c}</span>
+  const box = (c: React.ReactNode, a: string, k = '') => <span className={'pic' + k} role="img" aria-label={alt || a}>{c}</span>
+  if (p.tag) return box(<><Img i={p.img!} alt="" /><b className="ptag">{p.tag}</b></>, p.tag, ' tg')
   if (p.num !== undefined) return box(<span className="nm"><b>{p.num.toLocaleString('en-US')}</b>{p.num <= 10 && <span className="dots">{Array.from({ length: p.num }, (_, i) => <i key={i} />)}</span>}</span>, String(p.num))
   if (p.label) return box(<span className={'nm ico' + (/\d/.test(p.label) ? '' : ' lg')}><i>{p.icon}</i><b>{p.label}</b></span>, p.label)
   if (p.icon) return box(<span className="emo">{p.icon}</span>, '圖示')

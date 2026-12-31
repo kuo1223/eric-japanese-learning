@@ -66,3 +66,5 @@ main .tsel{position:sticky;top:calc(54px + env(safe-area-inset-top));z-index:5}.
 .treal{font-size:26px;text-align:center;min-height:60px;margin-top:10px;border-width:2px}.tsteps{list-style:decimal;padding-left:1.5em}.tsteps li{padding:3px 0}
 /* 插圖下方的情境說明；圖太小，或旁邊已有中文時不顯示 */
 .pic.cp{flex-direction:column;gap:0}.pic.cp img{flex:1 1 0;min-height:0}.cap{flex:none;font-size:16px;line-height:1.4;color:#444}.wc .cap,.match .cap,.tile .cap,.peek .cap{display:none}
+/* 插圖加文字：生活數字、月份 */
+.pic.tg{flex-direction:column;gap:2px}.pic.tg img,.tile .pic.tg img{flex:1 1 0;min-height:0}.ptag{flex:none;font:600 clamp(22px,7cqw,34px)/1.2 system-ui,sans-serif;white-space:nowrap;color:#222}.match .ptag{font-size:18px}.peek .ptag{font-size:13px}

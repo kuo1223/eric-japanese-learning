@@ -29,6 +29,7 @@ with sync_playwright() as p:
     btn('暫停').click(); said(); g.wait_for_timeout(1800); ok('暫停後停止並釋放螢幕', not said() and g.evaluate('WL') == 0 and '已暫停' in g.inner_text('main'))
     btn('日文三次＋中文').click(); btn('下一個').click(); g.wait_for_timeout(200); ok('暫停時換詞不會自己播', not said()); btn('繼續').click(); wait(5); s = said()
     ok('日文三次後唸一次中文', [x[0] for x in s] == ['に'] * 3 + ['二', 'さん'], s); ok('中文使用台灣聲線', s[3][1:4] == ['zh-TW', 'Meijia', 1], s[3]); shot('jazh')
+    Z = lambda: g.locator('.lcard>p').count() == 3; R = lambda: g.locator('.lja rt').count() > 0; ok('預設顯示假名，唸中文時顯示中譯', R() and Z()); btn('假名').click(); btn('中譯').click(); ok('假名和中譯都關掉只剩漢字', not R() and not Z() and g.inner_text('.lja').strip() == '三', g.inner_text('.lcard')); shot('kanji'); btn('中譯').click(); ok('可以只開中譯', Z() and not R()); btn('假名').click(); ok('可以再打開假名', R())
     btn('下一個').click(); g.wait_for_timeout(900); s = said(); ok('播放中換詞會接著播', s and s[-1][0] == 'よん', s)
     g.evaluate('HIDE(true)'); g.wait_for_timeout(1800); said(); g.wait_for_timeout(1500); ok('iPhone 鎖屏時暫停', not said()); g.evaluate('HIDE(false)'); g.wait_for_timeout(100); ok('回來後說明原因', '播放已暫停' in g.inner_text('main')); shot('hidden'); btn('繼續').click(); wait(1); ok('可從同一個詞接著聽', said()[0][0] == 'よん')
     g.evaluate('ZH=false'); wait(4); s = said(); ok('沒有中文聲線時略過並繼續', [x[0] for x in s] == ['よん', 'よん', '四', 'ご'], s)

@@ -6,7 +6,7 @@ import type { LItem } from './listen.ts'
 export interface Srs { box: number; due: number; right: number; wrong: number }
 export interface Custom { id: string; kind: 'word' | 'sentence'; ja: string; kana: string; zh: string; note: string; cat: string; at: number }
 export interface Day { sec: number; right: number; total: number; review: number; lessons: number }
-export interface Settings { goal: number; theme: 'auto' | 'light' | 'dark'; size: number; voice: string; rate: number; ruby: boolean; romaji: boolean; zh: boolean; panel: 'pop' | 'dock'; level: string; listen: 'ja' | 'jazh' | 'zhja'; listenLoop: boolean; zhVol: number; chime: boolean }
+export interface Settings { goal: number; theme: 'auto' | 'light' | 'dark'; size: number; voice: string; rate: number; ruby: boolean; romaji: boolean; zh: boolean; panel: 'pop' | 'dock'; level: string; listen: 'ja' | 'jazh' | 'zhja'; listenLoop: boolean; zhVol: number; chime: boolean; /** 連續聽畫面的假名和中譯；沒選過時，假名跟閱讀設定，中譯看播放模式 */ listenRuby?: boolean; listenZh?: boolean }
 export interface State {
   settings: Settings; done: Record<string, number>; last: string; plan: string[]
   srs: Record<string, Srs>; fav: Record<string, number>; wrong: Record<string, { q: Question; n: number; at: number }>

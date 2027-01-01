@@ -123,12 +123,12 @@ function useFit(dep: string) {
   return r
 }
 function Listen({ items, name, pic }: { items: LItem[]; name: string; pic?: (i: number) => ReactNode }) {
-  const l = useListen(), g = useStore().settings, w = items[l.i], n = items.length, big = useRef<HTMLButtonElement>(null), mode = w?.mode ?? g.listen, rev = mode === 'zhja' && !!w?.zh, ja = useFit(`${w?.m}|${g.ruby}`)
+  const l = useListen(), g = useStore().settings, w = items[l.i], n = items.length, big = useRef<HTMLButtonElement>(null), mode = w?.mode ?? g.listen, rev = mode === 'zhja' && !!w?.zh, ruby = g.listenRuby ?? g.ruby, zh = g.listenZh ?? (g.zh || mode !== 'ja'), ja = useFit(`${w?.m}|${ruby}|${zh}`)
   useEffect(() => { scrollTo(0, 0); big.current?.focus({ preventScroll: true }); return listenClose }, [])
   if (!w) return null
   const msg = l.done ? '播放完畢' : !l.on ? '已暫停' : l.rep === 4 ? '中文' : l.rep === 5 ? '想一想，日文怎麼說？' : mode === 'zhja' ? '日文' : `第 ${l.rep || 1} 次，共 3 次`
-  return <div className="lis"><div className="row"><button className="link back" onClick={listenClose}><Icon n="back" />結束</button><div className="grow"><Bar v={(l.i + 1) / n} label="連續聽進度" /></div><span>{l.i + 1}／{n}</span></div>
-    <h1>連續聽：{name}</h1><div className="lcard">{pic?.(l.i)}<p ref={ja} className={'lja' + (w.n > 8 ? ' s' : '')} lang="ja" style={rev && l.on && l.rep !== 1 ? { visibility: 'hidden' } : undefined}><Ruby m={w.m} off={!g.ruby} /></p>{(g.zh || mode !== 'ja') && w.show && <p>{w.show}</p>}<p className="muted">{msg}</p></div>
+  return <div className="lis"><div className="row"><button className="link back" onClick={listenClose}><Icon n="back" />結束</button><div className="grow"><Bar v={(l.i + 1) / n} label="連續聽進度" /></div><span>{l.i + 1}／{n}</span><button aria-pressed={ruby} onClick={() => setting({ listenRuby: !ruby })}>假名</button><button aria-pressed={zh} onClick={() => setting({ listenZh: !zh })}>中譯</button></div>
+    <h1>連續聽：{name}</h1><div className="lcard">{pic?.(l.i)}<p ref={ja} className={'lja' + (w.n > 8 ? ' s' : '')} lang="ja" style={rev && l.on && l.rep !== 1 ? { visibility: 'hidden' } : undefined}><Ruby m={w.m} off={!ruby} /></p>{zh && w.show && <p>{w.show}</p>}<p className="muted">{msg}</p></div>
     {l.note && <p className="box" role="status">{l.note}</p>}
     <button ref={big} className="main wide lbig" onClick={() => l.on ? listenPause() : void listenPlay()}><Icon n={l.on ? 'pause' : 'play'} fill={!l.on} />{l.on ? '暫停' : l.done ? '再聽一次' : '繼續'}</button>
     <div className="duo"><button className="lnav" disabled={!l.i} onClick={() => listenTo(l.i - 1)}>上一個</button><button className="lnav" disabled={l.i === n - 1} onClick={() => listenTo(l.i + 1)}>下一個</button></div>

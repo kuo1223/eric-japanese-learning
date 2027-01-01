@@ -147,7 +147,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px 4px;
  html:has(.lis){overflow:hidden}[hidden] .lis{display:none}
  .lis{position:fixed;inset:0;z-index:25;background:var(--bg);display:grid;grid-template:"top top top top" auto "card card card card" minmax(0,1fr) "note note note note" auto "prev play next hard" auto/1fr 1.5fr 1fr 1fr;column-gap:8px;padding:calc(2px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
  .lis>h1,.lis>.seg,.lis>.muted,.lis>.box:not([role=status]){display:none}
- .lis>.row{grid-area:top;margin:0}.lis>.box{grid-area:note;margin:6px 0 0;padding:4px 12px;font-size:15px}
+ .lis>.row{grid-area:top;margin:0 0 5px}.lis>.box{grid-area:note;margin:6px 0 0;padding:4px 12px;font-size:15px}
  .lis>.duo{display:contents}.lis .duo>:first-child{grid-area:prev}.lis .duo>:last-child{grid-area:next}.lis>.lbig{grid-area:play}.lis>.lhard{grid-area:hard}.lis>button,.lis .lnav{min-height:50px;margin:8px 0 0;font-size:18px;padding:4px 8px}
  .lis .lcard{grid-area:card;min-height:0;padding:6px 14px;grid-template-rows:minmax(0,1fr);grid-auto-rows:auto;align-content:stretch}.lis .lcard p{margin:0}
  .lis .lcard:has(>.pic){grid-template-columns:minmax(0,24vw) minmax(0,1fr);column-gap:16px}.lis .lcard:has(>.pic)>p{grid-column:2}.lis .lcard>.pic{grid-column:1;grid-row:1/span 3;align-self:center;width:min(100%,46vh);max-width:none}
@@ -169,3 +169,4 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px 4px;
 .gops{display:grid;gap:10px;margin-top:12px}.gops button{justify-content:flex-start;text-align:left;border-width:2px;border-radius:12px;padding:10px 14px;font-size:calc(19px*var(--ja));line-height:1.8}.gops button:disabled{opacity:1}.gops .ok{border-color:var(--gr);background:var(--soft)}.gops .no{border-color:var(--red);background:var(--redb)}
 .gpick{width:100%;justify-content:space-between;margin-top:10px;padding:6px 12px}.gpick b{font-weight:600}.gbox{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:12px 10px;margin-top:8px}.gbox h3{margin:14px 0 4px;font-size:15px;color:var(--mut)}.gbox .row{margin:4px 0;gap:6px}.gbox button{font-size:16px;padding:4px 7px;gap:4px}.gbox small{color:var(--mut);font-size:14px}
 .wplay .seg{margin:0;flex:none}.wplay .seg button{padding:4px 16px}
+.lis>.row [aria-pressed]{padding:4px 10px;font-size:16px}.lis>.row [aria-pressed=false]{color:var(--mut)}

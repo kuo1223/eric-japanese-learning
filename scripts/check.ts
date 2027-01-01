@@ -47,10 +47,13 @@ console.log(c.errors.length ? e.join('\n') + `\n共 ${c.errors.length} 個問題
     if (s.t === 'kana' ? !kn.units.some(u => u.id === s.id) : s.t === 'gram' ? !g.lessons.some(l => l.id === s.id) : s.t === 'lesson' ? !c.lessons.some(l => l.id === s.id) : !th?.ready || s.b > th.words.length) e.push(`主線 ${d.id} 找不到內容：${s.t}:${s.id}`)
   }
   for (const l of g.lessons) if (!pl.weeks.some(w => w.days.some(d => d.steps.some(s => s.t === 'gram' && s.id === l.id)))) e.push('主線沒有排到文法：' + l.id)
-  /* 闖關：每週主線都要有一關，情境圖要存在 */
-  const { parseGame } = await import('../src/lib/game.ts'), gm = parseGame(r('game.txt'), t.lex); e.push(...gm.errors)
-  for (const w of pl.weeks) if (!gm.stages.some(x => x.n === w.n)) e.push('闖關缺少第 ' + w.n + ' 關'); for (const x of gm.stages) if (!has(x.pic) || !pl.weeks.some(w => w.n === x.n)) e.push('闖關找不到圖或週次：' + x.n)
-  console.log('闖關', gm.stages.length, '關')
+  /* 闖關：單元、主題、週次和情境圖都要存在 */
+  const { parseGame } = await import('../src/lib/game.ts'), gm = parseGame(r('game.txt'), t.lex), lv = gm.tiers.flatMap(x => x.levels); e.push(...gm.errors)
+  for (const x of lv) {
+    if (x.pic && !has(x.pic)) e.push(`闖關缺情境圖：第 ${x.n} 級 ${x.pic}`)
+    for (const id of x.ref) if (x.kind === 'kana' ? !kn.units.some(u => u.id === id) : x.kind === 'words' ? !t.themes.some(y => y.id === id && !y.cat.startsWith('常用短句')) : x.kind === 'trip' && !pl.weeks.some(w => w.n === +id)) e.push(`闖關找不到內容：第 ${x.n} 級 ${id}`)
+  }
+  console.log('闖關', lv.length, '級：' + gm.tiers.map(x => `${x.zh} ${x.levels.length}`).join('、'))
   console.log('每週主線', pl.weeks.map(w => `${w.zh} ${w.days.length} 天`).join('、'))
   console.log(e.length ? e.join('\n') : '子站檢查通過'); if (e.length) process.exitCode = 1
 }

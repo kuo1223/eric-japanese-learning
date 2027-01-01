@@ -6,6 +6,7 @@ import { chunks, trim } from '../src/lib/chunks.ts'
 import { forms, kanaOf, type Lemma } from '../src/lib/japanese.ts'
 import { kanaItem } from '../src/lib/listen.ts'
 import { parsePlan } from '../src/lib/plan.ts'
+import { parsePlaces } from '../src/lib/places.ts'
 import { parseTips } from '../src/lib/tips.ts'
 import { parseGrammar, parseThemes } from '../src/kotoba/parse.ts'
 import { parseKana } from '../src/kotoba/kanadata.ts'
@@ -38,6 +39,7 @@ for (const l of g.lessons) { for (const x of l.ex) sent(x.tokens); for (const f 
 for (const w of parsePlan(r('content/plan.txt'), th.lex).weeks) for (const x of w.say) add(x.ja, pairs(x.m), kanaOf(x.m))
 for (const u of parseTyping(r('kotoba/typing.txt')).units) for (const w of u.words) { const s = w.say ?? w.ja, k = /^[ぁ-んー]+$/.test(s) ? s : w.k; add(s, [[plain(w.ja), k]], k); add(w.ja, [[plain(w.ja), k]], k) }
 for (const t of parseTips(r('content/tips.txt')).tips) add(t.ja, pairs(t.m.replace(/^〜/, '')), kanaOf(t.m).replace(/^〜/, ''))
+for (const p of parsePlaces(r('content/places.txt')).places) add(p.kana, [[p.m, p.kana]], p.kana)
 /* 設定頁的試聽句 */
 for (const [k, n] of [['この壁の仕上げは木材です。', 'このかべのしあげはもくざいです。'], ['おはようございます。', 'おはようございます。'], ['こんにちは。今日はいい天気です。', 'こんにちは。きょうはいいてんきです。']]) add(k, [[k, n]], n)
 for (const a of later) segs(a)

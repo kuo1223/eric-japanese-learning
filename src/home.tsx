@@ -1,10 +1,10 @@
-/** 歡迎頁，也是學習儀表板：今天做什麼、日語小常識，其他資訊摺疊起來，想看再點開 */
+/** 歡迎頁，也是學習儀表板：今天做什麼、日語小常識、日本冷門地名，其他資訊摺疊起來，想看再點開 */
 import { useMemo, type ReactNode } from 'react'
 import { readings } from './lib/data.ts'
 import { dayKey, useStore } from './lib/store.ts'
 import { lineOf, play, stop, useSpeech } from './lib/speech.ts'
 import { useK } from './kotoba/store.ts'
-import { TipCard } from './tips.tsx'
+import { PlaceCard, TipCard } from './tips.tsx'
 import { phraseThemes, themes, wordThemes } from './kotoba/content.ts'
 import { units } from './kotoba/kana.tsx'
 import { Picture } from './kotoba/picture.tsx'
@@ -46,6 +46,7 @@ export function Home() {
     {chk && <button className="card chk" onClick={() => go('check')}><b>第 {chk.w.n} 週抽查</b><span>學完 {chk.days} 天了，用 10 題看看還記得多少</span></button>}
     {(() => { const l = s.tests.at(-1); return ready && !chk && (l ? Date.now() - l.at > 28 * 864e5 : !nx) && <button className="card chk" onClick={() => go('exam')}><b>階段測驗</b><span>{l ? '上次測驗滿四週了，再考一次看看進步多少' : '主線走完了，用 20 題看看學到多少'}</span></button> })()}
     <TipCard />
+    <PlaceCard />
     <section className="pick"><h2>自己選內容</h2><div>{[['./kotoba/index.html#kana', '五十音', <span className="pic"><b lang="ja">あ</b></span>], ['./kotoba/index.html#home', '單字', <Picture p={cover} />], ['./kotoba/index.html#grammar', '文法', <span className="pic"><b lang="ja">です</b></span>], ['./kotoba/index.html#phrases', '短句', <Picture p={phraseCover} />], ['#course', '會話短文', <Picture p={{ img: '40-6' }} />]].map(([to, n, pic]) => <a key={n as string} href={to as string}>{pic}{n}</a>)}</div></section>
     <a className="guidel" href="./guide/index.html"><Icon n="course" /><b>本站使用介紹</b><span className="muted">第一次來，先看這裡</span></a>
     <section className="folds">

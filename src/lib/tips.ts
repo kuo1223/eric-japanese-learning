@@ -19,7 +19,7 @@ export function parseTips(txt: string) {
 }
 
 /** 隨機抽一則還沒看過的；全部看過就重新開始，並避開剛剛那一則。seen 是看過的日文，最新的在最後 */
-export function drawTip(tips: Tip[], seen: string[], rnd = Math.random): { tip: Tip; seen: string[] } {
+export function drawTip<T extends { m: string }>(tips: T[], seen: string[], rnd = Math.random): { tip: T; seen: string[] } {
   let left = tips.filter(t => !seen.includes(t.m))
   if (!left.length) { left = tips.filter(t => t.m !== seen.at(-1)); seen = [] }
   const tip = left[Math.floor(rnd() * left.length)]

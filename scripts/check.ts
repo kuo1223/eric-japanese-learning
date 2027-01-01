@@ -80,6 +80,11 @@ console.log(c.errors.length ? e.join('\n') + `\n共 ${c.errors.length} 個問題
   if (tips.length > 1 && drawTip(tips, seen).tip.m === seen.at(-1)) e.push('小常識換輪時連續出現同一則')
   console.log(e.length ? e.join('\n') : `日語小常識 ${tips.length} 則：` + [...new Set(tips.map(t => t.name))].map(n => `${n} ${tips.filter(t => t.name === n).length}`).join('、')); if (e.length) process.exitCode = 1
 }
+/* 首頁的日本冷門地名 */
+{
+  const { parsePlaces } = await import('../src/lib/places.ts'), { places, errors: e } = parsePlaces(r('places.txt'))
+  console.log(e.length ? e.join('\n') : `日本冷門地名 ${places.length} 個：` + [...new Set(places.map(p => p.name))].map(n => `${n} ${places.filter(p => p.name === n).length}`).join('；')); if (e.length) process.exitCode = 1
+}
 /* 單字庫：每個字至少一個分類；用羅馬拼音、假名和寫法都要找得到自己 */
 {
   const { parseGroups } = await import('../src/lib/groups.ts'), { search } = await import('../src/lib/search.ts'), { toRomaji } = await import('../src/lib/japanese.ts'), { groups, errors: e } = parseGroups(r('groups.txt'), c.lex), all = [...c.lex.values()]

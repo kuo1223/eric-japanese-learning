@@ -80,3 +80,10 @@ console.log(c.errors.length ? e.join('\n') + `\n共 ${c.errors.length} 個問題
   if (tips.length > 1 && drawTip(tips, seen).tip.m === seen.at(-1)) e.push('小常識換輪時連續出現同一則')
   console.log(e.length ? e.join('\n') : `日語小常識 ${tips.length} 則：` + [...new Set(tips.map(t => t.name))].map(n => `${n} ${tips.filter(t => t.name === n).length}`).join('、')); if (e.length) process.exitCode = 1
 }
+/* 單字庫：每個字至少一個分類；用羅馬拼音、假名和寫法都要找得到自己 */
+{
+  const { parseGroups } = await import('../src/lib/groups.ts'), { search } = await import('../src/lib/search.ts'), { toRomaji } = await import('../src/lib/japanese.ts'), { groups, errors: e } = parseGroups(r('groups.txt'), c.lex), all = [...c.lex.values()]
+  for (const l of all) for (const q of [l.surface, l.kana, toRomaji(l.kana), toRomaji(l.say)]) { const i = search(all, q).indexOf(l); if (i < 0 || i > 12) e.push(`單字庫用「${q}」找不到 ${l.id}（第 ${i + 1} 個）`) }
+  for (const [q, id] of [['kohi', 'コーヒー'], ['koohii', 'コーヒー'], ['ko-hi-', 'コーヒー'], ['kyoto', '京都'], ['kyouto', '京都'], ['kyōto', '京都'], ['byoin', '病院'], ['kafe', 'カフェ'], ['mainiti', '毎日'], ['tabemasu', '食べる'], ['いきます', '行く'], ['ＫＡＢＥ', '壁'], ['kab', '壁'], ['牆', '壁'], ['shas', '写真'], ['tabemas', '食べる'], ['pan’ya', 'パン屋'], ['tenjo', '天井'], ['okii', '大きい'], ['wa', 'は']]) if (!search(all, q).slice(0, 12).some(l => l.id === id)) e.push(`單字庫用「${q}」找不到 ${id}`)
+  console.log(e.length ? e.join('\n') : `單字庫分類 ${groups.length} 組：` + groups.map(g => `${g.name} ${g.ids.size}`).join('、')); if (e.length) process.exitCode = 1
+}

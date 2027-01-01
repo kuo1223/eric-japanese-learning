@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { parts, forms, POS, isVerb, type Lemma } from './lib/japanese.ts'
+import { parts, forms, POS, isVerb, toRomaji, type Lemma } from './lib/japanese.ts'
 import type { Sentence, Token } from './lib/content.ts'
 import { C } from './lib/data.ts'
 import { addSrs, dropSrs, set, setting, useStore } from './lib/store.ts'
@@ -201,21 +201,4 @@ export function SentenceRow({ s, mask, onMask }: { s: Sentence; mask: boolean; o
       {mask ? <button className="mask" onClick={onMask}>文字已遮蔽，聽完點這裡顯示</button> : <><Tokens tokens={s.tokens} ruby={st.ruby} romaji={st.romaji} active={on ? sp.tok : -1} /><Zh text={s.zh}><SegBtn tokens={s.tokens} /></Zh></>}</div></div>
 }
 
-/* 假名轉羅馬字（平文式） */
-const RT: Record<string, string> = {}
-'あa いi うu えe おo かka きki くku けke こko さsa しshi すsu せse そso たta ちchi つtsu てte とto なna にni ぬnu ねne のno はha ひhi ふfu へhe ほho まma みmi むmu めme もmo やya ゆyu よyo らra りri るru れre ろro わwa をo んn がga ぎgi ぐgu げge ごgo ざza じji ずzu ぜze ぞzo だda ぢji づzu でde どdo ばba びbi ぶbu べbe ぼbo ぱpa ぴpi ぷpu ぺpe ぽpo ぁa ぃi ぅu ぇe ぉo'.split(' ').forEach(x => { RT[x[0]] = x.slice(1) })
-export function toRomaji(k: string) {
-  k = k.replace(/^こん(にち|ばん)は$/, 'こん$1わ')
-  const h = k.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 96)); let o = '', dbl = false
-  for (let i = 0; i < h.length; i++) {
-    const c = h[i], n = h[i + 1]
-    if (c === 'っ') { dbl = true; continue }
-    if (c === 'ー') { o += o.slice(-1); continue }
-    let r = RT[c] ?? c
-    if (n && 'ゃゅょ'.includes(n)) { const y = { ゃ: 'a', ゅ: 'u', ょ: 'o' }[n]!; r = /^(sh|ch|j)/.test(r) ? r.slice(0, -1) + y : r.slice(0, -1) + 'y' + y; i++ }
-    else if (n && 'ぁぃぇぉ'.includes(n) && r.length > 1) { r = r.slice(0, -1) + RT[n]; i++ }
-    if (dbl) { r = (r.startsWith('ch') ? 't' : r[0]) + r; dbl = false }
-    o += r
-  }
-  return o
-}
+export { toRomaji }

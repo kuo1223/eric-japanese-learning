@@ -70,7 +70,7 @@ const RM: Record<string, string> = {}
   const v = 'aiueo', add = (c: string, k: string) => [...k].forEach((x, i) => { if (x !== ' ') RM[c + v[i]] = x })
   add('', 'あいうえお'); add('k', 'かきくけこ'); add('s', 'さしすせそ'); add('t', 'たちつてと'); add('n', 'なにぬねの'); add('h', 'はひふへほ'); add('m', 'まみむめも'); add('y', 'や ゆ よ'); add('r', 'らりるれろ'); add('w', 'わ   を')
   add('g', 'がぎぐげご'); add('z', 'ざじずぜぞ'); add('d', 'だぢづでど'); add('b', 'ばびぶべぼ'); add('p', 'ぱぴぷぺぽ')
-  Object.assign(RM, { shi: 'し', chi: 'ち', tsu: 'つ', fu: 'ふ', ji: 'じ', sha: 'しゃ', shu: 'しゅ', sho: 'しょ', cha: 'ちゃ', chu: 'ちゅ', cho: 'ちょ', ja: 'じゃ', ju: 'じゅ', jo: 'じょ', '-': 'ー' })
+  Object.assign(RM, { shi: 'し', chi: 'ち', tsu: 'つ', fu: 'ふ', ji: 'じ', sha: 'しゃ', shu: 'しゅ', sho: 'しょ', cha: 'ちゃ', chu: 'ちゅ', cho: 'ちょ', ja: 'じゃ', ju: 'じゅ', jo: 'じょ', '-': 'ー', fa: 'ふぁ', fi: 'ふぃ', fe: 'ふぇ', fo: 'ふぉ', she: 'しぇ', che: 'ちぇ', je: 'じぇ', wi: 'うぃ', we: 'うぇ', thi: 'てぃ', dhi: 'でぃ' })
   for (const [c, k] of Object.entries({ k: 'き', g: 'ぎ', n: 'に', h: 'ひ', b: 'び', p: 'ぴ', m: 'み', r: 'り', s: 'し', t: 'ち', z: 'じ' })) for (const [a, y] of [['a', 'ゃ'], ['u', 'ゅ'], ['o', 'ょ']]) RM[c + 'y' + a] = k + y
 }
 /** 羅馬字轉平假名，供沒有日文鍵盤時作答。 */
@@ -86,3 +86,22 @@ export function romajiToHira(s: string): string {
   return out
 }
 export const normKana = (s: string) => toHira(romajiToHira(s.normalize('NFKC').replace(/[\s。、・]/g, '')))
+
+/* 假名轉羅馬字（平文式） */
+const RT: Record<string, string> = {}
+'あa いi うu えe おo かka きki くku けke こko さsa しshi すsu せse そso たta ちchi つtsu てte とto なna にni ぬnu ねne のno はha ひhi ふfu へhe ほho まma みmi むmu めme もmo やya ゆyu よyo らra りri るru れre ろro わwa をo んn がga ぎgi ぐgu げge ごgo ざza じji ずzu ぜze ぞzo だda ぢji づzu でde どdo ばba びbi ぶbu べbe ぼbo ぱpa ぴpi ぷpu ぺpe ぽpo ぁa ぃi ぅu ぇe ぉo'.split(' ').forEach(x => { RT[x[0]] = x.slice(1) })
+export function toRomaji(k: string) {
+  k = k.replace(/^こん(にち|ばん)は$/, 'こん$1わ')
+  const h = k.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 96)); let o = '', dbl = false
+  for (let i = 0; i < h.length; i++) {
+    const c = h[i], n = h[i + 1]
+    if (c === 'っ') { dbl = true; continue }
+    if (c === 'ー') { o += o.slice(-1); continue }
+    let r = RT[c] ?? c
+    if (n && 'ゃゅょ'.includes(n)) { const y = { ゃ: 'a', ゅ: 'u', ょ: 'o' }[n]!; r = /^(sh|ch|j)/.test(r) ? r.slice(0, -1) + y : r.slice(0, -1) + 'y' + y; i++ }
+    else if (n && 'ぁぃぇぉ'.includes(n) && r.length > 1) { r = r.slice(0, -1) + RT[n]; i++ }
+    if (dbl) { r = (r.startsWith('ch') ? 't' : r[0]) + r; dbl = false }
+    o += r
+  }
+  return o
+}

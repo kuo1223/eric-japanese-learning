@@ -12,7 +12,7 @@ import { LISTEN } from './kotoba/ask.ts'
 import type { Word } from './kotoba/parse.ts'
 import { Picture } from './kotoba/picture.tsx'
 import { kAnswer, kanaAnswer } from './kotoba/store.ts'
-import { askOf, same, say, shuffle } from './kotoba/words.tsx'
+import { askOf, LookFace, same, say, shuffle } from './kotoba/words.tsx'
 import { sayGrade } from './sents.ts'
 import { plan } from './stats.ts'
 import { Talk } from './today.tsx'
@@ -40,7 +40,7 @@ function wordQs(ws: Word[], n: number, look = false): Choice[] {
   return pick(ws, n).map(w => {
     const near = pick(ws.filter(x => x.theme === w.theme), 3, [w]), ops = shuffle([w, ...near, ...pick(ws, 3 - near.length, [w, ...near])])
     return { ask: look ? askOf(w) : '聽到的是哪張圖？', a: w.id, face: look ? <div className="kq"><Picture p={w.pic} /></div> : LISTEN[w.theme] && <p className="muted">{LISTEN[w.theme]}</p>, cls: 'two', hear: () => say(w), first: !look,
-      ops: ops.map((o, i) => look ? { k: o.id, show: <Ruby m={o.lemma.markup} /> } : { k: o.id, show: <Picture p={o.pic} />, label: `第 ${i + 1} 張圖` }), answer: ok => { kAnswer(w.id, ok); mark(look ? 'word' : 'listen', ok) }, after: <><p className="q"><Ruby m={w.lemma.markup} /></p><p>{w.lemma.zh}</p></> }
+      ops: ops.map((o, i) => look ? { k: o.id, show: <LookFace w={o} /> } : { k: o.id, show: <Picture p={o.pic} />, label: `第 ${i + 1} 張圖` }), answer: ok => { kAnswer(w.id, ok); mark(look ? 'word' : 'listen', ok) }, after: <><p className="q"><Ruby m={w.lemma.markup} /></p><p>{w.lemma.zh}</p></> }
   })
 }
 const kanaNote = (k: string) => { const i = kanaOf(units.find(u => u.kind !== 'alike' && kanaOf(u).some(x => x.k === k))!).find(x => x.k === k)!; return <><p className="q"><span lang="ja">{k}</span>　{rom(k)}</p>{i.word ? <p><span lang="ja">{i.word}</span>　{i.zh}</p> : <p>{i.zh}</p>}</> }

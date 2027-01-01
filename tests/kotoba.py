@@ -82,7 +82,7 @@ with sync_playwright() as p:
       if(['listen','hear','build'].includes(d.kind)){for(let n=0;!L.length&&n<200;n++)await S(5);if(!L.length)bad.push(['沒有發音',d])}
       if(document.documentElement.scrollWidth>innerWidth)bad.push(['橫向捲動',d]);
       if(d.kind==='build'){for(const m of d.a.match(/.[ゃゅょャュョァィェォ]?/g)){Q('.tiles2 button:not(:disabled)').find(x=>x.textContent===m).click();await S(0)}Q('button').find(x=>x.textContent==='拼好了').click()}
-      else{const o=Q('.kops button');if(o.length!==4||new Set(o.map(x=>d.kind==='listen'?x.innerHTML:x.textContent)).size!==4)bad.push(['選項',d,o.map(x=>x.textContent)]);o.find(x=>x.dataset.k===d.a).click()}
+      else{const o=Q('.kops button'),K=/[一-龥]/,leak=d.kind==='look'||d.kind==='read'?o.some(x=>K.test(x.textContent)):d.kind==='hear'?o.some(x=>x.querySelector('rt')||!K.test(x.textContent)):d.kind==='mean'&&K.test(document.querySelector('.kface').textContent);if(leak)bad.push(['選項露出答案',d,o.map(x=>x.textContent)]);if(o.length!==4||new Set(o.map(x=>d.kind==='listen'?x.innerHTML:x.textContent)).size!==4)bad.push(['選項',d,o.map(x=>x.textContent)]);o.find(x=>x.dataset.k===d.a).click()}
       for(let n=0;!document.querySelector('.fb')&&n<200;n++)await S(5);if(!document.querySelector('.fb').textContent.includes('答對了'))bad.push(['判定',d]);
       L.length=0;document.querySelector('.fb .main').click();await S(5)}
       return [bad,seq,document.querySelector('main').textContent.includes('全部答對')]}"""

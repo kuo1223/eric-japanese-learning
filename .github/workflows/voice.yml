@@ -1,0 +1,47 @@
+# 預錄日文：在 claude/ 開頭的分支改了教材或語音腳本，就把缺的音檔補齊，存回同一個分支。main 不會執行。
+name: voice
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['src/content/*.txt', 'src/kotoba/*.txt', 'scripts/voice-*', '.github/workflows/voice.yml']
+permissions: { contents: write }
+concurrency: { group: 'voice-${{ github.ref }}' }
+jobs:
+  clips:
+    runs-on: ubuntu-latest
+    strategy: { matrix: { shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          command -v ffmpeg || { sudo apt-get update -q; sudo apt-get install -yq ffmpeg; }
+          for p in 1 2 3 4; do docker run -d -p 127.0.0.1:5020$p:50021 voicevox/voicevox_nemo_engine:cpu-0.26.0 --host 0.0.0.0 --cpu_num_threads 1; done
+          for p in 1 2 3 4; do for i in $(seq 60); do curl -sf http://127.0.0.1:5020$p/version && break; sleep 2; done; done
+          node --experimental-strip-types --no-warnings scripts/voice-list.ts > /tmp/list.json
+      - run: python3 scripts/voice-make.py http://127.0.0.1:50201,http://127.0.0.1:50202,http://127.0.0.1:50203,http://127.0.0.1:50204 < /tmp/list.json
+        env: { VOICE_SHARD: '${{ matrix.shard }}/20' }
+      - run: mkdir -p /tmp/voice-clips && tar -C /tmp -cf /tmp/clips.tar voice-clips
+      - uses: actions/upload-artifact@v4
+        with: { name: 'clips-${{ matrix.shard }}', path: /tmp/clips.tar, retention-days: 1, compression-level: 0 }
+  pack:
+    needs: clips
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          command -v ffmpeg || { sudo apt-get update -q; sudo apt-get install -yq ffmpeg; }
+          for p in 1 2 3 4; do docker run -d -p 127.0.0.1:5020$p:50021 voicevox/voicevox_nemo_engine:cpu-0.26.0 --host 0.0.0.0 --cpu_num_threads 1; done
+          for p in 1 2 3 4; do for i in $(seq 60); do curl -sf http://127.0.0.1:5020$p/version && break; sleep 2; done; done
+          node --experimental-strip-types --no-warnings scripts/voice-list.ts > /tmp/list.json
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/parts }
+      - run: |
+          for f in /tmp/parts/*/clips.tar; do tar -C /tmp -xf "$f"; done
+          python3 scripts/voice-make.py http://127.0.0.1:50201,http://127.0.0.1:50202,http://127.0.0.1:50203,http://127.0.0.1:50204 < /tmp/list.json
+          git add public/voice
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm '補齊預錄日文音檔'
+          git pull -q --rebase && git push

@@ -5,7 +5,7 @@ import { spoken, type Token } from './lib/content.ts'
 import { parseGame, type Level, type Scene } from './lib/game.ts'
 import { checkOrder, chunks, orderQ, type Question } from './lib/quiz.ts'
 import { speak, stop } from './lib/speech.ts'
-import { mark, useStore } from './lib/store.ts'
+import { loadStars, mark, saveStars, useStore } from './lib/store.ts'
 import { lessons, parsed, themes } from './kotoba/content.ts'
 import { kanaOf, kata, make, others, rom, sayK, units } from './kotoba/kana.tsx'
 import { LISTEN } from './kotoba/ask.ts'
@@ -20,9 +20,8 @@ import { App, Bar, Icon, Ruby, useApp } from './ui.tsx'
 
 const game = parseGame(raw, parsed.lex), { tiers } = game; if (game.errors.length) console.warn(game.errors)
 export const levels = tiers.flatMap(t => t.levels)
-/** 星星只記在這台裝置，不算學習進度，也不進備份 */
-const KEY = 'game24', load = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') } catch { return {} } }
-const save = (n: number, v: number) => { const o = load(); if ((o[n] ?? 0) < v) try { localStorage.setItem(KEY, JSON.stringify({ ...o, [n]: v })) } catch { /* 無法儲存時照樣可以玩 */ } }
+/** 星星只記在這台裝置，跟著日文日和的備份一起匯出 */
+const load = loadStars, save = (n: number, v: number) => { const o = load(); if ((o[n] ?? 0) < v) saveStars({ ...o, [n]: v }) }
 /** 每個階段的第一級永遠開放，已經會的人可以直接從後面開始；其他要先過前一級 */
 const isOpen = (got: Record<string, number>, n: number) => tiers.some(t => t.levels[0].n === n) || got[n - 1] > 0
 /** 失誤 1 次以內三顆星、3 次兩顆、5 次一顆，再多就要重新挑戰 */

@@ -146,13 +146,17 @@ with sync_playwright() as p:
     go('config'); lg = g.locator('#log-sec'); ok('開發歷程：最新階段展開，其他收合', lg.locator('details').count() >= 4 and lg.locator('details[open]').count() == 1 and lg.locator('details').first.get_attribute('open') is not None)
     ok('開發歷程第一筆就是目前版本', '版本 ' + lg.locator('.log b').first.inner_text()[1:] + '｜' in g.inner_text('body')); lg.locator('summary').last.click(); ok('可展開最早的紀錄', lg.get_by_text('V1.0.0').is_visible()); lg.locator('summary').last.click()
     go('config'); shot('config', True)
+    S = lambda: json.loads(g.evaluate("localStorage.getItem('game24')||'{}'")); setS = lambda o: g.evaluate('o=>localStorage.setItem("game24",JSON.stringify(o))', o); setS({'1': 3, '2': 2})
     with g.expect_download() as d: g.get_by_role('button', name='匯出 JSON 備份').click()
     f = d.value.path(); before = st(); J = json.load(open(f)); ok('匯出備份檔', J['data']['custom'] == before['custom'])
     g.get_by_role('button', name='清除全部學習資料').click(); g.get_by_role('button', name='確定清除').click(); g.wait_for_timeout(200); ok('清除資料', st()['custom'] == [])
     g.fill('#paste', '{"app":"x"}'); g.get_by_role('button', name='讀取貼上的內容').click(); ok('拒絕錯誤備份', '不是本 App 的備份檔' in g.inner_text('main')); g.fill('#paste', '')
-    g.set_input_files('#backup-file', {'name': 'b.json', 'mimeType': 'application/json', 'buffer': open(f, 'rb').read()}); g.get_by_role('button', name='還原並取代').click(); g.wait_for_timeout(300); a = st(); ok('還原後完全一致', all(a[k] == before[k] for k in ['custom', 'srs', 'fav', 'done', 'wrong', 'plan', 'settings']), '')
-    old = json.loads(open(f).read()); old['data']['settings'] = {'goal': 15, 'theme': 'auto', 'size': 1, 'voice': '', 'rate': 1, 'romaji': False, 'mode': 'challenge', 'level': 'n5'}
+    setS({'1': 1}); g.set_input_files('#backup-file', {'name': 'b.json', 'mimeType': 'application/json', 'buffer': open(f, 'rb').read()}); g.get_by_role('button', name='還原並取代').click(); g.wait_for_timeout(300); a = st(); ok('還原後完全一致', all(a[k] == before[k] for k in ['custom', 'srs', 'fav', 'done', 'wrong', 'plan', 'settings']), '')
+    ok('闖關星星一起還原', J['stars'] == {'1': 3, '2': 2} == S() and 'stars' not in st(), S()); g.get_by_role('button', name='復原').click(); g.wait_for_timeout(200); ok('復原還原時星星也回到原樣', S() == {'1': 1}, S())
+    bad = json.loads(open(f).read()); bad['stars'] = {'1': 9}; g.fill('#paste', json.dumps(bad)); g.get_by_role('button', name='讀取貼上的內容').click(); ok('擋下損壞的星星', '備份內容不完整' in g.inner_text('main') and S() == {'1': 1})
+    old = json.loads(open(f).read()); del old['stars']; old['data']['settings'] = {'goal': 15, 'theme': 'auto', 'size': 1, 'voice': '', 'rate': 1, 'romaji': False, 'mode': 'challenge', 'level': 'n5'}
     g.fill('#paste', json.dumps(old)); g.get_by_role('button', name='讀取貼上的內容').click(); g.get_by_role('button', name='還原並取代').click(); g.wait_for_timeout(300); x = st()['settings']; ok('舊版備份可還原並轉換設定', x['goal'] == 15 and x['ruby'] is False and x['zh'] is False and 'mode' not in x, x)
+    ok('舊備份保留現有星星', S() == {'1': 1}, S())
     # 深色
     g.get_by_role('button', name='深色').click(); go('home'); shot('home-dark', True); go('config'); g.get_by_role('button', name='跟隨系統').click()
     # 關閉後保留、離線

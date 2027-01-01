@@ -102,9 +102,16 @@ export function answered(q: Question, ok: boolean) {
   return set({ wrong, srs })
 }
 
-export const exportJson = () => JSON.stringify({ app: DB, version: 1, exportedAt: new Date().toISOString(), data: state }, null, 1)
+/** 闖關星星：存在 localStorage，不在資料庫裡；備份時另外放在 stars */
+export type Stars = Record<string, number>
+export type Backup = State & { stars?: Stars }
+const STARS = 'game24'
+export const loadStars = (): Stars => { try { const o = JSON.parse(localStorage.getItem(STARS) ?? '{}'); return obj(o) ? o : {} } catch { return {} } }
+export const saveStars = (o: Stars) => { try { localStorage.setItem(STARS, JSON.stringify(o)) } catch { /* 無法儲存時照樣可以玩 */ } }
+
+export const exportJson = () => JSON.stringify({ app: DB, version: 1, exportedAt: new Date().toISOString(), data: state, stars: loadStars() }, null, 1)
 const obj = (x: unknown): x is Record<string, any> => !!x && typeof x === 'object' && !Array.isArray(x)
-export function parseBackup(text: string): State {
+export function parseBackup(text: string): Backup {
   let j: any; try { j = JSON.parse(text) } catch { throw new Error('檔案不是有效的 JSON，請確認選到正確的備份檔。') }
   if (j?.app !== DB || !obj(j.data)) throw new Error('這不是本 App 的備份檔。')
   if (j.version > 1) throw new Error('備份來自較新版本，請先更新 App。')
@@ -117,8 +124,9 @@ export function parseBackup(text: string): State {
   const path = d.path === undefined || obj(d.path) && all(d.path.done, num), skill = d.skill === undefined || all(d.skill, v => str(v) && /^[01]*$/.test(v))
   const check = d.check === undefined || all(d.check, v => obj(v) && num(v.at) && num(v.ok) && num(v.n))
   const tests = d.tests === undefined || Array.isArray(d.tests) && d.tests.every((v: any) => obj(v) && num(v.at) && obj(v.part) && Object.keys(v.part).length > 0 && all(v.part, x => Array.isArray(x) && num(x[0]) && num(x[1]) && x[1] > 0))
-  if (!good || !hard || !path || !skill || !check || !tests) throw new Error('備份內容不完整，沒有變更任何資料。')
-  /* 舊備份沒有不熟複習區、主線、強弱項、抽查和測驗，還原時保留這台裝置現有的 */
-  return merge({ ...Object.fromEntries(KEYS.map(k => [k, d[k]])), hard: d.hard ?? state.hard, path: d.path ?? state.path, skill: d.skill ?? state.skill, check: d.check ?? state.check, tests: d.tests ?? state.tests })
+  const stars = j.stars === undefined || obj(j.stars) && Object.entries(j.stars).every(([k, v]) => /^\d+$/.test(k) && [1, 2, 3].includes(v as number))
+  if (!stars || !good || !hard || !path || !skill || !check || !tests) throw new Error('備份內容不完整，沒有變更任何資料。')
+  /* 舊備份沒有不熟複習區、主線、強弱項、抽查、測驗和闖關星星，還原時保留這台裝置現有的 */
+  return { ...merge({ ...Object.fromEntries(KEYS.map(k => [k, d[k]])), hard: d.hard ?? state.hard, path: d.path ?? state.path, skill: d.skill ?? state.skill, check: d.check ?? state.check, tests: d.tests ?? state.tests }), ...(j.stars && { stars: j.stars }) }
 }
-export async function replaceAll(s: State) { state = s; emit(); await persist(KEYS) }
+export async function replaceAll({ stars, ...s }: Backup) { if (stars) saveStars(stars); state = s; emit(); await persist(KEYS) }

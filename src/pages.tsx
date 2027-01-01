@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { basic, C, COURSES, itemOf, items, kanaLessons, KIND, lessonOf, readings, segment, toKata, type Item } from './lib/data.ts'
-import { addSrs, bump, dayKey, due, dropSrs, exportJson, fresh, get, parseBackup, replaceAll, set, setting, storageError, useStore, type Custom, type State } from './lib/store.ts'
+import { addSrs, bump, dayKey, due, dropSrs, exportJson, fresh, get, loadStars, parseBackup, replaceAll, set, setting, storageError, useStore, type Backup, type Custom, type State } from './lib/store.ts'
 import { answered } from './lib/store.ts'
 import { build, checkOrder, shuffle, TYPES, type Question } from './lib/quiz.ts'
 import { normKana, surfaceOf, type Lemma } from './lib/japanese.ts'
@@ -180,12 +180,12 @@ const LOG = parseChangelog(changelog)
 const Changelog = () => <section id="log-sec"><h2>開發歷程</h2>{LOG.stages.map((g, i) => { const a = g.items.at(-1)!.date, b = g.items[0].date, d = (x: string) => x.slice(5).replace('-', '/'); return <details key={g.name} open={!i}><summary>{g.name}<span className="muted">{a.slice(0, 4)}/{d(a)}{a !== b && '－' + d(b)}</span></summary><ul className="log">{g.items.map(r => <li key={r.v}><b>V{r.v}</b><span className="muted">{d(r.date)}</span><p>{r.text}</p></li>)}</ul></details> })}</section>
 
 export function Settings() {
-  const s = useStore(), x = s.settings, { toast } = useApp(), file = useRef<HTMLInputElement>(null), [pend, setP] = useState<State | null>(null), [err, setErr] = useState(''), [paste, setPaste] = useState(''), [wipe, setW] = useState(false), voices = useVoices(), sp = useSpeech(), framed = self !== top
+  const s = useStore(), x = s.settings, { toast } = useApp(), file = useRef<HTMLInputElement>(null), [pend, setP] = useState<Backup | null>(null), [err, setErr] = useState(''), [paste, setPaste] = useState(''), [wipe, setW] = useState(false), voices = useVoices(), sp = useSpeech(), framed = self !== top
   const read = (t: string) => { try { setP(parseBackup(t)); setErr('') } catch (e) { setP(null); setErr((e as Error).message) } }
   const out = async () => { const name = `日文學習備份-${dayKey()}.json`, f = new File([exportJson()], name, { type: 'application/json' })
     try { if (/iPhone|iPad/.test(navigator.userAgent) && navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return } } catch (e) { if ((e as Error).name === 'AbortError') return }
     const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('已送出備份檔下載') }
-  const swap = (n: State, m: string) => { const o = get(); stop(); replaceAll(n); setP(null); setPaste(''); setW(false); toast(m, () => replaceAll(o)) }
+  const swap = (n: Backup, m: string) => { const o = { ...get(), stars: loadStars() }; stop(); replaceAll(n); setP(null); setPaste(''); setW(false); toast(m, () => replaceAll(o)) }
   return <><h1>設定</h1><Version />
     <section><h2>學習</h2><h3>每日目標</h3><Seg label="每日目標" value={x.goal} set={v => setting({ goal: v })} items={[[5, '5 分'], [10, '10 分'], [15, '15 分'], [30, '30 分']]} /><h3>目前程度</h3><Seg label="目前程度" value={x.level} set={v => setting({ level: v })} items={COURSES.map(c => [c.id, c.name])} /><p className="muted">影響首頁推薦的下一課與今日短文。</p></section>
     <section id="voice-sec"><h2>語音</h2><p className={sp.error || !voices.length ? 'err' : 'box'} role="status">{sp.error || (voices.length ? `已找到 ${voices.length} 個日文聲線，可以播放。` : '還沒有偵測到日文聲線。')}</p><h3>日文聲音</h3><Voices /><h3>播放速度</h3><Seg label="播放速度" value={x.rate} set={v => setting({ rate: v })} items={[[.5, '0.5×'], [.75, '0.75×'], [1, '1.0×']]} /><button onClick={() => speak('この壁の仕上げは木材です。')}><Icon n="play" fill />試聽</button><p className="muted">iPhone 沒有聲音時：確認側邊靜音開關已關閉、音量已調高，並暫停其他正在播放的 App，再按一次試聽。</p></section>
@@ -198,7 +198,7 @@ export function Settings() {
       {framed && <p className="muted">這是試用預覽，不能下載檔案，請用「複製備份內容」。</p>}
       <label>或貼上備份內容<textarea id="paste" rows={3} value={paste} onChange={e => setPaste(e.target.value)} /></label>{paste.trim() && <button onClick={() => read(paste)}>讀取貼上的內容</button>}
       {err && <p className="err" role="alert">{err}</p>}
-      {pend && <div className="box"><p>備份內有 {Object.keys(pend.done).length} 課完成、{Object.keys(pend.srs).length} 張複習卡、{pend.custom.length} 筆自訂教材。還原會取代這台裝置目前的資料。</p><div className="row"><button className="main" onClick={() => swap(pend, '已還原備份')}>還原並取代</button><button onClick={() => setP(null)}>取消</button></div></div>}</section>
+      {pend && <div className="box"><p>備份內有 {Object.keys(pend.done).length} 課完成、{Object.keys(pend.srs).length} 張複習卡、{pend.custom.length} 筆自訂教材{pend.stars && `、闖關 ${Object.values(pend.stars).reduce((a, b) => a + b, 0)} 顆星`}。還原會取代這台裝置目前的資料。</p><div className="row"><button className="main" onClick={() => swap(pend, '已還原備份')}>還原並取代</button><button onClick={() => setP(null)}>取消</button></div></div>}</section>
     <section><h2>加入 iPhone 主畫面</h2><ol><li>用 Safari 開啟正式網址。</li><li>點「分享」，選「加入主畫面」。</li><li>從主畫面開啟一次並保持連線，等畫面載入完成後即可離線使用。</li></ol><p className="muted">主畫面 App 和 Safari 的進度可能分開儲存，建議固定從主畫面開啟。</p></section>
     <section><h2>其他學習網頁</h2><div className="row wrap"><a className="btn" href="./kotoba/index.html"><Icon n="kids" />基礎單字</a><a className="btn" href="./kotoba/index.html#grammar"><Icon n="course" />基礎文法</a><a className="btn" href="./kotoba/index.html#phrases"><Icon n="phrase" />常用短句</a></div></section>
     <section><h2>清除資料</h2>{wipe ? <div className="box"><p>會清除這台裝置的進度、收藏、錯題、不熟複習區和自訂教材。</p><div className="row"><button className="danger" onClick={() => swap(fresh(), '已清除全部資料')}>確定清除</button><button onClick={() => setW(false)}>取消</button></div></div> : <button onClick={() => setW(true)}>清除全部學習資料</button>}</section>

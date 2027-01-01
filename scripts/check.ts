@@ -47,7 +47,11 @@ console.log(c.errors.length ? e.join('\n') + `\n共 ${c.errors.length} 個問題
     if (s.t === 'kana' ? !kn.units.some(u => u.id === s.id) : s.t === 'gram' ? !g.lessons.some(l => l.id === s.id) : s.t === 'lesson' ? !c.lessons.some(l => l.id === s.id) : !th?.ready || s.b > th.words.length) e.push(`主線 ${d.id} 找不到內容：${s.t}:${s.id}`)
   }
   for (const l of g.lessons) if (!pl.weeks.some(w => w.days.some(d => d.steps.some(s => s.t === 'gram' && s.id === l.id)))) e.push('主線沒有排到文法：' + l.id)
-  console.log('四週主線', pl.weeks.map(w => `${w.zh} ${w.days.length} 天`).join('、'))
+  /* 闖關：每週主線都要有一關，情境圖要存在 */
+  const { parseGame } = await import('../src/lib/game.ts'), gm = parseGame(r('game.txt'), t.lex); e.push(...gm.errors)
+  for (const w of pl.weeks) if (!gm.stages.some(x => x.n === w.n)) e.push('闖關缺少第 ' + w.n + ' 關'); for (const x of gm.stages) if (!has(x.pic) || !pl.weeks.some(w => w.n === x.n)) e.push('闖關找不到圖或週次：' + x.n)
+  console.log('闖關', gm.stages.length, '關')
+  console.log('每週主線', pl.weeks.map(w => `${w.zh} ${w.days.length} 天`).join('、'))
   console.log(e.length ? e.join('\n') : '子站檢查通過'); if (e.length) process.exitCode = 1
 }
 /* 開發歷程：每次更新版本都要有紀錄 */

@@ -165,20 +165,20 @@ npm run build    # 檢查教材、型別並建置到 dist
 
 ## 測試
 
-`tests/e2e.py` 使用 Playwright 和模擬語音：
+`tests/` 用 Playwright 和模擬語音操作真正的網頁。一次跑完（平行執行，約 4 分鐘，失敗的會單獨重跑一次）：
 
 ```bash
-npm run build && npx vite preview --port 8123
-python tests/e2e.py http://localhost:8123/ 截圖資料夾
-python tests/kotoba.py http://localhost:8123/ 截圖資料夾
-python tests/hard.py http://localhost:8123/ 截圖資料夾
-python tests/today.py http://localhost:8123/ 截圖資料夾
-python tests/home.py http://localhost:8123/ 截圖資料夾
-python tests/keep.py http://localhost:8123/ 截圖資料夾
-python tests/loop.py http://localhost:8123/ 截圖資料夾
-python tests/seg.py http://localhost:8123/ 截圖資料夾
-python tests/typing_.py http://localhost:8123/ 截圖資料夾
+pip install playwright && playwright install chromium
+npm run build && python tests/run.py
+python tests/run.py home today   # 只跑其中幾項
+```
+
+推送到 `main` 時，GitHub Actions 會先跑這一套，通過才部署。`tests/game*.py` 會自動納入。另外要自己跑的有：
+
+```bash
 PIN=密碼 python tests/admin.py http://localhost:8123/ 截圖資料夾
+python tests/update.py 舊版dist 新版dist 截圖資料夾
+NODE_PATH=$(npm root -g) node tests/landscape.mjs
 ```
 
 ## 已知限制

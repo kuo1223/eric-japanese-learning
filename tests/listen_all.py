@@ -1,6 +1,6 @@
 """逐一檢查每個單元的連續聽：每個項目的朗讀內容與版面。
 用法：python tests/listen_all.py http://localhost:8123/ 截圖資料夾 main|kotoba"""
-import sys, re
+import sys, re, pathlib
 from playwright.sync_api import sync_playwright
 URL, SHOT, SITE = sys.argv[1], sys.argv[2], sys.argv[3]
 MOCK = """window.L=[];window.ZH=true;window.WL=0;window.MUTE=false;(()=>{let q=0,cur;const s=speechSynthesis;
@@ -13,6 +13,7 @@ Object.defineProperty(s,'speaking',{get:()=>!!cur});
 Object.defineProperty(navigator,'wakeLock',{value:{request:async()=>{WL++;return{released:false,release:async function(){if(!this.released){this.released=true;WL--}}}}}});
 let hid=false;Object.defineProperty(document,'hidden',{get:()=>hid});window.HIDE=h=>{hid=h;document.dispatchEvent(new Event('visibilitychange'))}})()"""
 bad = []; units = total = 0
+THEMES = re.findall(r'^# (\w+)\|', (pathlib.Path(__file__).parent.parent / 'src/kotoba/themes.txt').read_text(encoding='utf8'), re.M)  # 從教材算，新增主題會自動納入
 SHOTS = {'g-g8', 'k-h1', 'k-t5', 'k-x1', 'k-t6', 'theme-count', 'lesson-w1', 'lesson-r15', 'lesson-hira1', 'lesson-t1'}
 with sync_playwright() as p:
     b = p.chromium.launch(); cx = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True); cx.add_init_script(MOCK); g = cx.new_page()
@@ -24,12 +25,11 @@ with sync_playwright() as p:
             for i in range(n):
                 g.locator('main .les button.grow').nth(i).click(); g.wait_for_timeout(30); h = g.evaluate('location.hash.slice(1)'); hs.append(h); g.evaluate(f"location.hash='course-{c}'"); g.wait_for_timeout(60)
     else:
-        g.goto(URL + 'kotoba/index.html'); g.wait_for_selector('.khero'); hs = []
-        for h in ['home', 'grammar', 'kana']:
+        g.goto(URL + 'kotoba/index.html'); g.wait_for_selector('.khero'); hs = [f'theme-{m}' for m in THEMES]
+        for h in ['grammar', 'kana']:
             g.evaluate(f"location.hash='{h}'"); g.wait_for_timeout(150)
-            if h == 'home': hs += ['theme-' + x for x in g.evaluate("[...new Set([...document.querySelectorAll('main .tlinks a[href^=\"#theme-\"]')].map(a=>a.hash.slice(7)))]")]
-            else: hs += [('g-g%d' if h == 'grammar' else '%d') % (i + 1) for i in range(g.locator('.les').count())] if h == 'grammar' else [f'k-h{i}' for i in range(1, 7)] + [f'k-t{i}' for i in range(1, 7)] + ['k-x1', 'k-x2']
-    hs = list(dict.fromkeys(hs)); want = 81 if SITE == 'main' else 54
+            hs += [('g-g%d' if h == 'grammar' else '%d') % (i + 1) for i in range(g.locator('.les').count())] if h == 'grammar' else [f'k-h{i}' for i in range(1, 7)] + [f'k-t{i}' for i in range(1, 7)] + ['k-x1', 'k-x2']
+    hs = list(dict.fromkeys(hs)); want = 81 if SITE == 'main' else len(THEMES) + 12 + 14
     if len(hs) != want: bad.append(('單元數', len(hs), want))
     g.evaluate("location.hash='config'"); g.wait_for_timeout(200); g.get_by_role('group', name='提示音').get_by_role('button', name='關').click(); g.wait_for_timeout(200)
     for h in hs:

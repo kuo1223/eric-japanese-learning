@@ -14,6 +14,15 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run build
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk fonts-noto-color-emoji
+      - run: pip install playwright && playwright install --with-deps chromium
+      - name: 操作測試
+        run: python tests/run.py
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: test-logs, path: test-logs }
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }

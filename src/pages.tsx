@@ -10,7 +10,7 @@ import { parseGroups } from './lib/groups.ts'
 import { search } from './lib/search.ts'
 import groupsRaw from './content/groups.txt?raw'
 import changelog from './content/changelog.txt?raw'
-import { speak, stop, useSpeech, useVoices } from './lib/speech.ts'
+import { listenOpen, speak, stop, useSpeech, useVoices } from './lib/speech.ts'
 import { Bar, Icon, lemmaToken, ListenBtns, ListenOpts, ListenView, LoopBtn, PlayBar, Rate, ReadOpts, Ruby, Seg, SentenceRow, Tokens, useApp, Voices, Zh } from './ui.tsx'
 import { Version } from './update.tsx'
 import { HardLink } from './hard.tsx'
@@ -132,21 +132,26 @@ const CATS = ['上課筆記', '旅遊', '室內設計', '施工']
 const GROUPS = parseGroups(groupsRaw, C.lex).groups, MINE: Record<string, string> = { 旅遊: 'trip', 室內設計: 'mat', 施工: 'site' }
 const blank = { kind: 'word' as const, ja: '', kana: '', zh: '', note: '', cat: '上課筆記' }
 export function Words() {
-  const s = useStore(), { open, go } = useApp(), [tab, setTab] = useState<'all' | 'fav' | 'srs' | 'mine'>('all'), [f, setF] = useState(''), [n, setN] = useState(60), [cat, setCat] = useState(''), [pick, setPick] = useState(false), mine = useMemo(() => customLemmas(s), [s.custom])
+  const s = useStore(), { open, go } = useApp(), [tab, setTab] = useState<'all' | 'fav' | 'srs' | 'mine'>('all'), [f, setF] = useState(''), [n, setN] = useState(60), [cat, setCat] = useState(''), [pick, setPick] = useState(false), [own, setOwn] = useState(false), [sel, setSel] = useState<Record<string, 1>>({}), mine = useMemo(() => customLemmas(s), [s.custom])
   const groups = useMemo(() => { const g = GROUPS.map(x => ({ ...x, ids: new Set(x.ids) })); for (const c of s.custom) if (c.kind === 'word') { const id = MINE[c.cat] ?? 'my:' + c.cat; let x = g.find(y => y.id === id || y.name === c.cat); if (!x) g.push(x = { id, name: c.cat, kind: '我的教材', ids: new Set() }); x.ids.add('custom:' + c.id) } return g }, [s.custom])
   const base = useMemo(() => { const all = [...mine, ...C.lex.values()]; return tab === 'fav' ? all.filter(l => s.fav[l.id]) : tab === 'srs' ? [...C.lex.values()].filter(l => s.srs['w:' + l.id]) : all }, [mine, tab, s.fav, s.srs])
   const q = f.trim(), cur = groups.find(g => g.id === cat), found = useMemo(() => search(base, q), [base, q]), hit = cur ? found.filter(l => cur.ids.has(l.id)) : found
-  const choose = (id: string) => { setCat(id); setPick(false); setN(60); scrollTo(0, 0) }
+  /* 連續播放：全選是畫面上列出的字，自選是勾選的字。勾選在搜尋時保留，換分類就重新選 */
+  const chosen = own ? base.filter(l => sel[l.id]) : hit, flip = (id: string) => { const x = { ...sel }; if (x[id]) delete x[id]; else x[id] = 1; setSel(x) }
+  const playBtn = <button className="main grow" disabled={!chosen.length} onClick={() => listenOpen('words/0', chosen.map(wordItem))}><Icon n="ear" />連續播放{chosen.length > 0 && ` ${chosen.length} 個`}</button>
+  const choose = (id: string) => { setSel({}); setCat(id); setPick(false); setN(60); scrollTo(0, 0) }
   const when = (d: number) => d <= Date.now() ? '現在可複習' : `${new Date(d).getMonth() + 1}/${new Date(d).getDate()} 複習`
-  return <><h1>單字庫</h1><Seg label="單字庫分類" value={tab} set={v => { setTab(v); setN(60) }} items={[['all', '全部'], ['fav', '收藏'], ['srs', '複習'], ['mine', '我的教材']]} />
+  return <ListenView id="words" name={own ? '自選單字' : cur?.name ?? '單字庫'} items={chosen.map(wordItem)} whole><h1>單字庫</h1><Seg label="單字庫分類" value={tab} set={v => { setTab(v); setSel({}); setN(60) }} items={[['all', '全部'], ['fav', '收藏'], ['srs', '複習'], ['mine', '我的教材']]} />
     {tab === 'mine' ? <Mine /> : <><input id="find" type="search" aria-label="搜尋單字" placeholder="搜尋日文、羅馬拼音或中文" autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} value={f} onChange={e => { setF(e.target.value); setN(60) }} />
       <button className={'gpick' + (cur ? ' on' : '')} aria-expanded={pick} onClick={() => setPick(!pick)}><span>分類：<b>{cur?.name ?? '全部'}</b></span><Icon n={pick ? 'up' : 'down'} /></button>
       {pick && <div className="gbox"><button aria-pressed={!cur} onClick={() => choose('')}>全部 <small>{base.length}</small></button>{[...new Set(groups.map(g => g.kind))].map(k => <div key={k} role="group" aria-label={k}><h3>{k}</h3><div className="row wrap">{groups.filter(g => g.kind === k).map(g => { const c = base.filter(l => g.ids.has(l.id)).length; return <button key={g.id} disabled={!c} aria-pressed={g.id === cat} onClick={() => choose(g.id)}>{g.name} <small>{c}</small></button> })}</div></div>)}<p className="muted">同一個字可能出現在好幾個分類。</p></div>}
       {tab === 'srs' && due(s).length > 0 && <button className="main" onClick={() => go('review')}>複習到期的 {due(s).length} 張</button>}
       <div className="row"><p className="muted grow">{hit.length} 個詞</p><ReadOpts only="zh" /></div>
-      {hit.length ? <ul className="list">{hit.slice(0, n).map(l => <li className="les" key={l.id}><button className="grow" data-word onClick={e => open(lemmaToken(l), e.currentTarget)}><span><span className="t"><Ruby m={l.markup} /></span><span className="muted">{s.settings.zh && l.zh}{s.settings.zh && tab === 'srs' && '｜'}{tab === 'srs' && when(s.srs['w:' + l.id].due)}</span></span></button><button className="ic" aria-label={'播放 ' + l.surface} onClick={() => speak(l.say)}><Icon n="play" fill /></button></li>)}</ul> : <p>{cur && base.length ? `「${cur.name}」裡沒有符合的單字。` : tab === 'fav' && !q ? '還沒有收藏。閱讀時點單字，再按「收藏」。' : tab === 'srs' && !q ? '還沒有複習單字。完成單字課後會自動加入。' : '找不到符合的單字。可以到「我的教材」自行新增。'}</p>}
+      {hit.length > 0 && <div className="row wplay"><Seg label="要聽哪些單字" value={own ? 1 : 0} set={v => setOwn(!!v)} items={[[0, '全選'], [1, '自選']]} />{own ? <span className="muted">勾選要聽的字</span> : playBtn}</div>}
+      {hit.length ? <ul className="list">{hit.slice(0, n).map(l => <li className="les" key={l.id}><button className="grow" data-word={own ? undefined : true} role={own ? 'checkbox' : undefined} aria-checked={own ? !!sel[l.id] : undefined} onClick={e => own ? flip(l.id) : open(lemmaToken(l), e.currentTarget)}>{own && <span className={'dot' + (sel[l.id] ? ' ok' : '')}>{sel[l.id] ? <Icon n="check" /> : null}</span>}<span><span className="t"><Ruby m={l.markup} /></span><span className="muted">{s.settings.zh && l.zh}{s.settings.zh && tab === 'srs' && '｜'}{tab === 'srs' && when(s.srs['w:' + l.id].due)}</span></span></button><button className="ic" aria-label={'播放 ' + l.surface} onClick={() => speak(l.say)}><Icon n="play" fill /></button></li>)}</ul> : <p>{cur && base.length ? `「${cur.name}」裡沒有符合的單字。` : tab === 'fav' && !q ? '還沒有收藏。閱讀時點單字，再按「收藏」。' : tab === 'srs' && !q ? '還沒有複習單字。完成單字課後會自動加入。' : '找不到符合的單字。可以到「我的教材」自行新增。'}</p>}
       {hit.length > n && <button onClick={() => setN(n + 100)}>顯示更多</button>}
-      {cur && q && found.length > hit.length && <button onClick={() => choose('')}>在全部分類找到 {found.length} 個，看全部</button>}</>}</>
+      {cur && q && found.length > hit.length && <button onClick={() => choose('')}>在全部分類找到 {found.length} 個，看全部</button>}
+      {own && <div className="bar"><div className="row"><button disabled={!chosen.length} onClick={() => setSel({})}>清除</button>{playBtn}</div></div>}</>}</ListenView>
 }
 function Mine() {
   const s = useStore(), { toast } = useApp(), [d, setD] = useState<Omit<Custom, 'id' | 'at'>>(blank), [ed, setEd] = useState(''), [show, setShow] = useState(!s.custom.length), [cat, setCat] = useState(''), lem = useMemo(() => customLemmas(s), [s.custom]), top = useRef<HTMLFormElement>(null)

@@ -51,7 +51,7 @@ export const need = (x: SkillInfo) => MIN - x.n
 const chars = units.filter(u => u.kind === 'char').flatMap(u => u.rows.flatMap(r => r.items.map(i => i.k)))
 /** 整體進度 */
 export const totals = (s: State, k: KState) => [
-  { name: '四週主線', v: days.filter(d => s.path.done[d.id]).length, of: days.length, unit: '天' }, { name: '五十音', v: chars.filter(c => level(k, c) === 'good').length, of: chars.length, unit: '個' },
+  { name: '每週主線', v: days.filter(d => s.path.done[d.id]).length, of: days.length, unit: '天' }, { name: '五十音', v: chars.filter(c => level(k, c) === 'good').length, of: chars.length, unit: '個' },
   { name: '基礎單字', v: vocab.filter(w => k.srs[w.id]).length, of: vocab.length, unit: '個' }, { name: '基礎文法', v: lessons.filter(l => k.gram[l.id]).length, of: lessons.length, unit: '課' },
   { name: '常用短句', v: phrases.filter(w => k.srs[w.id]).length, of: phrases.length, unit: '句' }]
 

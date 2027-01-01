@@ -1,7 +1,10 @@
 """ことば小学校 端對端測試。用法同 e2e.py"""
-import sys, json, re
+import sys, json, re, pathlib
 from playwright.sync_api import sync_playwright
 URL, SHOT = sys.argv[1], sys.argv[2]
+SRC = pathlib.Path(__file__).parent.parent / 'src/kotoba'  # 數量從教材算，新增教材不必改測試
+BLK = [b.split('\n') for b in re.split(r'^# ', (SRC / 'themes.txt').read_text(encoding='utf8'), flags=re.M)[1:]]; TH = [b for b in BLK if '|常用短句' not in b[0]]
+NT, NW = len(TH), sum(1 for b in TH for x in b[1:] if x.strip() and not x.startswith('//')); NG = len(re.findall(r'^# ', (SRC / 'grammar.txt').read_text(encoding='utf8'), re.M))
 MOCK = """window.L=[];window.NOVOICE=false;(()=>{let q=0,cur;const s=speechSynthesis;
 s.getVoices=()=>[{name:'Kyoko',lang:'ja-JP',voiceURI:'kyoko'},{name:'Otoya',lang:'ja-JP',voiceURI:'otoya'}];
 window.SpeechSynthesisUtterance=class{constructor(t){this.text=t}};
@@ -25,7 +28,7 @@ with sync_playwright() as p:
         go(h)
         if g.locator('.copy').count() != 1: miss.append(h)
     ok('每頁都有版權聲明', not miss, miss); go('home')
-    ok('基礎單字 24 個主題、356 字，不含短句', g.locator('.tile').count() == 24 and '招呼語' not in g.inner_text('main') and '356' in g.inner_text('.kstat'), g.inner_text('.kstat')); ok('文字主題連結分類', all(x in g.inner_text('.tlinks') for x in ['基礎', '時間', '生活', '漢字', '基礎文法', '星期', '季節天氣', '節日']) and g.locator('.tlinks a').count() == 29 and '準備中' not in g.inner_text('.tlinks'))
+    ok(f'基礎單字 {NT} 個主題、{NW} 字，不含短句', g.locator('.tile').count() == NT and '招呼語' not in g.inner_text('main') and str(NW) in g.inner_text('.kstat'), g.inner_text('.kstat')); ok('文字主題連結分類', all(x in g.inner_text('.tlinks') for x in ['基礎', '時間', '生活', '漢字', '基礎文法', '星期', '季節天氣', '節日']) and g.locator('.tlinks a').count() == NT + 5 and '準備中' not in g.inner_text('.tlinks'))
     g.locator('.tlinks a', has_text='顏色').click(); g.wait_for_timeout(150); ok('點文字連結進入主題', 'theme-color' in g.url and 'いろ' in g.inner_text('h1')); go('home')
     m0 = json.dumps({a: v for a, v in main().items() if a not in ('settings', 'skill', 'days')}, sort_keys=True)
     go('phrases'); g.evaluate("document.querySelectorAll('img').forEach(i=>i.loading='eager')"); g.wait_for_timeout(300); shot('phrases', True); ok('常用短句 16 個主題、210 句', g.locator('.tile').count() == 16 and '210 句' in g.inner_text('main') and all(x in g.inner_text('main') for x in ['日常', '社交', '交通', '機場', '吃和買', '住和玩', '雪場', '求助']))
@@ -92,8 +95,8 @@ with sync_playwright() as p:
         elif l[:1] == '?': A[(cur, p[3], surf(p[0].replace('＿', '＿ ')).split('＿')[0])] = surf(p[1])
         elif l[:1] == '-': EX[(cur, p[2])] = [surf(w) for w in p[1].split() if w not in '。、']
     NR = "e=>{const c=e.cloneNode(true);c.querySelectorAll('rt').forEach(x=>x.remove());return c.textContent}"
-    go('grammar'); ok('文法 12 課', g.locator('.les').count() == 12); shot('g-home', True); bad = []
-    for i in range(1, 13):
+    go('grammar'); ok(f'文法 {NG} 課', g.locator('.les').count() == NG); shot('g-home', True); bad = []
+    for i in range(1, NG + 1):
         go(f'g-g{i}'); g.evaluate("document.querySelectorAll('img').forEach(i=>i.loading='eager')"); g.wait_for_timeout(150)
         if g.evaluate('document.documentElement.scrollWidth') > 390: bad.append((i, '橫向捲動'))
         if g.locator('.zh').count(): bad.append((i, '中文沒有預設關閉'))
@@ -117,7 +120,7 @@ with sync_playwright() as p:
             if '答對了' not in g.inner_text('.fb'): bad.append((i, q, g.inner_text('.fb')[:60]))
             g.locator('.fb .main').click(); g.wait_for_timeout(60)
         if '全部答對' not in g.inner_text('.result'): bad.append((i, g.inner_text('.result')))
-    ok('12 課內容、換單字、正確答案全數判對', not bad, bad[:6]); ok('文法進度已記錄', len(k().get('gram', {})) == 12)
+    ok(f'{NG} 課內容、換單字、正確答案全數判對', not bad, bad[:6]); ok('文法進度已記錄', len(k().get('gram', {})) == NG)
     # 五十音
     R = {}; W = {}; un = ''; UN = []
     for l in open('src/kotoba/kana.txt'):

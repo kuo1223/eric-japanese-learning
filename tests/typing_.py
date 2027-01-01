@@ -77,7 +77,7 @@ with sync_playwright() as p:
     w = g.inner_text('.tw'); g.locator('#ime-in').fill('かかか'); g.keyboard.press('Enter'); g.wait_for_timeout(20); ok('寫錯時說明並可重打', g.locator('.terr[role=alert]').count() == 1 and g.locator('.fb').count() == 0 and g.locator('.uback').count() == 0); shot('realbad', g)
     g.locator('.trun').get_by_role('button', name='對照表').click(); g.locator('.usheet .tcs button').nth(3).click(); g.wait_for_timeout(20); ok('作答中可查對照表，不會誤送出', g.locator('.uback').count() == 1 and g.locator('.fb').count() == 0); g.keyboard.press('Escape'); g.wait_for_timeout(20); ok('關閉後保留打的字', g.input_value('#ime-in') == 'かかか')
     # 教材單字
-    go('type-words', g); shot('words', g); ng = g.locator('.twr').count(); ok('教材單字分組', ng == 54 and g.get_by_role('button', name='我學過的單字：練習').is_disabled(), ng); bad = []; seen = 0
+    go('type-words', g); shot('words', g); ng = g.locator('.twr').count(); ok('教材單字分組', ng == len(re.findall(r'^# ', open('src/kotoba/themes.txt', encoding='utf8').read(), re.M)) + 14 and g.get_by_role('button', name='我學過的單字：練習').is_disabled(), ng); bad = []; seen = 0
     ids = g.evaluate("[...document.querySelectorAll('.twr .t')].map(x=>x.textContent)")
     for h in ['pro', 'travel', 'greet', 'bignum', 'onoma', 'w1', 'w10', 'all']:
         go('yp-w_' + h, g); g.wait_for_timeout(30); m = int(g.inner_text('.trun .row>span').split('／')[1])

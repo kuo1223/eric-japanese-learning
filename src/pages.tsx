@@ -14,7 +14,7 @@ import { HardLink } from './hard.tsx'
 import { Scores } from './exam.tsx'
 import { addSents } from './sents.ts'
 import { cardOf, Cards, dueAll } from './review.tsx'
-import { dayAll, known, nextDay, streak, sum } from './stats.ts'
+import { dayAll, known, plan, streak, sum } from './stats.ts'
 import { useK, type KState } from './kotoba/store.ts'
 import { themes } from './kotoba/content.ts'
 import type { Pic } from './kotoba/parse.ts'
@@ -39,7 +39,7 @@ export function next(s: State): Item {
 const tasks = (s: State, k: KState) => { const t = dayAll(s, k); return [
   { n: `學習 ${s.settings.goal} 分鐘`, v: t.sec / 60 / s.settings.goal, go: 'today' }, { n: '答對 10 題', v: t.right / 10, go: 'quiz-daily' }, { n: '複習 5 張或完成 1 課', v: Math.max(t.review / 5, t.lessons), go: dueAll(s, k).length ? 'review' : 'course' }] }
 const BADGES: [string, string, (s: State, k: KState) => boolean][] = [
-  ['四週主線', '走完四週主線', s => !nextDay(s)], ['第一步', '完成第一課', s => Object.keys(s.done).length > 0], ['五十音', '完成全部入門課程', s => { const [a, b] = doneIn(s, 'kana'); return a === b }], ['三日連續', '連續學習 3 天', (s, k) => streak(s, k) >= 3], ['一週連續', '連續學習 7 天', (s, k) => streak(s, k) >= 7],
+  ['四週主線', '走完前四週主線', s => plan.weeks.slice(0, 4).every(w => w.days.every(d => s.path.done[d.id]))], ['第一步', '完成第一課', s => Object.keys(s.done).length > 0], ['五十音', '完成全部入門課程', s => { const [a, b] = doneIn(s, 'kana'); return a === b }], ['三日連續', '連續學習 3 天', (s, k) => streak(s, k) >= 3], ['一週連續', '連續學習 7 天', (s, k) => streak(s, k) >= 7],
   ['百題答對', '累計答對 100 題', (s, k) => sum(s, k, 'right') >= 100], ['熟悉三十字', '30 個單字進入熟悉', (s, k) => known(s, k) >= 30], ['旅人', '完成 10 個旅遊情境', s => { const [a, b] = doneIn(s, 'travel'); return a === b }], ['現場達人', '完成全部室內設計情境', s => { const [a, b] = doneIn(s, 'pro'); return a === b }], ['讀書人', '讀完 20 篇短文', s => readings.every(r => s.done[r.id])]]
 
 export function Course() {

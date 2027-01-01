@@ -1,4 +1,4 @@
-/** 今天的 10 分鐘：複習 → 新內容 → 開口說。還有 3 分鐘版、開口練習、車上聽和四週進度表 */
+/** 今天的 10 分鐘：複習 → 新內容 → 開口說。還有 3 分鐘版、開口練習、車上聽和主線進度表 */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { C } from './lib/data.ts'
 import { carList, sentItem, wordItem, type LItem } from './lib/listen.ts'
@@ -22,10 +22,10 @@ import { App, Bar, Icon, ListenView, LoopBtn, Ruby, useApp } from './ui.tsx'
 
 const theme = (id: string) => themes.find(t => t.id === id)!, gram = (id: string) => lessons.find(l => l.id === id)!, lesson = (id: string) => C.lessons.find(l => l.id === id)!
 const wordsOf = (x: Step) => theme(x.id).words.slice(x.a - 1, x.b)
-export const stepName = (x: Step) => x.t === 'kana' ? (u => u.set === '易混淆' ? u.zh : u.set + ' ' + u.zh)(units.find(u => u.id === x.id)!) : x.t === 'gram' ? '文法：' + gram(x.id).zh : x.t === 'lesson' ? '會話：' + lesson(x.id).zh : `${isPhrase(x.id) ? '短句' : '單字'}：${theme(x.id).zh} ${x.b - x.a + 1} ${isPhrase(x.id) ? '句' : '個'}`
+export const stepName = (x: Step) => x.t === 'kana' ? (u => u.set === '易混淆' ? u.zh : u.set + ' ' + u.zh)(units.find(u => u.id === x.id)!) : x.t === 'gram' ? '文法：' + gram(x.id).zh : x.t === 'lesson' ? (lesson(x.id).kind === 'pattern' ? '句型：' : '會話：') + lesson(x.id).zh : `${isPhrase(x.id) ? '短句' : '單字'}：${theme(x.id).zh} ${x.b - x.a + 1} ${isPhrase(x.id) ? '句' : '個'}`
 export const dayName = (d: PDay) => `第 ${d.w} 週第 ${d.n} 天`
 const week = (d: PDay) => plan.weeks[d.w - 1]
-const sents = (x: Step): LItem[] => x.t === 'gram' ? heard(gram(x.id)).map(y => y.item) : x.t === 'lesson' ? lesson(x.id).sentences.filter(s => s.speaker === '客').map(s => sentItem(s.tokens, s.zh)) : []
+const sents = (x: Step): LItem[] => x.t === 'gram' ? heard(gram(x.id)).map(y => y.item) : x.t === 'lesson' ? lesson(x.id).sentences.filter(s => s.speaker === '客' || s.speaker === '設計者').map(s => sentItem(s.tokens, s.zh)) : []
 
 /** 開口說的句子：任務日說整週學過的，平常說當天的，再加上本週任務 */
 function talkList(d: PDay): LItem[] {
@@ -83,9 +83,9 @@ export function Today({ id, quick }: { id?: string; quick?: boolean }) {
     if (n >= all.length && !quick) set({ path: { done: { ...get().path.done, [d.id]: Date.now() } } })
     if (jump) scrollTo(0, 0); setAt(n)
   }
-  const label = (c: string) => c === 'r' ? '複習' : c === 't' ? d.mission ? '開口任務' : '開口說' : ({ kana: '五十音', gram: '文法', words: isPhrase(d.steps[+c].id) ? '短句' : '單字', lesson: '會話', talk: '' })[d.steps[+c].t]
+  const label = (c: string) => c === 'r' ? '複習' : c === 't' ? d.mission ? '開口任務' : '開口說' : ({ kana: '五十音', gram: '文法', words: isPhrase(d.steps[+c].id) ? '短句' : '單字', lesson: C.lessons.find(l => l.id === d.steps[+c].id)?.kind === 'pattern' ? '句型' : '會話', talk: '' })[d.steps[+c].t]
   if (quick && !due.length) return <Car><section className="result"><h1>今天沒有到期的內容</h1><p>可以放著聽一輪，或學新的內容。</p><div className="row wrap"><button className="main" onClick={() => go('today')}>學新的</button><CarBtn /><button onClick={() => go('home')}>回首頁</button></div></section></Car>
-  if (!cur) { const nx = nextDay(s), left = dueAll(s, k).length; return <Car><section className="result"><h1>{quick ? '複習完成' : `${dayName(d)}完成`}</h1>{note && <p>{note}</p>}{!quick && <ul className="did">{d.steps.map((x, i) => <li key={i}><Icon n="check" />{stepName(x)}</li>)}</ul>}<p>{quick ? left ? `還有 ${left} 張到期，有空再練。` : '到期的都複習完了。' : nx ? `接下來是${dayName(nx)}。明天會先複習今天的單字和句子。` : '四週主線全部走完了。'}</p>
+  if (!cur) { const nx = nextDay(s), left = dueAll(s, k).length; return <Car><section className="result"><h1>{quick ? '複習完成' : `${dayName(d)}完成`}</h1>{note && <p>{note}</p>}{!quick && <ul className="did">{d.steps.map((x, i) => <li key={i}><Icon n="check" />{stepName(x)}</li>)}</ul>}<p>{quick ? left ? `還有 ${left} 張到期，有空再練。` : '到期的都複習完了。' : nx ? `接下來是${dayName(nx)}。明天會先複習今天的單字和句子。` : '主線全部走完了。'}</p>
     <div className="row wrap"><button className="main" onClick={() => go('home')}>回首頁</button><CarBtn />{!quick && nx && <button onClick={() => go('today-' + nx.id)}>還有力氣，學下一天</button>}</div></section></Car> }
   return <><div className="row fhead"><div className="grow"><strong>{quick ? '3 分鐘複習' : dayName(d)}</strong>{!quick && <span className="muted">{week(d).zh}</span>}</div><button onClick={() => go('home')}>先停，回首頁</button></div>
     {all.length > 1 && <ol className="fsteps" aria-label="今天的步驟">{all.map((c, i) => <li key={c} className={i < at ? 'ok' : ''} aria-current={i === at ? 'step' : undefined}>{label(c)}</li>)}</ol>}
@@ -133,12 +133,12 @@ export function Check() {
   return <section className="result"><h1>第 {c.w.n} 週還記得</h1><p className="num">{ok}／{list.length}</p><p>{ok / list.length >= .8 ? '記得很牢，照進度往下走。' : ok / list.length >= .6 ? '大致記得。忘記的已經排進明天的複習。' : '忘了不少，這幾天先多做 3 分鐘複習，再學新的。'}</p><div className="row wrap"><button className="main" onClick={() => go('home')}>回首頁</button><button onClick={() => go('plan')}>看進度表</button></div></section>
 }
 
-/** 四週進度表：每一天都能直接打開，也能自行標記 */
+/** 主線進度表：每一天都能直接打開，也能自行標記 */
 export function PlanPage() {
   const s = useStore(), { go, toast } = useApp(), nx = nextDay(s), today = doneToday(s)
   const flip = (d: PDay) => { const o = s.path, done = { ...o.done }; if (done[d.id]) delete done[d.id]; else done[d.id] = 1 /* 自行標記的不算今天完成 */; set({ path: { ...o, done } }); toast(done[d.id] ? '已標記完成' : '已取消完成', () => set({ path: o })) }
-  return <><button className="link back" onClick={() => go('home')}><Icon n="back" />首頁</button><h1>四週進度表</h1><p>{today.length ? `今天完成了 ${today.length} 天的份。` : ''}{nx ? `接下來是${dayName(nx)}。` : '四週主線全部走完了。'}沒有學的日子不用補，從下一天接著就好。</p>
+  return <><button className="link back" onClick={() => go('home')}><Icon n="back" />首頁</button><h1>主線進度表</h1><p>{today.length ? `今天完成了 ${today.length} 天的份。` : ''}{nx ? `接下來是${dayName(nx)}。` : '主線全部走完了。'}沒有學的日子不用補，從下一天接著就好。</p>
     {plan.weeks.map(w => <section key={w.n}><h2>第 {w.n} 週：{w.zh}</h2><p className="muted">{w.book}</p><p>開口任務：{w.say.map(x => <span key={x.m} className="pm"><Ruby m={x.m} off={!s.settings.ruby} />（{x.show}）</span>)}</p>{[7, 30].map(n => { const c = s.check[w.n + '-' + n]; return c && <p key={n}>{n} 天後抽查：還記得 {c.ok}／{c.n}</p> })}
       <ul className="list">{w.days.map(d => { const ok = !!s.path.done[d.id]; return <li className="les" key={d.id}><button className="grow" aria-current={nx === d ? 'step' : undefined} onClick={() => go('today-' + d.id)}><span className={'dot' + (ok ? ' ok' : '')}>{ok ? <Icon n="check" /> : d.n}</span><span><span className="t2">{[...d.steps.map(stepName), ...(d.mission ? ['開口任務'] : [])].join('、')}</span>{nx === d && <span className="muted">接下來學這一天</span>}</span></button><button aria-pressed={ok} aria-label={`${dayName(d)}${ok ? '取消完成' : '標記完成'}`} onClick={() => flip(d)}>{ok ? '取消' : '標記'}</button></li> })}</ul></section>)}
-    <Scores /><section><h2>四週之後</h2><dl className="after">{plan.after.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl></section></>
+    <Scores /><section><h2>主線之後</h2><dl className="after">{plan.after.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl></section></>
 }

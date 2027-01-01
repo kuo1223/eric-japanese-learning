@@ -50,7 +50,7 @@ with sync_playwright() as p:
     ok('首頁可直接選五十音、單字、文法、短句、會話', g.locator('.pick a').count() == 5)
     g.locator('.pick a').nth(2).click(); g.wait_for_url('**/kotoba/**'); g.wait_for_timeout(500); ok('子站上方有首頁按鈕', '基礎文法' in g.inner_text('main')); shot('k-top', False); g.locator('.tohome').click(); g.wait_for_selector('.hero'); ok('按首頁就回到歡迎頁', '/kotoba' not in g.url)
     # 直接開每一天，確認都打得開而且跳得完
-    for w in range(1, 5):
+    for w in range(1, 6):
         for d in range(1, 7):
             go(f'today-{w}-{d}'); g.wait_for_timeout(80); m = 0
             while g.locator('.result').count() == 0 and m < 40:
@@ -60,8 +60,8 @@ with sync_playwright() as p:
                 elif btn('說完了，聽答案').count(): btn('說完了，聽答案').click(); btn('很順').click()
                 g.wait_for_timeout(25)
             if wide() != 390 or f'{w}-{d}' not in main()['path']['done']: ok(f'第 {w} 週第 {d} 天', False, [wide(), g.inner_text('main')[:200]])
-    ok('24 天都能走完', len(main()['path']['done']) == 24, main()['path'])
-    go('home'); t = g.inner_text('main'); ok('四週走完後改練開口說',  '練開口說' in t, t[:200])
+    ok('30 天都能走完', len(main()['path']['done']) == 30, main()['path'])
+    go('home'); t = g.inner_text('main'); ok('主線走完後改練開口說',  '練開口說' in t, t[:200])
     g.locator('.quick button').last.click(); g.wait_for_timeout(300); shot('car-full'); cnt = re.search(r'／\s*(\d+)', g.inner_text('main')); print('車上聽句數', cnt and cnt[1])
     m0 = main().get('settings', {}).get('listen', 'ja'); ok('車上聽不改變連續聽的設定', m0 == 'ja', m0)
     go('talk'); g.wait_for_timeout(200); ok('可單獨練開口說', '1／8' in g.inner_text('main'), g.inner_text('main')[:200])
@@ -79,7 +79,7 @@ with sync_playwright() as p:
     ok('抽查結果', '7／10' in g.inner_text('main') and main()['check']['1-7']['ok'] == 7, g.inner_text('main')); shot('check-done'); go('home'); ok('抽查過就不再出現', g.locator('.chk').count() == 0); go('plan'); ok('進度表記下抽查結果', '還記得 7／10' in g.inner_text('main'))
     # 階段測驗
     go('exam'); ok('學得不夠時說明條件', '還不夠出題' in g.inner_text('main'))
-    g.goto('about:blank'); g.goto(URL + 'version.txt'); w2 = {f'{w}-{d}': 1 for w in range(1, 5) for d in range(1, 7)}
+    g.goto('about:blank'); g.goto(URL + 'version.txt'); w2 = {f'{w}-{d}': 1 for w in range(1, 6) for d in range(1, 7)}
     g.evaluate(WRITE, ['eric-japanese-learning', 'state', {'path': {'done': w2}}]); g.evaluate(WRITE, ['kotoba-shogakko', 's', {'all': {**k1, 'gram': {f'g{i}': {'best': 5, 'at': 1} for i in range(1, 13)}}}])
     g.goto(URL + '#home'); g.wait_for_selector('.hero'); ok('走完主線後提醒考試', '用 20 題看看學到多少' in g.inner_text('main')); g.locator('.chk').click(); btn('開始').click(); ls = 0; rep = 0
     for i in range(20):

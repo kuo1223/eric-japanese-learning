@@ -39,12 +39,12 @@ export function Home() {
   const rank = skills(s, k).filter(x => x.tone).sort((x, y) => x.pct - y.pct), low = rank[0]?.pct < 85 ? rank[0] : undefined, best = rank.at(-1)
   return <Car>
     <section className="hero"><div className="ring" style={{ '--p': p * 360 + 'deg' } as React.CSSProperties}><div><b>{Math.floor(t.sec / 60)}</b><span>／{s.settings.goal} 分鐘</span></div></div>
-      <div><h1 lang="ja">{hello()}</h1><p>{did.length ? '今天的份完成了，辛苦了。' : nx ? `今天是${dayName(nx)}。` : '四週主線走完了。'}</p><p className="muted">{st ? `已連續學習 ${st} 天` : '今天學一分鐘就開始計算連續天數'}</p></div></section>
+      <div><h1 lang="ja">{hello()}</h1><p>{did.length ? '今天的份完成了，辛苦了。' : nx ? `今天是${dayName(nx)}。` : '主線走完了。'}</p><p className="muted">{st ? `已連續學習 ${st} 天` : '今天學一分鐘就開始計算連續天數'}</p></div></section>
     {nx ? <button className={'next go' + (did.length ? ' calm' : '')} onClick={() => go('today')}><span className="muted">{did.length ? '想多學一點' : `第 ${nx.w} 週：${plan.weeks[nx.w - 1].zh}`}</span><strong>{did.length ? `先學${dayName(nx)}` : half ? '繼續今天的 10 分鐘' : '今天的 10 分鐘'}</strong><span>{[...(d ? [`複習 ${Math.min(d, 12)} 張`] : []), ...nx.steps.map(stepName), nx.mission ? '開口任務' : '開口說'].join('、')}</span><Peek d={nx} /></button>
       : <button className="next go" onClick={() => go('talk')}><span className="muted">主線完成</span><strong>練開口說</strong><span>從學過的句子出題</span></button>}
     <div className="quick"><button onClick={() => go('lesson-' + n.id)}><Icon n="course" /><b>{s.last === n.id ? '繼續上次' : '下一課'}</b><small>{n.zh}</small></button><button onClick={() => go('hard')}><Icon n="star" /><b>複習不熟</b><small>{hard ? `${hard} 個字詞` : '目前沒有'}</small></button><CarBtn tile /></div>
     {chk && <button className="card chk" onClick={() => go('check')}><b>第 {chk.w.n} 週抽查</b><span>學完 {chk.days} 天了，用 10 題看看還記得多少</span></button>}
-    {(() => { const l = s.tests.at(-1); return ready && !chk && (l ? Date.now() - l.at > 28 * 864e5 : !nx) && <button className="card chk" onClick={() => go('exam')}><b>階段測驗</b><span>{l ? '上次測驗滿四週了，再考一次看看進步多少' : '四週主線走完了，用 20 題看看學到多少'}</span></button> })()}
+    {(() => { const l = s.tests.at(-1); return ready && !chk && (l ? Date.now() - l.at > 28 * 864e5 : !nx) && <button className="card chk" onClick={() => go('exam')}><b>階段測驗</b><span>{l ? '上次測驗滿四週了，再考一次看看進步多少' : '主線走完了，用 20 題看看學到多少'}</span></button> })()}
     <TipCard />
     <section className="pick"><h2>自己選內容</h2><div>{[['./kotoba/index.html#kana', '五十音', <span className="pic"><b lang="ja">あ</b></span>], ['./kotoba/index.html#home', '單字', <Picture p={cover} />], ['./kotoba/index.html#grammar', '文法', <span className="pic"><b lang="ja">です</b></span>], ['./kotoba/index.html#phrases', '短句', <Picture p={phraseCover} />], ['#course', '會話短文', <Picture p={{ img: '40-6' }} />]].map(([to, n, pic]) => <a key={n as string} href={to as string}>{pic}{n}</a>)}</div></section>
     <a className="guidel" href="./guide/index.html"><Icon n="course" /><b>本站使用介紹</b><span className="muted">第一次來，先看這裡</span></a>

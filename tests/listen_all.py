@@ -29,7 +29,7 @@ with sync_playwright() as p:
         for h in ['grammar', 'kana']:
             g.evaluate(f"location.hash='{h}'"); g.wait_for_timeout(150)
             hs += [('g-g%d' if h == 'grammar' else '%d') % (i + 1) for i in range(g.locator('.les').count())] if h == 'grammar' else [f'k-h{i}' for i in range(1, 7)] + [f'k-t{i}' for i in range(1, 7)] + ['k-x1', 'k-x2']
-    hs = list(dict.fromkeys(hs)); want = 81 if SITE == 'main' else len(THEMES) + 12 + 14
+    hs = list(dict.fromkeys(hs)); want = 81 if SITE == 'main' else len(THEMES) + len(re.findall(r'^# ', (pathlib.Path(__file__).parent.parent / 'src/kotoba/grammar.txt').read_text(encoding='utf8'), re.M)) + 14
     if len(hs) != want: bad.append(('單元數', len(hs), want))
     g.evaluate("location.hash='config'"); g.wait_for_timeout(200); g.get_by_role('group', name='提示音').get_by_role('button', name='關').click(); g.wait_for_timeout(200)
     for h in hs:

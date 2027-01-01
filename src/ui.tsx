@@ -4,7 +4,7 @@ import type { Sentence, Token } from './lib/content.ts'
 import { C } from './lib/data.ts'
 import { addSrs, dropSrs, set, setting, useStore } from './lib/store.ts'
 import { split, type LItem } from './lib/listen.ts'
-import { expand, lineOf, listenClose, listenOpen, listenPause, listenPlay, listenTo, tryChime, tryZh, minimize, play, retry, speak, stop, stopLoop, useListen, useSpeech, useVoices, type Line, speakToken } from './lib/speech.ts'
+import { expand, lineOf, listenClose, listenMode, listenOpen, listenPause, listenPlay, listenTo, tryChime, tryZh, minimize, play, retry, speak, stop, stopLoop, useListen, useSpeech, useVoices, type Line, speakToken } from './lib/speech.ts'
 import { PUNCT, sayToken, type Who } from './lib/content.ts'
 import { HardBtn, HardWord } from './hard.tsx'
 import { SegBtn } from './seg.tsx'
@@ -91,11 +91,11 @@ export const Rate = () => { const r = useStore().settings.rate, a = [.5, .75, 1]
 export const Voices = () => { const r = useStore().settings.rec ?? 'b'; return <><div className="vseg"><Seg label="日文聲音" value={r} set={v => { setting({ rec: v }); speak('こんにちは。今日はいい天気です。') }} items={[['b', '女聲 B'], ['c', '女聲 C'], ['ma', '男聲 A'], ['mb', '男聲 B'], ['', '手機內建']]} /></div>{r ? <p className="muted">標準語，聲音由 VOICEVOX Nemo 產生。會話裡的男生固定用男聲，女生用你選的女聲。中文和你自己加的句子用手機內建朗讀。</p> : <DeviceVoices />}</> }
 const DeviceVoices = () => { const s = useStore(), v = useVoices(); return v.length ? <select id="voice" aria-label="日文聲線" value={s.settings.voice} onChange={e => { setting({ voice: e.target.value }); speak('こんにちは。今日はいい天気です。') }}><option value="">自動選擇</option>{v.map(x => <option key={x.voiceURI} value={x.voiceURI}>{x.name}</option>)}</select> : <p className="muted">目前沒有偵測到日文聲線。iPhone 請到「設定 → 輔助使用 → 朗讀內容 → 聲音 → 日文」下載。</p> }
 
-export const Seg = <T extends string | number>({ value, set, items, label }: { value: T; set: (v: T) => void; items: [T, string][]; label: string }) => <div className="seg" role="group" aria-label={label}>{items.map(([v, n]) => <button key={v} aria-pressed={v === value} onClick={() => set(v)}>{n}</button>)}</div>
+export const Seg = <T extends string | number>({ value, set, items, label, wrap }: { value: T; set: (v: T) => void; items: [T, string][]; label: string; wrap?: boolean }) => <div className={wrap ? 'seg wrap' : 'seg'} role="group" aria-label={label}>{items.map(([v, n]) => <button key={v} aria-pressed={v === value} onClick={() => set(v)}>{n}</button>)}</div>
 /** 連續聽的設定，設定頁和播放畫面共用；more 是只放在設定頁的項目 */
 export function ListenOpts({ more }: { more?: boolean }) {
   const s = useStore().settings
-  return <><Seg label="連續聽的內容" value={s.listen} set={v => setting({ listen: v })} items={[['ja', '日文三次'], ['jazh', '日文三次＋中文'], ['zhja', '中文→日文']]} />{s.listen === 'zhja' && <p className="muted">先唸一次中文，停三秒讓你想，再唸一次日文。</p>}<Seg label="播完之後" value={s.listenLoop ? 1 : 0} set={v => setting({ listenLoop: !!v })} items={[[1, '播完重播'], [0, '播完停止']]} />{more && <><h3>中文音量</h3><Seg label="中文音量" value={s.zhVol} set={v => { setting({ zhVol: v }); tryZh() }} items={[[1, '原音'], [.6, '小一點'], [.35, '更小']]} /><p className="muted">日文已經是最大音量。把中文調小，再用手機音量鍵整體調大，兩種聲音就會比較接近。</p><h3>提示音</h3><Seg label="提示音" value={s.chime ? 1 : 0} set={v => { setting({ chime: !!v }); if (v) tryChime() }} items={[[1, '開'], [0, '關']]} /><p className="muted">每個新的字唸日文前，先輕輕響一聲，讓你準備聽。</p></>}</>
+  return <><Seg label="連續聽的內容" wrap value={s.listen} set={listenMode} items={[['ja', '日文三次'], ['jazh', '日文三次＋中文'], ['zhja', '中文→日文']]} />{s.listen === 'zhja' && <p className="muted">先唸一次中文，停三秒讓你想，再唸一次日文。</p>}<Seg label="播完之後" value={s.listenLoop ? 1 : 0} set={v => setting({ listenLoop: !!v })} items={[[1, '播完重播'], [0, '播完停止']]} />{more && <><h3>中文音量</h3><Seg label="中文音量" value={s.zhVol} set={v => { setting({ zhVol: v }); tryZh() }} items={[[1, '原音'], [.6, '小一點'], [.35, '更小']]} /><p className="muted">日文已經是最大音量。把中文調小，再用手機音量鍵整體調大，兩種聲音就會比較接近。</p><h3>提示音</h3><Seg label="提示音" value={s.chime ? 1 : 0} set={v => { setting({ chime: !!v }); if (v) tryChime() }} items={[[1, '開'], [0, '關']]} /><p className="muted">每個新的字唸日文前，先輕輕響一聲，讓你準備聽。</p></>}</>
 }
 /** 開始連續聽。內容太長會自動分成幾段，每段一輪在 4 分鐘內 */
 export function ListenBtns({ id, items, label = '連續聽' }: { id: string; items: LItem[]; label?: string }) {

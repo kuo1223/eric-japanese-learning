@@ -1,6 +1,6 @@
 /** 裝置語音合成。處理 iOS 聲線延遲載入、取消後殘留事件與啟動失敗。 */
 import { useSyncExternalStore } from 'react'
-import { get } from './store.ts'
+import { get, setting } from './store.ts'
 import { surfaceOf } from './japanese.ts'
 import { spoken, ttsToken, type Token, type Who } from './content.ts'
 import type { LItem } from './listen.ts'
@@ -38,6 +38,8 @@ const pickZh = () => { const v = syn?.getVoices() ?? [], f = (r: RegExp) => v.fi
 /** zh：唸中文；hush：無聲暖機。這兩種唸不出來時不當成錯誤，由呼叫端決定 */
 /** 最近一次用日文聲線出聲的時間。iPhone 停一陣子後再唸，開頭會由小變大 */
 let warmAt = 0
+/** iPhone 要先在點按當下用過一次裝置朗讀，之後才能自動朗讀。日文改放音檔後，按播放不會用到，所以要另外啟用 */
+let spoke = false
 function synth(text: string, onWord?: (c: number) => void, zh = false, hush = false): Promise<boolean> {
   const g = gen
   return new Promise(ok => {
@@ -46,7 +48,7 @@ function synth(text: string, onWord?: (c: number) => void, zh = false, hush = fa
     const end = (r: boolean) => { if (over) return; over = true; clearTimeout(w); clearTimeout(again); if (zh) warmAt = 0; else if (begun && (r || !hush)) warmAt = Date.now(); ok(r && g === gen) }
     const fail = (m: string) => { if (g !== gen || zh || hush) return end(false); if (st.loop) sleep(); up({ loop: false, playing: false, key: '', tok: -1, waiting: false, error: m }); end(false) }
     u.lang = zh ? 'zh-TW' : 'ja-JP'; u.rate = zh || hush ? 1 : get().settings.rate; u.volume = hush ? .01 : zh ? get().settings.zhVol : 1; const v = zh ? pickZh() : pick(); if (v) u.voice = v
-    u.onstart = () => { begun = true; if (g === gen && st.error) up({ error: '', notice: 'open' }) }
+    u.onstart = () => { begun = spoke = true; if (g === gen && st.error) up({ error: '', notice: 'open' }) }
     u.onend = () => end(true)
     u.onerror = e => e.error === 'canceled' || e.error === 'interrupted' ? end(false) : fail(e.error === 'not-allowed' ? '瀏覽器擋下了播放。' : voices.length ? '這次沒有播出聲音。' : '這台裝置沒有日文聲線，無法朗讀。')
     if (onWord) u.onboundary = e => { if (g === gen) onWord(e.charIndex) }
@@ -97,6 +99,8 @@ function wake() {
   d.setUint32(4, 36 + n, true); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, 8000, true); d.setUint32(28, 8000, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); d.setUint32(40, n, true)
   au = new Audio(URL.createObjectURL(new Blob([v], { type: 'audio/wav' }))); woke = au.play().catch(e => { if (e.name !== 'AbortError') au = undefined })
 }
+/** 音檔放不出來時要換裝置朗讀接手，所以也趁點按當下啟用；馬上取消，不會出聲 */
+function unlock() { if (spoke || !syn || !voice() || !navigator.userActivation?.isActive) return; const u = new SpeechSynthesisUtterance('あ'); u.lang = 'ja-JP'; u.volume = .01; syn.speak(u); syn.cancel(); spoke = true }
 /** 播一個音檔。放不出來（例如離線又沒下載過）回傳 null，由裝置朗讀接手 */
 async function sound(id: string, len: number, onWord?: (c: number) => void): Promise<boolean | null> {
   const g = gen; let src = ''
@@ -131,7 +135,7 @@ async function gap(ms: number, l: Line) {
 
 export interface Opt { loop?: boolean; shadow?: boolean; words?: boolean; done?: () => void }
 export async function play(lines: Line[], o: Opt = {}) {
-  stop(); last = [lines, o]; const g = gen; wake(); up({ playing: true, key: lines[0]?.key ?? '', tok: -1, loop: !!o.loop }); if (o.loop) void awake()
+  stop(); last = [lines, o]; const g = gen; wake(); unlock(); up({ playing: true, key: lines[0]?.key ?? '', tok: -1, loop: !!o.loop }); if (o.loop) void awake()
   do {
     for (const [n, l] of lines.entries()) {
       if (g !== gen) return
@@ -220,10 +224,15 @@ export function listenPause() { stop(); sleep() }
 export function listenClose() { listenPause(); upL(idle) }
 /** 跳到第 i 個詞；原本在播就接著播 */
 export function listenTo(i: number) { const on = ls.on; upL({ i, rep: 0, done: false }); if (on) void listenPlay() }
+/** 換播放方式：正在播就從這個詞重新開始，馬上聽得到差別 */
+export function listenMode(v: 'ja' | 'jazh' | 'zhja') { if (v === get().settings.listen) return; setting({ listen: v }); if (ls.on) { upL({ rep: 0 }); void listenPlay() } }
 /** 在不熟複習區連續聽時，已經移除的字不再播 */
 const live = (w: LItem) => !ls.id.startsWith('hard/') || !!get().hard[w.m]
 export async function listenPlay() {
-  stop(); last = undefined; const g = gen; prime(); wake(); upL({ on: true, note: '', ...(ls.done && { i: 0, done: false }) }); up({ error: '' }); void awake(); await settle(); if (g !== gen) return
+  stop(); last = undefined; const g = gen; prime(); wake(); upL({ on: true, note: '', ...(ls.done && { i: 0, done: false }) }); up({ error: '' }); void awake()
+  /* 要趁點按當下就呼叫，不能等前面的工作做完 */
+  const first = !spoke && voice() ? synth('一', undefined, true, true) : undefined
+  await settle(); await first; if (g !== gen) return
   const off = () => { if (g === gen) { upL({ on: false }); sleep() } }
   for (;;) {
     const w = list[ls.i]; if (!w) return off()

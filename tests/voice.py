@@ -17,7 +17,8 @@ def learn(v, *keys):  # 只讀用得到的包：音檔內容 → (聲音, 代號
         assert at == len(b), '音檔包長度不對'
 MOCK = """window.L=[];window.W=0;(()=>{let q=0,cur;const s=speechSynthesis;s.getVoices=()=>[{name:'Meijia',lang:'zh-TW'},{name:'Kyoko',lang:'ja-JP',voiceURI:'kyoko'}];
 window.SpeechSynthesisUtterance=class{constructor(t){this.text=t}};
-s.speak=u=>{if(u.volume<.1)W++;else L.push([u.text,u.lang]);const me=++q;cur=u;setTimeout(()=>{if(me!==q)return;u.onstart&&u.onstart();setTimeout(()=>{if(me!==q)return;cur=null;u.onend&&u.onend()},60)},5)};
+let tap=0,free=0;addEventListener('click',()=>{tap=1;setTimeout(()=>{tap=0})},true); /* 和 iPhone 一樣：沒在點按當下用過朗讀，之後呼叫都沒有反應 */
+s.speak=u=>{if(tap)free=1;else if(!free)return;if(u.volume<.1)W++;else L.push([u.text,u.lang]);const me=++q;cur=u;setTimeout(()=>{if(me!==q)return;u.onstart&&u.onstart();setTimeout(()=>{if(me!==q)return;cur=null;u.onend&&u.onend()},60)},5)};
 s.cancel=()=>{q++;const u=cur;cur=null;if(u&&u.onerror)setTimeout(()=>u.onerror({error:'canceled'}),1)};Object.defineProperty(s,'speaking',{get:()=>!!cur});
 window.A=[];const M=new Set,O=URL.createObjectURL;URL.createObjectURL=b=>{const u=O.call(URL,b);if(b.type=='audio/mpeg')M.add(u);return u};
 const P=HTMLMediaElement.prototype,p=P.play;P.play=function(){if(M.has(this.src)){const e={u:this.src,t:Date.now(),r:this.playbackRate,el:this};A.push(e);this.addEventListener('ended',()=>{e.end??=Date.now()},{once:true})}return p.call(this)}})()"""
@@ -37,7 +38,7 @@ with sync_playwright() as p:
     is_ = lambda got, *want: got[:len(want)] == [(v, code(k)) for v, k in want]
     said = lambda: [x[0] for x in g.evaluate('L.splice(0)') if x[1] == 'ja-JP']; clear = lambda: g.evaluate('A.length=L.length=W=0'); wait = lambda c: g.wait_for_function('c=>A.length>=c', arg=c, timeout=30000)
     playing = lambda: g.evaluate('A.some(x=>!x.el.paused)'); sen = lambda i: g.locator('.sen .ic').nth(i)
-    g.goto(URL + '#lesson-d11'); g.wait_for_selector('.sen'); sen(1).click(); wait(1); ok('沒選過時用女聲 B，不暖機也不用手機朗讀', is_(files(), ('b', S2)) and not said() and g.evaluate('W') == 0, files())
+    g.goto(URL + '#lesson-d11'); g.wait_for_selector('.sen'); sen(1).click(); wait(1); ok('沒選過時用女聲 B，不暖機也不用手機朗讀', is_(files(), ('b', S2)) and not said() and g.evaluate('W') <= 1, files())
     sen(0).click(); wait(2); clear(); btn('暫停').click(); clear(); btn('播放全文').click(); wait(3); x = g.evaluate('A.map(x=>[x.t,x.end])'); ok('客人男聲、店員女聲輪流', is_(files(), ('mb', S1), ('b', S2), ('mb', S3)) and not said(), files()); ok('播完一句才接下一句', all(a[1] and a[1] <= c[0] + 5 for a, c in zip(x, x[1:])), x)
     ok('全程用同一個播放器（iPhone 只放行點按時啟用的那一個）', g.evaluate('new Set(A.map(x=>x.el)).size') == 1); g.wait_for_timeout(300); ok('唸到的字會標示', g.locator('.sen.on').count() > 0); btn('暫停').click(); g.wait_for_timeout(150); ok('暫停會停', not playing())
     go('config'); S = g.get_by_role('group', name='日文聲音'); ok('設定有五個選項，預設女聲 B', S.get_by_role('button').all_inner_texts() == ['女聲 B', '女聲 C', '男聲 A', '男聲 B', '手機內建'] and btn('女聲 B').get_attribute('aria-pressed') == 'true' and g.locator('#voice').count() == 0)
@@ -48,6 +49,8 @@ with sync_playwright() as p:
     go('config'); btn('女聲 C').click(); g.wait_for_timeout(200); go('lesson-d11'); clear(); sen(0).click(); wait(1); btn('暫停').click(); clear(); btn('播放全文').click(); wait(2); ok('換女聲只影響女生，男生不變', is_(files(), ('mb', S1), ('c', S2)), files()); btn('暫停').click()
     clear(); btn('單句循環').click(); wait(2); x = g.evaluate('A.map(x=>[x.t,x.end])'); ok('單句循環間隔約三秒', 2900 <= x[1][0] - x[0][1] <= 3600, x); btn('單句循環').click()
     clear(); btn('連續聽').first.click(); wait(4); z = files(); ok('連續聽也分男女聲', is_(z, *[('mb', S1)] * 3, ('c', S2)) and not said(), z); btn('暫停').click(); g.wait_for_timeout(150); ok('連續聽暫停會停', not playing()); btn('結束').click()
+    g.goto(URL + '?z#lesson-d11'); g.wait_for_selector('.sen'); btn('連續聽').first.click(); wait(1); g.wait_for_timeout(200); H = g.evaluate('A.length'); btn('日文三次＋中文').click(); g.wait_for_function("h=>A.length>=h+3&&L.some(x=>x[1]=='zh-TW')", arg=H, timeout=25000); ok('播放中改成日文三次＋中文，這個詞就有中文（iPhone 規則）', g.evaluate('A.length') == H + 3, g.evaluate('[A.length,L]'))
+    clear(); btn('中文→日文').click(); g.wait_for_timeout(400); ok('換播放方式馬上生效', g.evaluate('L.length') == 1 and '想一想' in g.inner_text('.lis') or '中文' in g.inner_text('.lcard'), g.evaluate('L')); M = g.get_by_role('group', name='連續聽的內容'); ok('播放方式三個選項都在畫面內', M.evaluate('e=>e.scrollWidth<=e.clientWidth')); g.screenshot(path=f'{SHOT}/listen.png', full_page=True); btn('日文三次').click(); btn('結束').click()
     go('config'); g.get_by_role('group', name='播放速度').get_by_role('button', name='0.5×').click(); go('lesson-d11'); clear(); sen(0).click(); wait(1); ok('播放速度有效', g.evaluate('A[0].r') == .5); go('config'); btn('1.0×').click()
     go('lesson-d5'); clear(); sen(0).click(); wait(1); sen(1).click(); wait(2); z = files(); ok('兩位都是男生時用男聲 A、B 區分', is_(z, ('ma', D5[0]), ('mb', D5[1])), z)
     for page, w, k in (('kotoba/index.html#theme-goods', '箸', 'はし|箸'), ('#words', '橋', 'はし')):

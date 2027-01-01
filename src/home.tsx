@@ -53,7 +53,7 @@ export function Home() {
       <Fold icon="chart" name="整體進度" hint={nx ? dayName(nx) : '主線已走完'}><Progress /></Fold>
       <Fold icon="star" name="強項和弱項" hint={low ? `加強${low.name}` : best ? `最強${best.name}` : '練滿 10 題後顯示'}><Skills /></Fold>
       <Fold icon="check" name="學習紀錄" hint={`累積 ${mins(sum(s, k, 'sec'))}`}><Stats /></Fold>
-      <Fold icon="play" name="今日短文" hint={r.zh}><div className="today"><div><strong lang="ja">{r.title}</strong><p>{r.zh}</p><p lang="ja" className="muted">{r.sentences[0].text}</p></div><div className="row"><button className="main" onClick={() => on ? stop() : play(r.sentences.map(x => lineOf(x.id, x.tokens)))}><Icon n={on ? 'pause' : 'play'} fill={!on} />{on ? '停止' : '快速播放'}</button><button onClick={() => go('lesson-' + r.id)}>閱讀</button></div></div></Fold>
+      <Fold icon="play" name="今日短文" hint={r.zh}><div className="today"><div><strong lang="ja">{r.title}</strong><p>{r.zh}</p><p lang="ja" className="muted">{r.sentences[0].text}</p></div><div className="row"><button className="main" onClick={() => on ? stop() : play(r.sentences.map(x => lineOf(x.id, x.tokens, x.who)))}><Icon n={on ? 'pause' : 'play'} fill={!on} />{on ? '停止' : '快速播放'}</button><button onClick={() => go('lesson-' + r.id)}>閱讀</button></div></div></Fold>
       <Fold icon="words" name="學習資源" hint={`${resources.words} 個單字`}><Resources /></Fold>
     </section>
   </Car>

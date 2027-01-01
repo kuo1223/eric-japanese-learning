@@ -26,7 +26,8 @@ def ok(name, c, info=''):
     global n; n += 1; print(('通過 ' if c else '失敗 ') + name, '' if c else info)
     if not c: bad.append(name)
 S1, S2, S3 = 'すみません。タイルはありますか。', 'はい、こちらです。', '明るい色はありますか。'
-for v in ('b', 'c', 'ma', 'mb'): learn(v, S1, S2, S3, 'こんにちは。今日はいい天気です。', 'おはようございます。', 'はし', 'はし|箸', 'この壁の仕上げは木材です。', 'この壁はどうしますか。')
+D5 = ('この壁は塗装ですか。', 'いいえ、壁紙です。')
+for v in ('b', 'c', 'ma', 'mb'): learn(v, S1, S2, S3, 'こんにちは。今日はいい天気です。', 'おはようございます。', 'はし', 'はし|箸', *D5)
 with sync_playwright() as p:
     b = p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required']); cx = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, service_workers='block'); cx.add_init_script(MOCK); g = cx.new_page(); errs = []
     g.on('pageerror', lambda e: errs.append(str(e)))
@@ -37,23 +38,27 @@ with sync_playwright() as p:
     said = lambda: [x[0] for x in g.evaluate('L.splice(0)') if x[1] == 'ja-JP']; clear = lambda: g.evaluate('A.length=L.length=W=0'); wait = lambda c: g.wait_for_function('c=>A.length>=c', arg=c, timeout=30000)
     playing = lambda: g.evaluate('A.some(x=>!x.el.paused)'); sen = lambda i: g.locator('.sen .ic').nth(i)
     g.goto(URL + '#lesson-d11'); g.wait_for_selector('.sen'); sen(1).click(); wait(1); ok('沒選過時用女聲 B，不暖機也不用手機朗讀', is_(files(), ('b', S2)) and not said() and g.evaluate('W') == 0, files())
-    clear(); btn('播放全文').click(); wait(3); x = g.evaluate('A.map(x=>[x.t,x.end])'); ok('客人男聲、店員女聲輪流', is_(files(), ('mb', S1), ('b', S2), ('mb', S3)) and not said(), files()); ok('播完一句才接下一句', all(a[1] and a[1] <= c[0] + 5 for a, c in zip(x, x[1:])), x)
+    sen(0).click(); wait(2); clear(); btn('暫停').click(); clear(); btn('播放全文').click(); wait(3); x = g.evaluate('A.map(x=>[x.t,x.end])'); ok('客人男聲、店員女聲輪流', is_(files(), ('mb', S1), ('b', S2), ('mb', S3)) and not said(), files()); ok('播完一句才接下一句', all(a[1] and a[1] <= c[0] + 5 for a, c in zip(x, x[1:])), x)
     ok('全程用同一個播放器（iPhone 只放行點按時啟用的那一個）', g.evaluate('new Set(A.map(x=>x.el)).size') == 1); g.wait_for_timeout(300); ok('唸到的字會標示', g.locator('.sen.on').count() > 0); btn('暫停').click(); g.wait_for_timeout(150); ok('暫停會停', not playing())
     go('config'); S = g.get_by_role('group', name='日文聲音'); ok('設定有五個選項，預設女聲 B', S.get_by_role('button').all_inner_texts() == ['女聲 B', '女聲 C', '男聲 A', '男聲 B', '手機內建'] and btn('女聲 B').get_attribute('aria-pressed') == 'true' and g.locator('#voice').count() == 0)
     for name, d in [('女聲 C', 'c'), ('男聲 A', 'ma'), ('男聲 B', 'mb')]:
         clear(); btn(name).click(); wait(1); ok(f'選{name}就試聽那個聲音', is_(files(), (d, 'こんにちは。今日はいい天気です。')) and not said(), files())
     g.locator('#voice-sec').screenshot(path=f'{SHOT}/voice.png'); ok('版面不橫向捲動', g.evaluate('document.documentElement.scrollWidth') <= 390)
     go('lesson-d11'); clear(); sen(1).click(); wait(1); ok('選男聲時，店員仍是女聲', is_(files(), ('b', S2)), files())
-    go('config'); btn('女聲 C').click(); g.wait_for_timeout(200); go('lesson-d11'); clear(); btn('播放全文').click(); wait(2); ok('換女聲只影響女生，男生不變', is_(files(), ('mb', S1), ('c', S2)), files()); btn('暫停').click()
+    go('config'); btn('女聲 C').click(); g.wait_for_timeout(200); go('lesson-d11'); clear(); sen(0).click(); wait(1); btn('暫停').click(); clear(); btn('播放全文').click(); wait(2); ok('換女聲只影響女生，男生不變', is_(files(), ('mb', S1), ('c', S2)), files()); btn('暫停').click()
     clear(); btn('單句循環').click(); wait(2); x = g.evaluate('A.map(x=>[x.t,x.end])'); ok('單句循環間隔約三秒', 2900 <= x[1][0] - x[0][1] <= 3600, x); btn('單句循環').click()
     clear(); btn('連續聽').first.click(); wait(4); z = files(); ok('連續聽也分男女聲', is_(z, *[('mb', S1)] * 3, ('c', S2)) and not said(), z); btn('暫停').click(); g.wait_for_timeout(150); ok('連續聽暫停會停', not playing()); btn('結束').click()
     go('config'); g.get_by_role('group', name='播放速度').get_by_role('button', name='0.5×').click(); go('lesson-d11'); clear(); sen(0).click(); wait(1); ok('播放速度有效', g.evaluate('A[0].r') == .5); go('config'); btn('1.0×').click()
-    go('lesson-d5'); clear(); sen(0).click(); wait(1); sen(1).click(); wait(2); z = files(); ok('兩位都是男生時用男聲 A、B 區分', [v for v, _ in z] in (['ma', 'mb'], ['ma', '?']) or z[0][0] == 'ma', z)
-    go('words'); q = g.locator('input[type=search], .search input, main input').first
-    for w, k in (('箸', 'はし|箸'), ('橋', 'はし')): q.fill(w); g.wait_for_timeout(250); clear(); g.locator('[data-word]', has_text=w).first.click(); wait(1); ok(f'「{w}」唸自己的高低音', files()[0][1] == code(k), files()); g.keyboard.press('Escape')
+    go('lesson-d5'); clear(); sen(0).click(); wait(1); sen(1).click(); wait(2); z = files(); ok('兩位都是男生時用男聲 A、B 區分', is_(z, ('ma', D5[0]), ('mb', D5[1])), z)
+    for page, w, k in (('kotoba/index.html#theme-goods', '箸', 'はし|箸'), ('#words', '橋', 'はし')):
+        g.goto(URL + page); g.wait_for_selector('main')
+        if page == '#words': g.locator('main input').first.fill(w)
+        clear(); g.locator('[data-word]', has_text=w).first.click(); g.wait_for_timeout(200)
+        if not g.evaluate('A.length'): btn('播放發音').click()
+        wait(1); ok(f'「{w}」唸自己的高低音', is_(files(), ('c', k)), files())
     g.route('**/voice/**/*.bin', lambda r: r.abort()); g.goto(URL + '?x#lesson-d11'); g.wait_for_selector('.sen'); clear(); sen(0).click(); g.wait_for_timeout(700); ok('音檔下載失敗就改用手機朗讀', said() == [S1] and not g.locator('.vnote').count()); g.unroute('**/voice/**/*.bin')
     g.goto(URL + 'kotoba/index.html#config'); g.wait_for_selector('#voice-sec'); clear(); btn('試聽').click(); wait(1); ok('基礎單字共用同一個設定和音檔', is_(files(), ('c', 'おはようございます。')), files())
-    clear(); btn('手機內建').click(); g.wait_for_timeout(400); ok('可以改回手機內建', len(said()) == 1 and not files() and g.locator('#voice').count() == 1); g.goto(URL + '#lesson-d11'); g.wait_for_selector('.sen'); clear(); btn('播放全文').click(); g.wait_for_timeout(700); ok('手機內建時會話全部用手機朗讀', len(said()) >= 2 and not files()); stop = btn('暫停').click()
+    clear(); btn('手機內建').click(); g.wait_for_timeout(400); ok('可以改回手機內建', len(said()) == 1 and not files() and g.locator('#voice').count() == 1); g.goto(URL + '#lesson-d11'); g.wait_for_selector('.sen'); clear(); btn('播放全文').click(); g.wait_for_timeout(700); ok('手機內建時會話全部用手機朗讀', len(said()) >= 2 and not files())
     ok('沒有程式錯誤', not errs, errs); cx.close()
     cx = b.new_context(); g = cx.new_page(); g.goto(URL + '#lesson-d11'); g.wait_for_selector('.sen'); g.evaluate('navigator.serviceWorker.ready'); g.reload(); g.wait_for_function('navigator.serviceWorker.controller', timeout=60000); g.wait_for_selector('.sen')
     g.locator('.sen .ic').first.click(); g.wait_for_timeout(1500); ok('聽過的音檔會留在裝置上', g.evaluate("caches.open('eric-japanese-learning-voice').then(c=>c.keys()).then(k=>k.length)") >= 1); ok('音檔清單離線也有', g.evaluate("caches.match(new URL('voice/index.txt',location.href).href,{ignoreSearch:true}).then(r=>!!r)"))

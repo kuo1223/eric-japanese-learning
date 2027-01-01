@@ -35,7 +35,7 @@ function talkList(d: PDay): LItem[] {
   const back = o.length ? [] : shuffle(w.days.slice(0, i).flatMap(x => x.steps.flatMap(sents))).slice(0, 4)
   return [...o, ...back, ...(i >= 2 ? w.say : d.w > 1 ? plan.weeks[d.w - 2].say : []).slice(0, 1)]
 }
-function Talk({ list, end }: { list: LItem[]; end: (smooth: number) => void }) {
+export function Talk({ list, end }: { list: LItem[]; end: (smooth: number) => void }) {
   const [i, setI] = useState(0), [open, setO] = useState(false), [ok, setOk] = useState(0), x = list[i], hear = () => void play([{ key: 'talk', text: x.ja }])
   useEffect(() => stop, [])
   if (!x) return null

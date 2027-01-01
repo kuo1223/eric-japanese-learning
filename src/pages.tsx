@@ -83,6 +83,7 @@ export function Lesson({ id }: { id: string }) {
 export function Practice() {
   const s = useStore(), k = useK(), { go } = useApp(), w = Object.keys(s.wrong).length, d = dueAll(s, k).length
   return <><h1>練習</h1><button className="next" onClick={() => go('quiz-daily')}><span className="muted">每日綜合練習</span><strong>10 題混合題型</strong><span>聽力、單字、助詞、排列、情境</span></button>
+    <button className="card chk" onClick={() => go('game')}><b>闖關 24 級</b><span>從五十音、基礎單字，一路玩到日本出差</span></button>
     <section className="duo"><button className="card" disabled={!d} onClick={() => go('review')}><b className="num">{d}</b><span>待複習</span></button><button className="card" disabled={!w} onClick={() => go('quiz-wrong')}><b className="num">{w}</b><span>錯題重練</span></button></section><HardLink />
     <section><h2>每日任務</h2><ul className="tasks">{tasks(s, k).map(x => <li key={x.n}><button onClick={() => go(x.go)}><span>{x.n}</span><span>{x.v >= 1 ? '完成' : Math.floor(x.v * 100) + '%'}</span><Bar v={x.v} label={x.n} /></button></li>)}</ul></section>
     <Scores />

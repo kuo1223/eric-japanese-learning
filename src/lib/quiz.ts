@@ -41,7 +41,7 @@ const orderable = C.lessons.filter(l => l.kind === 'words' || l.kind === 'patter
   const c = chunks(s.tokens), inner = c.slice(0, -1)
   return c.length >= 3 && c.length <= 5 && !s.text.includes('、') && !inner.some(x => x.toks.some(t => /^v/.test(t.lemma!.pos))) && a.findIndex(y => y.text === s.text) === i && !s.tokens.some(t => ['と', 'より', 'ので'].includes(t.lemma?.id ?? ''))
 })
-const orderQ = (s: (typeof orderable)[0]): Question => {
+export const orderQ = (s: { id: string; tokens: Token[]; zh: string }): Question => {
   const c = chunks(s.tokens)
   // 修飾語必須緊接被修飾的詞；其他成分允許換位
   const bind = c.flatMap((x, i) => { const t = x.toks[x.toks.length - 1]; return i < c.length - 1 && (t.surface === 'の' || t.surface === 'な' || ['ai', 'ren'].includes(t.lemma!.pos) || t.lemma!.pos === 'num') ? [i] : [] })

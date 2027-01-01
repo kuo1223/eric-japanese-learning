@@ -9,8 +9,8 @@ import { mark } from '../lib/store.ts'
 import { Picture } from './picture.tsx'
 import { kanaAnswer, kanaFinish, kget, kset, useK, type KState } from './store.ts'
 
-export const { units } = parseKana(raw, () => true), all = (u: Unit) => u.rows.flatMap(r => r.items), chars = units.filter(u => u.kind === 'char'), byK = new Map(units.flatMap(u => u.kind === 'alike' ? [] : all(u).map(i => [i.k, { i, u }] as const)))
-const kata = (s: string) => s.replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 96)), hira = (s: string) => s.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 96)), isKata = (s: string) => /[ァ-ヶ]/.test(s)
+export const { units } = parseKana(raw, () => true), kanaOf = (u: Unit) => u.rows.flatMap(r => r.items), chars = units.filter(u => u.kind === 'char'), byK = new Map(units.flatMap(u => u.kind === 'alike' ? [] : kanaOf(u).map(i => [i.k, { i, u }] as const)))
+export const kata = (s: string) => s.replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 96)), hira = (s: string) => s.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 96)), isKata = (s: string) => /[ァ-ヶ]/.test(s)
 export const rom = (k: string) => toRomaji(k)
 /** 單一假名一律送片假名，避免「は、へ」被當助詞唸成 wa、e */
 export const sayK = (k: string) => speak(byK.get(k)?.u.kind === 'word' ? k : kata(k))
@@ -33,17 +33,17 @@ const Legend = () => <p className="kleg"><span className="weak">不熟</span><sp
 export function KanaHome() {
   const s = useK(), { go } = useApp(), [set, setS] = useState<'平假名' | '片假名'>(s.klast.startsWith('t') ? '片假名' : '平假名'), [r, tog] = useRoma(), w = weak(s), seen = !!Object.keys(s.kana).length, nx = units.find(u => u.id === s.klast && !s.kdone[u.id]) ?? units.find(u => !s.kdone[u.id]) ?? units[0]
   return <><h1>學五十音</h1><p>已經會一部分的話，先做測驗找出不熟的字，再從那些單元開始。</p>
-    <button className="next" onClick={() => go(seen ? 'k-' + nx.id : 'kq-hira')}><span className="muted">{seen ? s.klast === nx.id ? '繼續上次' : '下一個單元' : '從這裡開始'}</span><strong>{seen ? `${nx.set}　${nx.zh}` : '先測平假名'}</strong><span>{seen ? all(nx).length + (nx.kind === 'word' ? ' 個詞' : ' 個假名') : '20 題，看字選讀音、聽音選字'}</span></button>
+    <button className="next" onClick={() => go(seen ? 'k-' + nx.id : 'kq-hira')}><span className="muted">{seen ? s.klast === nx.id ? '繼續上次' : '下一個單元' : '從這裡開始'}</span><strong>{seen ? `${nx.set}　${nx.zh}` : '先測平假名'}</strong><span>{seen ? kanaOf(nx).length + (nx.kind === 'word' ? ' 個詞' : ' 個假名') : '20 題，看字選讀音、聽音選字'}</span></button>
     <section><h2>練習</h2><div className="row wrap">{seen && <button onClick={() => go('kq-hira')}>測平假名</button>}<button onClick={() => go('kq-kata')}>測片假名</button><button onClick={() => go('kq-pair')}>平假、片假對照</button><button disabled={!w.length} className={w.length ? 'main' : ''} onClick={() => go('kq-weak')}>只練不熟的字{w.length ? `（${w.length}）` : ''}</button><button onClick={() => go('type')}>日打學習</button></div></section>
-    {[...new Set(units.map(u => u.set))].map(c => <section key={c}><h2>{c}</h2><ul className="list">{units.filter(u => u.set === c).map(u => { const d = s.kdone[u.id]; return <li className="les" key={u.id}><button className="grow" onClick={() => go('k-' + u.id)}><span className={'dot' + (d ? ' ok' : '')}>{d ? <Icon n="check" /> : u.id.slice(1)}</span><span><span className="t">{u.zh}</span><span className="muted">{all(u).length} 個{u.kind === 'word' ? '詞' : '假名'}{d ? `｜最佳 ${d.best}%` : ''}</span></span></button></li> })}</ul></section>)}
+    {[...new Set(units.map(u => u.set))].map(c => <section key={c}><h2>{c}</h2><ul className="list">{units.filter(u => u.set === c).map(u => { const d = s.kdone[u.id]; return <li className="les" key={u.id}><button className="grow" onClick={() => go('k-' + u.id)}><span className={'dot' + (d ? ' ok' : '')}>{d ? <Icon n="check" /> : u.id.slice(1)}</span><span><span className="t">{u.zh}</span><span className="muted">{kanaOf(u).length} 個{u.kind === 'word' ? '詞' : '假名'}{d ? `｜最佳 ${d.best}%` : ''}</span></span></button></li> })}</ul></section>)}
     <section><h2>五十音表</h2><Seg label="假名種類" value={set} set={setS} items={[['平假名', '平假名'], ['片假名', '片假名']]} /><div className="row wrap opts"><button aria-pressed={r} onClick={tog}>羅馬字</button></div><Legend />{chars.filter(u => u.set === set).map(u => <div key={u.id}><h3>{u.zh}</h3><Grid u={u} r={r} tap={sayK} /></div>)}</section></>
 }
 
 export function KanaUnit({ id }: { id: string }) {
-  const s = useK(), { go, flow } = useApp(), u = units.find(x => x.id === id), [k, setK] = useState(u ? all(u)[0].k : ''), [r, tog] = useRoma()
+  const s = useK(), { go, flow } = useApp(), u = units.find(x => x.id === id), [k, setK] = useState(u ? kanaOf(u)[0].k : ''), [r, tog] = useRoma()
   useEffect(() => { if (u) kset({ klast: id }); return stop }, [id])
   if (!u) return <><h1>找不到這個單元</h1><button onClick={() => go('kana')}>回學五十音</button></>
-  const list = all(u), n = list.findIndex(x => x.k === k), c = list[n], nx = units[units.indexOf(u) + 1], tap = (x: string) => { setK(x); sayK(x) }, other = u.kind === 'char' ? isKata(c.k) ? hira(c.k) : kata(c.k) : ''
+  const list = kanaOf(u), n = list.findIndex(x => x.k === k), c = list[n], nx = units[units.indexOf(u) + 1], tap = (x: string) => { setK(x); sayK(x) }, other = u.kind === 'char' ? isKata(c.k) ? hira(c.k) : kata(c.k) : ''
   const src = u.kind === 'alike' ? list.map(x => byK.get(x.k)!.i) : list, hear = src.map(x => u.kind === 'word' ? plainItem(x.k, x.zh) : kanaItem(x.k, x.word, x.zh))
   return <ListenView id={u.id} name={u.zh} items={hear}>{!flow && <button className="link back" onClick={() => go('kana')}><Icon n="back" />學五十音</button>}<p className="muted">{u.set}</p><h1>{u.zh}</h1><p className="box">{u.tip}</p><div className="row wrap"><ListenBtns id={u.id} items={hear} /></div>
     {u.kind === 'char' && <div className={'kcd' + (c.pic ? '' : ' np')}><button className="kbig" lang="ja" aria-label={'播放 ' + c.k} onClick={() => sayK(c.k)}>{c.k}</button><div className="kinf"><b>{rom(c.k)}</b><span>{isKata(c.k) ? '平假名' : '片假名'}　<span lang="ja">{other}</span></span><span>{c.from.length > 1 ? '組成' : '字源'}　{c.from}</span></div>
@@ -60,15 +60,15 @@ export function KanaUnit({ id }: { id: string }) {
 interface Q { kind: 'read' | 'listen' | 'pair'; k: string; ops: string[] }
 /** 不熟的先出，再來是沒練過的 */
 const order = (s: KState, p: string[]) => { const v: Record<Lv, number> = { weak: 0, '': 1, mid: 2, good: 3 }; return shuffle(p).sort((a, b) => v[level(s, a)] - v[level(s, b)]) }
-function others(k: string): string[] {
-  const { u } = byK.get(k)!, list = all(u).map(i => i.k), row = u.rows.find(r => r.items.some(i => i.k === k))!.items.map(i => i.k), i = row.indexOf(k)
+export function others(k: string): string[] {
+  const { u } = byK.get(k)!, list = kanaOf(u).map(i => i.k), row = u.rows.find(r => r.items.some(i => i.k === k))!.items.map(i => i.k), i = row.indexOf(k)
   const first = u.kind === 'word' ? [row[i % 2 ? i - 1 : i + 1], ...shuffle(row)] : [...shuffle(LIKE.filter(g => g.includes(k)).flat()), ...shuffle(row).slice(0, 2)]
   const o: string[] = []; for (const x of [...first, ...shuffle(list)]) if (o.length < 3 && x !== k && rom(x) !== rom(k) && !o.some(y => rom(x) === rom(y))) o.push(x); return o
 }
-function make(kind: string): Q[] {
-  const s = kget(), u = units.find(x => x.id === kind), base = (c: string) => chars.filter(x => x.id[0] === c && +x.id[1] < 4).flatMap(all).map(i => i.k)
+export function make(kind: string): Q[] {
+  const s = kget(), u = units.find(x => x.id === kind), base = (c: string) => chars.filter(x => x.id[0] === c && +x.id[1] < 4).flatMap(kanaOf).map(i => i.k)
   const used = (k: string) => !['ヲ', 'ヂ', 'ヅ'].includes(k) && (byK.get(k)!.i.word !== '' || byK.get(k)!.u.kind === 'word')
-  const pool = u ? [...new Set(all(u).map(i => i.k))] : kind === 'kata' ? base('t') : kind === 'weak' ? weak(s) : base('h'), n = u ? 10 : kind === 'hira' || kind === 'kata' ? 20 : 10
+  const pool = u ? [...new Set(kanaOf(u).map(i => i.k))] : kind === 'kata' ? base('t') : kind === 'weak' ? weak(s) : base('h'), n = u ? 10 : kind === 'hira' || kind === 'kata' ? 20 : 10
   return shuffle(order(s, pool.filter(k => kind === 'weak' || used(k))).slice(0, n)).map((k, i) => { const t = kind === 'pair' ? 'pair' : i % 2 ? 'listen' : 'read'; return { kind: t, k, ops: shuffle([k, ...others(k)]) } })
 }
 export function KanaQuiz({ kind }: { kind: string }) {

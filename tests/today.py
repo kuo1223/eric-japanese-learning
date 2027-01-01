@@ -1,6 +1,6 @@
 """歡迎頁、今天的 10 分鐘、車上聽、進度表。用法：python tests/today.py http://localhost:8123/ 截圖資料夾"""
 import sys, json, re, os, time
-WEEKS = sum(l.startswith('# ') for l in open(__import__('os').path.join(__import__('os').path.dirname(__file__), '../src/content/plan.txt'), encoding='utf-8'))  # 主線有幾週，從教材算
+WEEKS = sum(l.startswith('# ') for l in open(os.path.join(os.path.dirname(__file__), '../src/content/plan.txt'), encoding='utf-8'))  # 主線有幾週，從教材算
 from playwright.sync_api import sync_playwright
 URL, SHOT = sys.argv[1], sys.argv[2]
 MOCK = re.search(r'MOCK = """(.*?)"""', open(os.path.join(os.path.dirname(__file__), 'e2e.py'), encoding='utf8').read(), re.S)[1]

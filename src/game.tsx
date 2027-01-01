@@ -65,7 +65,7 @@ function Listen({ ws, miss, end }: Part & { ws: Word[] }) {
     {a && <After ok={a === q.w.id} next={() => { setA(''); if (i + 1 < qs.length) setI(i + 1); else end() }}><p className="q"><Ruby m={q.w.lemma.markup} /></p><p>{q.w.lemma.zh}</p></After>}</>
 }
 function Match({ ws, miss, end }: Part & { ws: Word[] }) {
-  const [L, R] = useMemo(() => { const o = pick(ws, 5); return [o, shuffle(o)] }, []), [a, setA] = useState(''), [b, setB] = useState(''), [gone, setG] = useState<string[]>([]), [bad, setBad] = useState<string[]>([]), [t, setT] = useState(LIMIT), fin = gone.length === L.length, late = useRef(false), ruby = useStore().settings.ruby
+  const [L, R] = useMemo(() => { const o = pick(ws.filter(w => w.lemma.zh !== w.lemma.surface), 5) /* 十＝十 這種不用配 */; return [o, shuffle(o)] }, []), [a, setA] = useState(''), [b, setB] = useState(''), [gone, setG] = useState<string[]>([]), [bad, setBad] = useState<string[]>([]), [t, setT] = useState(LIMIT), fin = gone.length === L.length, late = useRef(false), ruby = useStore().settings.ruby
   useEffect(() => { if (fin) return; const h = setInterval(() => setT(x => Math.max(0, x - 1)), 1000); return () => clearInterval(h) }, [fin])
   useEffect(() => { if (!t && !fin && !late.current) { late.current = true; miss() } }, [t])
   const both = (x: string, y: string) => { if (!x || !y) return; setA(''); setB(''); const ok = x === y; kAnswer(x, ok); mark('word', ok); if (ok) { say(L.find(w => w.id === x)!); setG(g => [...g, x]) } else { miss(); setBad([x, y]); setTimeout(() => setBad([]), 700) } }
@@ -89,7 +89,7 @@ function Act({ st, miss, end }: Part & { st: Stage }) {
     {a && <After ok={a === ok} next={() => { setA(undefined); if (i + 1 < qs.length) setI(i + 1); else end() }}><p>{q.why}</p></After>}</>
 }
 
-const NAMES = ['聽音選圖', '限時配對', '組句子', '現場應對', '魔王關']
+const NAMES = ['聽音', '配對', '組句', '應對', '魔王']
 export function GamePlay({ n }: { n: number }) {
   const s = useStore(), ctx = useApp(), { go } = ctx, st = stages.find(x => x.n === n), [round, setR] = useState(0)
   if (!st || !isOpen(s, n)) return <section className="result"><h1>這一關還沒解鎖</h1><p>先把那一週的內容學完，就能來挑戰。</p><div className="row wrap"><button className="main" onClick={() => go('today')}>學今天的 10 分鐘</button><button onClick={() => go('game')}>看所有關卡</button></div></section>

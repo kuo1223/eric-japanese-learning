@@ -1,7 +1,7 @@
 /** 分段練習：長句切成小段，點哪一段就反覆唸哪一段，再往前後接回整句 */
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { sayToken, ttsToken, type Token } from './lib/content.ts'
+import { sayToken, ttsToken, type Token, type Who } from './lib/content.ts'
 import { chunks, moras, trim } from './lib/chunks.ts'
 import { lineOf, play, stop, useSpeech } from './lib/speech.ts'
 import { useStore } from './lib/store.ts'
@@ -9,17 +9,17 @@ import { Icon, Rate, Ruby, Sheet, toRomaji } from './ui.tsx'
 
 const KEY = 'seg'
 /** min：至少幾段才顯示按鈕，短句不需要拆 */
-export function SegBtn({ tokens, min = 3, label = '分段練習', cls = 'segb' }: { tokens?: Token[]; min?: number; label?: string; cls?: string }) {
+export function SegBtn({ tokens, who, min = 3, label = '分段練習', cls = 'segb' }: { tokens?: Token[]; who?: Who; min?: number; label?: string; cls?: string }) {
   const [open, setOpen] = useState(false), parts = useMemo(() => tokens ? chunks(tokens) : [], [tokens])
   if (parts.length < min) return null
-  return <><button className={cls} aria-haspopup="dialog" onClick={() => { stop(); setOpen(true) }}>{label}</button>{open && createPortal(<SegSheet parts={parts} close={() => setOpen(false)} />, document.body)}</>
+  return <><button className={cls} aria-haspopup="dialog" onClick={() => { stop(); setOpen(true) }}>{label}</button>{open && createPortal(<SegSheet parts={parts} who={who} close={() => setOpen(false)} />, document.body)}</>
 }
-function SegSheet({ parts, close }: { parts: Token[][]; close: () => void }) {
+function SegSheet({ parts, who, close }: { parts: Token[][]; who?: Who; close: () => void }) {
   const g = useStore().settings, sp = useSpeech(), [[a, b], setR] = useState<[number, number]>([-1, -1]), n = parts.length, on = sp.playing && sp.key === KEY, sel = a < 0 ? [] : trim(parts.slice(a, b + 1).flat())
   useEffect(() => stop, [])
   const go = (x: number, y: number) => {
     const t = trim(parts.slice(x, y + 1).flat()); setR([x, y])
-    void play([t.length === 1 ? { key: KEY, tokens: t, text: ttsToken(t[0]) } : lineOf(KEY, t)], { loop: true })
+    void play([t.length === 1 ? { key: KEY, tokens: t, text: ttsToken(t[0]), surf: t[0].surface, who } : lineOf(KEY, t, who)], { loop: true })
   }
   const m = moras(sel)
   return <div className="segback" onClick={e => { if (e.target === e.currentTarget) close() }}><Sheet title="分段練習" close={close}>

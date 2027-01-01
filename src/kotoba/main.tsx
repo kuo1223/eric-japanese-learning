@@ -11,10 +11,10 @@ import { TypeHome, TypeMap, TypePractice, TypeQuiz, TypeUnit, TypeWords } from '
 import { Picture } from './picture.tsx'
 import { Copyright, Menu, TopBar } from '../menu.tsx'
 import { empty, kAnswer, kError, kExport, kFinish, kget, kInit, kParse, kset, kToday, useK, type KState } from './store.ts'
-import { ttsToken, type Token } from '../lib/content.ts'
+import { type Token } from '../lib/content.ts'
 import { wordItem } from '../lib/listen.ts'
 import { dayKey, init, mark, setting, useStore } from '../lib/store.ts'
-import { speak, stop } from '../lib/speech.ts'
+import { speak, stop, speakToken } from '../lib/speech.ts'
 import { App, Bar, Icon, ListenBtns, ListenOpts, ListenView, ReadOpts, Ruby, Seg, toRomaji, useApp, VoiceNotice, Voices, WordDock, WordPop } from '../ui.tsx'
 import { HardCards, HardLink, HardPage } from '../hard.tsx'
 import { dueAll, ReviewAll } from '../review.tsx'
@@ -105,7 +105,7 @@ const read = () => location.hash.slice(1) || 'home'
 function Main() {
   const g = useStore().settings; useK(); useStudyTime()
   const [r, setR] = useState(read), [w, setW] = useState<{ t: Token; el?: HTMLElement }>(), [msg, setMsg] = useState<{ m: string; undo?: () => void }>(), tm = useRef(0), kp = useKeep('kotoba', r)
-  const go = useCallback((h: string) => { kp.leave(h); stop(); setW(undefined); location.hash = h; setR(h) }, []), open = useCallback((t: Token, el?: HTMLElement) => { speak(ttsToken(t)); setW({ t, el }) }, [])
+  const go = useCallback((h: string) => { kp.leave(h); stop(); setW(undefined); location.hash = h; setR(h) }, []), open = useCallback((t: Token, el?: HTMLElement) => { speakToken(t); setW({ t, el }) }, [])
   const toast = useCallback((m: string, undo?: () => void) => { clearTimeout(tm.current); setMsg({ m, undo }); tm.current = window.setTimeout(() => setMsg(undefined), undo ? 7000 : 2500) }, [])
   useEffect(() => { const f = () => { kp.leave(read()); stop(); setW(undefined); setR(read()) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
   useEffect(() => { const d = document.documentElement; if (g.theme === 'auto') delete d.dataset.mode; else d.dataset.mode = g.theme; d.style.setProperty('--ja', String(g.size)) }, [g.theme, g.size])

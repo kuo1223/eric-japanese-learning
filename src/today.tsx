@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { C } from './lib/data.ts'
 import { carList, sentItem, wordItem, type LItem } from './lib/listen.ts'
 import type { PDay, Step } from './lib/plan.ts'
-import { listenOpen, play, stop, useListen } from './lib/speech.ts'
+import { listenOpen, play, stop, useListen, lineOfItem } from './lib/speech.ts'
 import { get, hardList, mark, set, useStore, type State } from './lib/store.ts'
 import { byId, isPhrase, lessons, themes } from './kotoba/content.ts'
 import { GrammarLesson, GrammarQuiz, heard } from './kotoba/grammar.tsx'
@@ -25,7 +25,7 @@ const wordsOf = (x: Step) => theme(x.id).words.slice(x.a - 1, x.b)
 export const stepName = (x: Step) => x.t === 'kana' ? (u => u.set === '易混淆' ? u.zh : u.set + ' ' + u.zh)(units.find(u => u.id === x.id)!) : x.t === 'gram' ? '文法：' + gram(x.id).zh : x.t === 'lesson' ? (lesson(x.id).kind === 'pattern' ? '句型：' : '會話：') + lesson(x.id).zh : `${isPhrase(x.id) ? '短句' : '單字'}：${theme(x.id).zh} ${x.b - x.a + 1} ${isPhrase(x.id) ? '句' : '個'}`
 export const dayName = (d: PDay) => `第 ${d.w} 週第 ${d.n} 天`
 const week = (d: PDay) => plan.weeks[d.w - 1]
-const sents = (x: Step): LItem[] => x.t === 'gram' ? heard(gram(x.id)).map(y => y.item) : x.t === 'lesson' ? lesson(x.id).sentences.filter(s => s.speaker === '客' || s.speaker === '設計者').map(s => sentItem(s.tokens, s.zh)) : []
+const sents = (x: Step): LItem[] => x.t === 'gram' ? heard(gram(x.id)).map(y => y.item) : x.t === 'lesson' ? lesson(x.id).sentences.filter(s => s.speaker === '客' || s.speaker === '設計者').map(s => sentItem(s.tokens, s.zh, s.who)) : []
 
 /** 開口說的句子：任務日說整週學過的，平常說當天的，再加上本週任務 */
 function talkList(d: PDay): LItem[] {
@@ -36,12 +36,12 @@ function talkList(d: PDay): LItem[] {
   return [...o, ...back, ...(i >= 2 ? w.say : d.w > 1 ? plan.weeks[d.w - 2].say : []).slice(0, 1)]
 }
 export function Talk({ list, end }: { list: LItem[]; end: (smooth: number) => void }) {
-  const [i, setI] = useState(0), [open, setO] = useState(false), [ok, setOk] = useState(0), x = list[i], hear = () => void play([{ key: 'talk', text: x.ja }])
+  const [i, setI] = useState(0), [open, setO] = useState(false), [ok, setOk] = useState(0), x = list[i], hear = () => void play([lineOfItem('talk', x)])
   useEffect(() => stop, [])
   if (!x) return null
   const rate = (y: boolean) => { stop(); mark('talk', y); sayGrade(x.m, y); const n = ok + (y ? 1 : 0); setOk(n); setO(false); setI(i + 1); if (i === list.length - 1) end(n) }
   return <><div className="row"><div className="grow"><Bar v={i / list.length} label="開口說進度" /></div><span>{i + 1}／{list.length}</span></div>
-    <div className="flash talk"><p className="muted">用日文說出這句</p><p className="sh-zh">{x.show}</p>{open && <><p className={'f' + (x.n > 5 ? ' s' : '')}><Ruby m={x.m} /></p><div className="row wrap"><button onClick={hear}><Icon n="play" fill />再聽一次</button><LoopBtn line={{ key: 'talk', text: x.ja }} /><HardBtn item={x} /></div></>}</div>
+    <div className="flash talk"><p className="muted">用日文說出這句</p><p className="sh-zh">{x.show}</p>{open && <><p className={'f' + (x.n > 5 ? ' s' : '')}><Ruby m={x.m} /></p><div className="row wrap"><button onClick={hear}><Icon n="play" fill />再聽一次</button><LoopBtn line={lineOfItem('talk', x)} /><HardBtn item={x} /></div></>}</div>
     {open ? <><p className="muted ctr">跟著再說一次，然後選剛才說得如何</p><div className="trio"><button onClick={() => rate(false)}>說不出來</button><button onClick={() => rate(false)}>有點卡</button><button className="main" onClick={() => rate(true)}>很順</button></div></> : <button className="main wide" onClick={() => { setO(true); hear() }}>說完了，聽答案</button>}</>
 }
 /** 隨時都能練的開口說：從學過的文法和任務句出題 */

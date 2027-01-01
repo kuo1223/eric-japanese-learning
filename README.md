@@ -202,9 +202,10 @@ NODE_PATH=$(npm root -g) node tests/landscape.mjs
 
 ## 已知限制
 
-- 發音預設用裝置內建語音，音質與可用聲線依裝置而異。設定的「日文聲音」可改用預錄的女聲 B、女聲 C、男聲 A、男聲 B，都是 VOICEVOX Nemo 的標準語，使用時必須標示「VOICEVOX Nemo」（[條款](https://voicevox.hiroshiba.jp/nemo/term/)）。
-- 預錄音檔在 `public/voice/<聲音>/`，`src/content/voice.json` 記錄哪一句對應哪個檔。目前只有 `d11`；沒有音檔、下載失敗，以及中文，都由裝置朗讀。聽過的音檔會留在裝置上，離線也能再聽。
-- 增加音檔：`node --experimental-strip-types scripts/voice-list.ts 課程代號 | python scripts/voice-make.py 引擎網址`，做法寫在檔案開頭。引擎讀音和教材假名不同時會列出來，不產生音檔。
+- 日文預設用預錄的女聲 B。設定的「日文聲音」可換成女聲 C、男聲 A、男聲 B 或手機內建，都存在 `settings.rec`（沒選過就是女聲 B，空字串是手機內建）。四種聲音是 VOICEVOX Nemo 的標準語，必須標示「VOICEVOX Nemo」（[條款](https://voicevox.hiroshiba.jp/nemo/term/)），標示在設定頁和頁尾，不可拿掉。網站若改為商用要重新檢查條款。
+- 會話課的角色聲音依插圖固定：名字後面加 `♀`（`店員♀> …`）是女生，用使用者選的女聲；其他都是男生，「客」「設計者」用男聲 B，其餘用男聲 A，不受設定影響。選「手機內建」時全部由裝置朗讀。
+- 中文、使用者自己加的句子、還沒有音檔或下載失敗的日文，都由裝置朗讀。下載過的音檔會留在裝置上，離線也能再聽。
+- 音檔在 `public/voice/`，格式寫在 `scripts/voice-make.py` 開頭。新增或修改教材後，推到 `claude/` 開頭的分支，GitHub Actions 的 `voice` 會把缺的音檔補齊，存回同一個分支，再合併到 `main`。讀音和教材假名不同的句子會列在紀錄裡，不產生音檔。
 - iPhone 與 Mac 的進度各自儲存，請用設定裡的備份移轉。
 - 自訂例句以內建字典自動拆解，讀音僅供參考。
 

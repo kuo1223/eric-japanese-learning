@@ -1,5 +1,5 @@
 /** 出題。題目是純資料，可直接存進錯題本。 */
-import { basic, C, kanaLessons, lessonOf, particles } from './data.ts'
+import { basic, C, kanaLessons, lessonOf, particles, toKata } from './data.ts'
 import { type Lemma } from './japanese.ts'
 import { sayToken, spoken, type Token } from './content.ts'
 
@@ -21,7 +21,7 @@ export const TYPES = [
 const listen = (l: Lemma, pool: Lemma[]): Question => ({ id: 'listen:' + l.id, type: 'choice', ask: '聽到的是哪一個？', say: l.say, options: shuffle([l, ...others(l, pool)]).map(x => x.markup), optJa: true, answer: l.markup, reveal: l.markup, zh: l.zh, why: `讀音是「${l.kana}」。${l.note}`, keys: [word(l)] })
 const mean = (l: Lemma, pool: Lemma[]): Question => ({ id: 'mean:' + l.id, type: 'choice', ask: '這個詞是什麼意思？', ja: l.markup, say: l.say, options: shuffle([l, ...others(l, pool)]).map(x => x.zh), answer: l.zh, reveal: l.markup, zh: l.zh, why: `讀音是「${l.kana}」。${l.note}`, keys: [word(l)] })
 const input = (l: Lemma): Question => ({ id: 'input:' + l.id, type: 'input', ask: '這個詞怎麼唸？請輸入讀音', ja: l.surface, answer: l.kana, reveal: l.markup, say: l.say, zh: l.zh, why: l.note || '可以用平假名、片假名或羅馬字輸入。', keys: [word(l)] })
-const kanaQ = (x: { k: string; ro: string }, pool: { k: string; ro: string }[]): Question => ({ id: 'kana:' + x.k, type: 'choice', ask: '聽到的是哪個假名？', say: x.k, options: shuffle([x, ...shuffle(pool.filter(p => p.ro !== x.ro)).filter((p, i, a) => a.findIndex(q => q.ro === p.ro) === i).slice(0, 3)]).map(p => p.k), optJa: true, answer: x.k, reveal: x.k, zh: '羅馬字：' + x.ro, why: '', keys: ['k:' + x.k] })
+const kanaQ = (x: { k: string; ro: string }, pool: { k: string; ro: string }[]): Question => ({ id: 'kana:' + x.k, type: 'choice', ask: '聽到的是哪個假名？', say: toKata(x.k), options: shuffle([x, ...shuffle(pool.filter(p => p.ro !== x.ro)).filter((p, i, a) => a.findIndex(q => q.ro === p.ro) === i).slice(0, 3)]).map(p => p.k), optJa: true, answer: x.k, reveal: x.k, zh: '羅馬字：' + x.ro, why: '', keys: ['k:' + x.k] })
 const partQ = (p: (typeof particles)[0]): Question => ({ id: p.id, type: 'choice', ask: '空格要填哪個助詞？', ja: mk(p.pre) + '（　）' + mk(p.post), options: shuffle([p.ans, ...p.others]).map(t => t.surface), optJa: true, answer: p.ans.surface, reveal: mk(p.pre) + p.ans.surface + mk(p.post), say: [...p.pre, p.ans, ...p.post].map(spoken).join(''), zh: p.zh, why: p.why, keys: ['w:' + p.ans.lemma!.id], hideJa: false })
 const scenes = C.lessons.filter(l => l.choice)
 const sceneQ = (l: (typeof scenes)[0]): Question => { const c = l.choice!; return { id: 'scene:' + l.id, type: 'choice', ask: c.q, options: shuffle(c.options.map(mk)), optJa: true, answer: mk(c.options[0]), reveal: mk(c.options[0]), say: c.options[0].map(spoken).join(''), zh: l.zh, why: c.why, keys: [] } }

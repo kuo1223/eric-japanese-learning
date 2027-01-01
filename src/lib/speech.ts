@@ -1,11 +1,13 @@
 /** 裝置語音合成。處理 iOS 聲線延遲載入、取消後殘留事件與啟動失敗。 */
 import { useSyncExternalStore } from 'react'
 import { get } from './store.ts'
-import VOICE from '../content/voice.json'
-import { spoken, ttsToken, type Token } from './content.ts'
+import { surfaceOf } from './japanese.ts'
+import { spoken, ttsToken, type Token, type Who } from './content.ts'
 import type { LItem } from './listen.ts'
 
-export interface Line { key: string; text: string; tokens?: Token[] }
+/** surf：原文的寫法，用來分辨箸、橋這種假名相同的字；who：會話角色的聲音 */
+export interface Say { surf?: string; who?: Who }
+export interface Line extends Say { key: string; text: string; tokens?: Token[] }
 /** notice：同一時間只有一則語音提示。open 展開、min 縮成圖示 */
 export interface Sp { playing: boolean; key: string; tok: number; error: string; notice: 'open' | 'min'; waiting: boolean; /** 正在單句循環 */ loop: boolean }
 let st: Sp = { playing: false, key: '', tok: -1, error: '', notice: 'open', waiting: false, loop: false }, gen = 0, hold: SpeechSynthesisUtterance | undefined, timer = 0
@@ -20,7 +22,8 @@ loadV(); syn?.addEventListener?.('voiceschanged', loadV); for (const t of [300, 
 export const useVoices = () => useSyncExternalStore(f => { vs.add(f); return () => vs.delete(f) }, () => voices)
 const pick = () => { if (!voices.length) loadV(); const w = get().settings.voice; return voices.find(v => v.voiceURI === w) ?? voices.find(v => /siri|enhanced|premium|natural/i.test(v.name + v.voiceURI)) ?? voices.find(v => /kyoko|otoya|google/i.test(v.name)) ?? voices[0] }
 
-export const lineOf = (key: string, tokens: Token[]): Line => ({ key, tokens, text: tokens.map(spoken).join('') })
+export const lineOf = (key: string, tokens: Token[], who?: Who): Line => ({ key, tokens, text: tokens.map(spoken).join(''), surf: tokens.map(t => t.surface).join(''), who })
+export const lineOfItem = (key: string, x: LItem): Line => ({ key, text: x.ja, surf: surfaceOf(x.m), who: x.who })
 
 export function stop() { gen++; clearTimeout(timer); cut?.(); if (syn && (syn.speaking || syn.pending || syn.paused)) syn.cancel(); if (st.loop) sleep(); if (st.playing) up({ playing: false, key: '', tok: -1, waiting: false, loop: false }); if (ls.on) upL({ on: false }) }
 /** 離開畫面時，停掉那個畫面的單句循環 */
@@ -57,26 +60,47 @@ function synth(text: string, onWord?: (c: number) => void, zh = false, hush = fa
 }
 /* ── 預錄的日文：在設定選了聲音、而且這一句有音檔時才用，其他照舊用裝置朗讀 ── */
 const DIR = (typeof location !== 'undefined' && /\/kotoba\//.test(location.pathname) ? '../' : './') + 'voice/'
-const clip = (t: string) => { const r = get().settings.rec, id = r && (VOICE as Record<string, string>)[t]; return id ? `${DIR}${r}/${id}.mp3` : '' }
-const files = new Map<string, Promise<string>>()
-function load(url: string) {
-  let p = files.get(url)
-  if (!p) { p = fetch(url).then(r => { if (!r.ok) throw Error(url); return r.blob() }).then(b => URL.createObjectURL(b)); files.set(url, p); p.catch(() => files.delete(url)) }
-  return p
+/** 目前用哪個聲音：沒選過是女聲 B，空字串是手機內建 */
+export const voice = () => get().settings.rec ?? 'b'
+const sayOf = (w: LItem): Say => ({ surf: surfaceOf(w.m), who: w.who })
+/** 代號要和 scripts/voice-make.py 的 h() 一樣 */
+const code = (s: string) => { let x = 0x811c9dc5; for (const b of new TextEncoder().encode(s)) x = Math.imul(x ^ b, 0x01000193) >>> 0; return x.toString(36).padStart(7, '0') }
+/** 每個音檔在第幾包的第幾個 */
+const index = new Map<string, [number, number]>()
+const counts = new Map<number, number>()
+let loaded = false
+const ready$ = typeof location === 'undefined' ? Promise.resolve() : fetch(DIR + 'index.txt').then(r => r.ok ? r.text() : '').then(t => t.split('\n').forEach((l, n) => { counts.set(n, l.length / 7); for (let i = 0; i < l.length; i += 7) index.set(l.slice(i, i + 7), [n, i / 7]) })).catch(() => {}).finally(() => { loaded = true })
+/** 剛開網頁時，清單可能還沒到，最多等 1.5 秒 */
+const settle = () => loaded || !voice() ? undefined : Promise.race([ready$, new Promise(r => setTimeout(r, 1500))])
+/** 這一句的預錄音檔：聲音/包/第幾個。沒有就是空的 */
+function clip(t: string, x?: Say) {
+  const s = voice(); if (!s) return ''
+  const at = (x?.surf && index.get(code(t + '|' + x.surf))) || index.get(code(t)), v = !x?.who ? s : x.who !== 'f' ? x.who : s === 'c' ? 'c' : 'b'
+  return at ? `${v}/${at[0]}/${at[1]}` : ''
 }
-const ahead = (t?: string) => { const u = t && clip(t); if (u) load(u).catch(() => {}) }
+/** 一包約 24 個音檔：開頭是每個音檔的長度，後面是 MP3 */
+const packs = new Map<string, Promise<ArrayBuffer>>(), files = new Map<string, string>()
+async function load(id: string) {
+  const old = files.get(id); if (old) return old
+  const [v, n, i] = id.split('/'), url = `${DIR}${v}/${n}.bin`
+  let p = packs.get(url); if (!p) { p = fetch(url).then(r => { if (!r.ok) throw Error(url); return r.arrayBuffer() }); packs.set(url, p); p.catch(() => packs.delete(url)); if (packs.size > 40) packs.delete(packs.keys().next().value!) }
+  const b = await p, d = new DataView(b)
+  const count = counts.get(+n) ?? 0; let at = count * 4; for (let k = 0; k < +i; k++) at += d.getUint32(k * 4, true)
+  const u = URL.createObjectURL(new Blob([b.slice(at, at + d.getUint32(+i * 4, true))], { type: 'audio/mpeg' })); files.set(id, u); return u
+}
+const ahead = (t?: string, x?: Say) => { const u = t && clip(t, x); if (u) load(u).catch(() => {}) }
 let au: HTMLAudioElement | undefined, woke: Promise<void> | undefined, cut: (() => void) | undefined
 /** iPhone 只允許在點按當下啟用音檔，所以一按播放就先播一段極短的無聲 */
 function wake() {
-  if (au || !get().settings.rec) return
+  if (au || !voice()) return
   const n = 400, v = new Uint8Array(44 + n).fill(128), d = new DataView(v.buffer); [...'RIFF____WAVEfmt '].forEach((c, i) => { v[i] = c.charCodeAt(0) }); [...'data'].forEach((c, i) => { v[36 + i] = c.charCodeAt(0) })
   d.setUint32(4, 36 + n, true); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, 8000, true); d.setUint32(28, 8000, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); d.setUint32(40, n, true)
   au = new Audio(URL.createObjectURL(new Blob([v], { type: 'audio/wav' }))); woke = au.play().catch(e => { if (e.name !== 'AbortError') au = undefined })
 }
 /** 播一個音檔。放不出來（例如離線又沒下載過）回傳 null，由裝置朗讀接手 */
-async function sound(url: string, len: number, onWord?: (c: number) => void): Promise<boolean | null> {
+async function sound(id: string, len: number, onWord?: (c: number) => void): Promise<boolean | null> {
   const g = gen; let src = ''
-  try { src = await Promise.race([load(url).then(async x => { await woke; return x }), new Promise<never>((_, no) => setTimeout(no, 5000))]) } catch { return null }
+  try { src = await Promise.race([load(id).then(async x => { await woke; return x }), new Promise<never>((_, no) => setTimeout(no, 5000))]) } catch { return null }
   if (g !== gen) return false
   return new Promise(ok => {
     const a = au ??= new Audio(); let over = false
@@ -87,20 +111,21 @@ async function sound(url: string, len: number, onWord?: (c: number) => void): Pr
     a.src = src; a.defaultPlaybackRate = a.playbackRate = get().settings.rate; a.play().then(() => { if (st.error) up({ error: '', notice: 'open' }) }, () => end(null))
   })
 }
-function utter(text: string, onWord?: (c: number) => void, zh = false, hush = false): Promise<boolean> {
-  const u = zh || hush ? '' : clip(text), g = gen; if (!u) return synth(text, onWord, zh, hush)
+/** 唸一段日文：有預錄就用預錄 */
+function utter(text: string, x?: Say, onWord?: (c: number) => void): Promise<boolean> {
+  const u = clip(text, x), g = gen; if (!u) return synth(text, onWord)
   return sound(u, text.length, onWord).then(r => g !== gen ? false : r ?? synth(text, onWord))
 }
 /** 單獨播放前，先用日文聲線無聲唸一個音，讓開頭清楚；剛唸過日文就不用再等 */
-async function warm(text: string) { if (!clip(text) && Date.now() - warmAt > 2000) await utter('あー', undefined, false, true) }
+async function warm(l: Line) { if (!clip(l.text, l) && Date.now() - warmAt > 2000) await synth('あー', undefined, false, true) }
 const wait = (ms: number) => new Promise<void>(r => { timer = window.setTimeout(r, ms) })
 
 /** 單句循環時，兩次之間停多久 */
 const GAP = 3000
 /** 停一下再唸同一句。暖機放在停頓裡做，實際間隔才不會變長 */
-async function gap(ms: number, text: string) {
+async function gap(ms: number, l: Line) {
   const g = gen, until = Date.now() + ms; up({ waiting: true, tok: -1 }); await wait(ms - 1400); if (g !== gen) return
-  if (!clip(text)) await utter('あー', undefined, false, true); if (g !== gen) return
+  if (!clip(l.text, l)) await synth('あー', undefined, false, true); if (g !== gen) return
   await wait(Math.max(0, until - Date.now()))
 }
 
@@ -110,23 +135,25 @@ export async function play(lines: Line[], o: Opt = {}) {
   do {
     for (const [n, l] of lines.entries()) {
       if (g !== gen) return
-      ahead(l.text); ahead(lines[n + 1]?.text)
-      up({ key: l.key, tok: -1, waiting: false }); await warm(l.text); if (g !== gen) return
+      ahead(l.text, l); ahead(lines[n + 1]?.text, lines[n + 1])
+      up({ key: l.key, tok: -1, waiting: false }); await settle(); if (g !== gen) return; await warm(l); if (g !== gen) return
       const t0 = Date.now()
       if (o.words && l.tokens) {
-        for (let i = 0; i < l.tokens.length; i++) { const t = l.tokens[i]; if (!t.lemma) continue; up({ tok: i }); if (!await utter(ttsToken(t))) return }
+        for (let i = 0; i < l.tokens.length; i++) { const t = l.tokens[i]; if (!t.lemma) continue; up({ tok: i }); if (!await utter(ttsToken(t), { surf: t.surface, who: l.who })) return }
       } else {
         const at: number[] = []; let n = 0; for (const t of l.tokens ?? []) { at.push(n); n += spoken(t).length }
-        if (!await utter(l.text, l.tokens && (c => { let i = at.length - 1; while (i > 0 && at[i] > c) i--; if (l.tokens![i]?.lemma) up({ tok: i }) }))) return
+        if (!await utter(l.text, l, l.tokens && (c => { let i = at.length - 1; while (i > 0 && at[i] > c) i--; if (l.tokens![i]?.lemma) up({ tok: i }) }))) return
       }
       if (g !== gen) return
       const own = Math.max(1500, (Date.now() - t0) * 1.3)
-      if (o.loop) await gap(o.shadow ? Math.max(GAP, own) : GAP, l.text); else if (o.shadow) { up({ waiting: true, tok: -1 }); await wait(own) }
+      if (o.loop) await gap(o.shadow ? Math.max(GAP, own) : GAP, l); else if (o.shadow) { up({ waiting: true, tok: -1 }); await wait(own) }
     }
   } while (o.loop && g === gen)
   if (g === gen) { up({ playing: false, key: '', tok: -1, waiting: false }); o.done?.() }
 }
-export const speak = (text: string, key = 'w') => void play([{ key, text }])
+export const speak = (text: string, surf?: string) => void play([{ key: 'w', text, surf }])
+/** 唸一個詞 */
+export const speakToken = (t: Token) => speak(ttsToken(t), t.surface)
 
 /* ── 連續聽：不看畫面也能練習。每個詞唸三次日文，可再加一次中文 ── */
 /** i 第幾個詞、rep 第幾次（4 是中文、5 是停下來想）、note 要告訴使用者的狀況 */
@@ -180,10 +207,10 @@ async function ring() {
 }
 /** 設定頁試聽 */
 export function tryChime() { stop(); prime(); void ring() }
-export function tryZh() { stop(); void utter('這是中文的音量', undefined, true) }
+export function tryZh() { stop(); void synth('這是中文的音量', undefined, true) }
 /** 新的詞唸第一句前：先用日文聲線無聲唸一個音，讓手機完成聲線切換，再響提示音 */
-async function lead(text: string, until = 0) {
-  const g = gen; if (!clip(text)) await Promise.race([utter('あ', undefined, false, true), rest(1500)]); if (g !== gen) return
+async function lead(w: LItem, until = 0) {
+  const g = gen; if (!clip(w.ja, sayOf(w))) await Promise.race([synth('あ', undefined, false, true), rest(1500)]); if (g !== gen) return
   const left = until - (get().settings.chime ? CHIME : 0) - Date.now(); if (left > 0) { await rest(left); if (g !== gen) return }
   await ring()
 }
@@ -196,18 +223,18 @@ export function listenTo(i: number) { const on = ls.on; upL({ i, rep: 0, done: f
 /** 在不熟複習區連續聽時，已經移除的字不再播 */
 const live = (w: LItem) => !ls.id.startsWith('hard/') || !!get().hard[w.m]
 export async function listenPlay() {
-  stop(); last = undefined; const g = gen; prime(); wake(); upL({ on: true, note: '', ...(ls.done && { i: 0, done: false }) }); up({ error: '' }); void awake()
+  stop(); last = undefined; const g = gen; prime(); wake(); upL({ on: true, note: '', ...(ls.done && { i: 0, done: false }) }); up({ error: '' }); void awake(); await settle(); if (g !== gen) return
   const off = () => { if (g === gen) { upL({ on: false }); sleep() } }
   for (;;) {
     const w = list[ls.i]; if (!w) return off()
-    ahead(w.ja); ahead(list[ls.i + 1]?.ja)
+    ahead(w.ja, sayOf(w)); const nextUp = list[ls.i + 1]; if (nextUp) ahead(nextUp.ja, sayOf(nextUp))
     const mode = w.mode ?? get().settings.listen
-    const chinese = async () => { upL({ rep: 4 }); const y = await once(utter(w.zh, undefined, true)); if (g === gen) upL({ note: y ? '' : '這台裝置唸不出中文，這次先略過。' }) }
+    const chinese = async () => { upL({ rep: 4 }); const y = await once(synth(w.zh, undefined, true)); if (g === gen) upL({ note: y ? '' : '這台裝置唸不出中文，這次先略過。' }) }
     let until = 0
     if (mode === 'zhja' && w.zh) { await chinese(); if (g !== gen) return; upL({ rep: 5 }); until = Date.now() + 3000; await rest(1700); if (g !== gen) return }
-    await lead(w.ja, until); if (g !== gen) return
+    await lead(w, until); if (g !== gen) return
     for (let rep = 1; rep <= (mode === 'zhja' ? 1 : 3); rep++) {
-      upL({ rep }); const t0 = Date.now(); if (!await once(utter(w.ja))) return off()
+      upL({ rep }); const t0 = Date.now(); if (!await once(utter(w.ja, sayOf(w)))) return off()
       await rest(Math.max(1200, (Date.now() - t0) * 1.2)); if (g !== gen) return
     }
     if (mode === 'jazh' && w.zh) { await chinese(); if (g !== gen) return; await rest(1200); if (g !== gen) return }

@@ -73,4 +73,4 @@ export function TopBar({ site, route, title }: { site: Site; route: string; titl
     {on && <div className="uback" onClick={() => setOn(false)}><div className="usheet" role="dialog" aria-modal="true" aria-label="選擇單元" tabIndex={-1} ref={ref} onClick={e => { e.stopPropagation(); if ((e.target as Element).closest('a')) setOn(false) }}><div className="uhead"><strong>選擇單元</strong><button className="ic" aria-label="關閉選單" onClick={() => { setOn(false); btn.current?.focus() }}><Icon n="close" /></button></div><Menu site={site} route={route} /></div></div>}</>
 }
 /** 每頁頁尾的版權聲明 */
-export const Copyright = () => <footer className="copy"><p>© 2026 Eric・日文日和　版權所有</p><p>本站的教材編排、文字與插圖僅供個人學習。未經書面同意，請勿轉載、改作、散布或用於商業用途。</p></footer>
+export const Copyright = () => <footer className="copy"><p>© 2026 Eric・日文日和　版權所有</p><p>本站的教材編排、文字與插圖僅供個人學習。未經書面同意，請勿轉載、改作、散布或用於商業用途。日文語音由 VOICEVOX Nemo 產生。</p></footer>

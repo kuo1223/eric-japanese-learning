@@ -4,8 +4,7 @@ import './style.css'
 import './kotoba/kotoba.css'
 import type { Token } from './lib/content.ts'
 import { init, setting, storageError, useStore } from './lib/store.ts'
-import { ttsToken } from './lib/content.ts'
-import { speak, stop } from './lib/speech.ts'
+import { stop, speakToken } from './lib/speech.ts'
 import { App, Icon, VoiceNotice, WordDock, WordPop, WordSheet } from './ui.tsx'
 import { Copyright, Menu, TopBar } from './menu.tsx'
 import { AdminPage } from './admin.tsx'
@@ -30,7 +29,7 @@ function Main() {
   const tm = useRef(0), kp = useKeep('main', r), p = kp.page
   const shut = useCallback(() => { setW(undefined); setFull(false) }, [])
   /* 點單字：直接發音，再依設定顯示解說；在詳細解說內點字則直接換成那個字 */
-  const open = useCallback((t: Token, el?: HTMLElement) => { speak(ttsToken(t)); if (el?.closest('.sheet')) setW({ t }); else { setFull(false); setW({ t, el }) } }, [])
+  const open = useCallback((t: Token, el?: HTMLElement) => { speakToken(t); if (el?.closest('.sheet')) setW({ t }); else { setFull(false); setW({ t, el }) } }, [])
   const go = useCallback((h: string) => { kp.leave(h); stop(); shut(); location.hash = h; setR(h) }, [])
   const toast = useCallback((m: string, undo?: () => void) => { clearTimeout(tm.current); setMsg({ m, undo }); tm.current = window.setTimeout(() => setMsg(undefined), undo ? 7000 : 2500) }, [])
   useEffect(() => { const f = () => { kp.leave(read()); stop(); shut(); setR(read()) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])

@@ -4,8 +4,8 @@ import type { Sentence, Token } from './lib/content.ts'
 import { C } from './lib/data.ts'
 import { addSrs, dropSrs, set, setting, useStore } from './lib/store.ts'
 import { split, type LItem } from './lib/listen.ts'
-import { expand, lineOf, listenClose, listenOpen, listenPause, listenPlay, listenTo, tryChime, tryZh, minimize, play, retry, speak, stop, stopLoop, useListen, useSpeech, useVoices, type Line } from './lib/speech.ts'
-import { PUNCT, sayToken, ttsToken } from './lib/content.ts'
+import { expand, lineOf, listenClose, listenOpen, listenPause, listenPlay, listenTo, tryChime, tryZh, minimize, play, retry, speak, stop, stopLoop, useListen, useSpeech, useVoices, type Line, speakToken } from './lib/speech.ts'
+import { PUNCT, sayToken, type Who } from './lib/content.ts'
 import { HardBtn, HardWord } from './hard.tsx'
 import { SegBtn } from './seg.tsx'
 
@@ -51,7 +51,7 @@ export function WordSheet({ t, close }: { t: Token; close: () => void }) {
   const fav = !!s.fav[l.id], inSrs = !!s.srs[key]
   return <Sheet title={t.surface + ' 的解說'} close={close}>
     <div className="sh-top"><div><div className="sh-w"><Ruby m={t.markup} /></div><div className="muted"><span lang="ja">{t.kana}</span>　{toRomaji(sayToken(t))}</div></div>
-      <div className="row"><button className="ic main" aria-label="播放發音" onClick={() => speak(ttsToken(t))}><Icon n="play" fill /></button><button className="ic" aria-label="關閉解說" onClick={close}><Icon n="close" /></button></div></div>
+      <div className="row"><button className="ic main" aria-label="播放發音" onClick={() => speakToken(t)}><Icon n="play" fill /></button><button className="ic" aria-label="關閉解說" onClick={close}><Icon n="close" /></button></div></div>
     <p className="sh-zh">{t.gloss ?? l.zh}</p>
     <p><span className="tag">{POS[l.pos] ?? l.pos}</span>{t.form && <>　這裡是<b>{t.form.name}</b></>}</p>
     {l.surface !== t.surface && <p>原形：<Ruby m={l.markup} />（<span lang="ja">{l.kana}</span>）</p>}
@@ -60,8 +60,8 @@ export function WordSheet({ t, close }: { t: Token; close: () => void }) {
       {!custom && C.lex.has(l.id) && <button className={inSrs ? 'on' : ''} onClick={() => { if (inSrs) { const o = s.srs[key]; dropSrs(key); toast('已移出複習', () => set({ srs: { ...s.srs, [key]: o } })) } else { addSrs([key]); toast('已加入複習') } }}>{inSrs ? '已在複習' : '加入複習'}</button>}<HardWord t={t} /></div>
     {ks.length > 0 && <><h3>漢字</h3><div className="row wrap">{ks.map(c => <button key={c} className={'kj' + (k === c ? ' on' : '')} lang="ja" aria-expanded={k === c} onClick={() => setK(k === c ? '' : c)}>{c}</button>)}</div>
       {kinfo && <div className="box"><b>{kinfo.zh}</b>{kinfo.note && <>　台灣字形：{kinfo.note}</>}<br />{use(k)}{same.length > 0 && <p>同字詞彙：{same.map((x, i) => <span key={x.id}>{i > 0 && '、'}<Ruby m={x.markup} />（{x.zh.split(/[、；]/)[0]}）</span>)}</p>}</div>}</>}
-    {ex.length > 0 && <><h3>例句</h3>{ex.map(e => <div className="ex" key={e.id}><button className="ic" aria-label={'播放例句：' + e.text} onClick={() => play([lineOf('ex' + e.id, e.tokens)])}><Icon n="play" fill /></button><div><Tokens tokens={e.tokens} ruby={s.settings.ruby} active={sp.key === 'ex' + e.id ? sp.tok : -1} /><Zh text={e.zh}><LoopBtn line={lineOf('ex' + e.id, e.tokens)} /></Zh></div></div>)}</>}
-    {fs.length > 0 && <details open={isVerb(l.pos) && !!t.form}><summary>{isVerb(l.pos) ? '動詞變化' : '詞形變化'}</summary><table className="forms"><tbody>{fs.map(f => <tr key={f.name} className={f.surface === t.surface ? 'hit' : ''}><th scope="row">{f.name}</th><td><Ruby m={f.markup} /></td><td><button className="ic" aria-label={`播放${f.name}：${f.surface}`} onClick={() => speak(ttsToken({ markup: f.markup, surface: f.surface, kana: f.kana, lemma: l, form: f }))}><Icon n="play" fill /></button></td></tr>)}</tbody></table></details>}
+    {ex.length > 0 && <><h3>例句</h3>{ex.map(e => <div className="ex" key={e.id}><button className="ic" aria-label={'播放例句：' + e.text} onClick={() => play([lineOf('ex' + e.id, e.tokens, e.who)])}><Icon n="play" fill /></button><div><Tokens tokens={e.tokens} ruby={s.settings.ruby} active={sp.key === 'ex' + e.id ? sp.tok : -1} /><Zh text={e.zh}><LoopBtn line={lineOf('ex' + e.id, e.tokens, e.who)} /></Zh></div></div>)}</>}
+    {fs.length > 0 && <details open={isVerb(l.pos) && !!t.form}><summary>{isVerb(l.pos) ? '動詞變化' : '詞形變化'}</summary><table className="forms"><tbody>{fs.map(f => <tr key={f.name} className={f.surface === t.surface ? 'hit' : ''}><th scope="row">{f.name}</th><td><Ruby m={f.markup} /></td><td><button className="ic" aria-label={`播放${f.name}：${f.surface}`} onClick={() => speakToken({ markup: f.markup, surface: f.surface, kana: f.kana, lemma: l, form: f })}><Icon n="play" fill /></button></td></tr>)}</tbody></table></details>}
   </Sheet>
 }
 
@@ -69,26 +69,26 @@ export function WordSheet({ t, close }: { t: Token; close: () => void }) {
 export function LoopBtn({ line, label = '單句循環' }: { line: Line; label?: string }) {
   const sp = useSpeech(), on = sp.loop && sp.key === line.key
   useEffect(() => () => stopLoop(line.key), [line.key])
-  return <><button className="loopb" aria-pressed={on} onClick={() => on ? stop() : void play([line], { loop: true })}><Icon n="loop" />{label}</button><SegBtn tokens={line.tokens} /></>
+  return <><button className="loopb" aria-pressed={on} onClick={() => on ? stop() : void play([line], { loop: true })}><Icon n="loop" />{label}</button><SegBtn tokens={line.tokens} who={line.who} /></>
 }
 
-export function PlayBar({ sentences }: { sentences: { key: string; tokens: Token[] }[] }) {
+export function PlayBar({ sentences }: { sentences: { key: string; tokens: Token[]; who?: Who }[] }) {
   const sp = useSpeech(), [words, setW] = useState(false), [shadow, setS] = useState(false), at = useRef(0)
   const i = sentences.findIndex(x => x.key === sp.key); if (i >= 0) at.current = i
   const mine = sp.playing && i >= 0, n = sentences.length, loop = mine && sp.loop
-  const start = (from: number) => play(sentences.slice(from).map(x => lineOf(x.key, x.tokens)), { words, shadow, done: () => { at.current = 0 } })
-  const one = (n: number, lp = loop) => { at.current = n; void play([lineOf(sentences[n].key, sentences[n].tokens)], { words, shadow, loop: lp }) }
+  const start = (from: number) => play(sentences.slice(from).map(x => lineOf(x.key, x.tokens, x.who)), { words, shadow, done: () => { at.current = 0 } })
+  const one = (n: number, lp = loop) => { at.current = n; void play([lineOf(sentences[n].key, sentences[n].tokens, sentences[n].who)], { words, shadow, loop: lp }) }
   return <div className="bar">
     {loop ? <p role="status">第 {at.current + 1} 句循環中{sp.waiting && '，換你跟著唸'}</p> : sp.waiting && <p role="status">換你跟著唸</p>}
     <div className="row"><button className="main grow" onClick={() => mine ? stop() : start(at.current)}><Icon n={mine ? 'pause' : 'play'} fill={!mine} />{mine ? '暫停' : at.current ? '繼續播放' : '播放全文'}</button>
       <button className="ic" aria-label="上一句" onClick={() => one(Math.max(0, at.current - 1))}><Icon n="up" /></button><button className="ic" aria-label="下一句" onClick={() => one(Math.min(n - 1, at.current + 1))}><Icon n="down" /></button>
       <Rate /></div>
-    <div className="row opts"><button aria-pressed={words} onClick={() => { stop(); setW(!words) }}>逐字</button><button aria-pressed={shadow} onClick={() => { stop(); setS(!shadow) }}>跟讀停頓</button><button aria-pressed={loop} onClick={() => loop ? stop() : one(at.current, true)}>單句循環</button><SegBtn key={sentences[at.current]?.key} tokens={sentences[at.current]?.tokens} min={2} cls="" /></div>
+    <div className="row opts"><button aria-pressed={words} onClick={() => { stop(); setW(!words) }}>逐字</button><button aria-pressed={shadow} onClick={() => { stop(); setS(!shadow) }}>跟讀停頓</button><button aria-pressed={loop} onClick={() => loop ? stop() : one(at.current, true)}>單句循環</button><SegBtn key={sentences[at.current]?.key} tokens={sentences[at.current]?.tokens} who={sentences[at.current]?.who} min={2} cls="" /></div>
   </div>
 }
 export const Rate = () => { const r = useStore().settings.rate, a = [.5, .75, 1]; return <button aria-label={`播放速度 ${r}，按下切換`} onClick={() => setting({ rate: a[(a.indexOf(r) + 1) % 3] })}>{r === 1 ? '1.0' : r}×</button> }
 /** 日文聲音：預錄的四種，或裝置內建朗讀 */
-export const Voices = () => { const r = useStore().settings.rec ?? ''; return <><div className="vseg"><Seg label="日文聲音" value={r} set={v => { setting({ rec: v }); speak('こんにちは。今日はいい天気です。') }} items={[['b', '女聲 B'], ['c', '女聲 C'], ['ma', '男聲 A'], ['mb', '男聲 B'], ['', '手機內建']]} /></div>{r ? <p className="muted">預錄的標準語（VOICEVOX Nemo）。還沒有音檔的句子和中文，會用手機內建朗讀。</p> : <DeviceVoices />}</> }
+export const Voices = () => { const r = useStore().settings.rec ?? 'b'; return <><div className="vseg"><Seg label="日文聲音" value={r} set={v => { setting({ rec: v }); speak('こんにちは。今日はいい天気です。') }} items={[['b', '女聲 B'], ['c', '女聲 C'], ['ma', '男聲 A'], ['mb', '男聲 B'], ['', '手機內建']]} /></div>{r ? <p className="muted">標準語，聲音由 VOICEVOX Nemo 產生。會話裡的男生固定用男聲，女生用你選的女聲。中文和你自己加的句子用手機內建朗讀。</p> : <DeviceVoices />}</> }
 const DeviceVoices = () => { const s = useStore(), v = useVoices(); return v.length ? <select id="voice" aria-label="日文聲線" value={s.settings.voice} onChange={e => { setting({ voice: e.target.value }); speak('こんにちは。今日はいい天気です。') }}><option value="">自動選擇</option>{v.map(x => <option key={x.voiceURI} value={x.voiceURI}>{x.name}</option>)}</select> : <p className="muted">目前沒有偵測到日文聲線。iPhone 請到「設定 → 輔助使用 → 朗讀內容 → 聲音 → 日文」下載。</p> }
 
 export const Seg = <T extends string | number>({ value, set, items, label }: { value: T; set: (v: T) => void; items: [T, string][]; label: string }) => <div className="seg" role="group" aria-label={label}>{items.map(([v, n]) => <button key={v} aria-pressed={v === value} onClick={() => set(v)}>{n}</button>)}</div>
@@ -174,7 +174,7 @@ export function WordPop({ t, el, detail, close }: { t: Token; el: HTMLElement; d
     addEventListener('keydown', k); document.addEventListener('click', c); return () => { removeEventListener('keydown', k); document.removeEventListener('click', c) }
   }, [])
   return <div className={'pop' + (p.up ? ' up' : '')} ref={r} role="dialog" aria-label={t.surface + ' 的解說'} style={{ left: p.left, top: p.top, '--tip': p.tip + 'px' } as React.CSSProperties}>
-    <div className="row"><div className="grow"><WordHead t={t} /></div><button className="ic main" aria-label="播放發音" onClick={() => speak(ttsToken(t))}><Icon n="play" fill /></button><button className="ic" aria-label="關閉" onClick={close}><Icon n="close" /></button></div>
+    <div className="row"><div className="grow"><WordHead t={t} /></div><button className="ic main" aria-label="播放發音" onClick={() => speakToken(t)}><Icon n="play" fill /></button><button className="ic" aria-label="關閉" onClick={close}><Icon n="close" /></button></div>
     <div className="row acts"><button aria-expanded={zh} aria-pressed={zh} onClick={() => setZh(!zh)}>中譯</button>{detail && <button onClick={detail}>詳細</button>}<HardWord t={t} /></div>
     {zh && <p className="gl">{glossOf(t)}</p>}
   </div>
@@ -183,7 +183,7 @@ export function WordPop({ t, el, detail, close }: { t: Token; el: HTMLElement; d
 export function WordDock({ t, detail }: { t?: Token; detail?: () => void }) {
   const g = useStore().settings.zh, [zh, setZh] = useState(g); useLayoutEffect(() => { setZh(g) }, [t, g])
   return <aside className="dock" aria-label="單字解說">{t ? <><div className="row"><div className="hd grow"><WordHead t={t} /></div><HardWord t={t} short /></div>
-    <div className="row"><button className="ic main" aria-label="播放發音" onClick={() => speak(ttsToken(t))}><Icon n="play" fill /></button><button aria-expanded={zh} aria-pressed={zh} onClick={() => setZh(!zh)}>中譯</button><p className="gl grow" aria-live="polite">{zh && glossOf(t)}</p>{detail && <button onClick={detail}>詳細</button>}</div></> : <p className="muted">點任何單字，讀音會顯示在這裡</p>}</aside>
+    <div className="row"><button className="ic main" aria-label="播放發音" onClick={() => speakToken(t)}><Icon n="play" fill /></button><button aria-expanded={zh} aria-pressed={zh} onClick={() => setZh(!zh)}>中譯</button><p className="gl grow" aria-live="polite">{zh && glossOf(t)}</p>{detail && <button onClick={detail}>詳細</button>}</div></> : <p className="muted">點任何單字，讀音會顯示在這裡</p>}</aside>
 }
 /** 全 App 唯一的語音提示：先顯示一次，之後縮成圖示，不佔閱讀空間 */
 export function VoiceNotice({ settings }: { settings: () => void }) {
@@ -198,9 +198,9 @@ export function SentenceRow({ s, mask, onMask }: { s: Sentence; mask: boolean; o
   const st = useStore().settings, sp = useSpeech(), on = sp.key === s.id, r = useRef<HTMLDivElement>(null)
   useEffect(() => { if (on && r.current) { const b = r.current.getBoundingClientRect(); if (b.top < 60 || b.bottom > innerHeight - (st.panel === 'dock' ? 370 : 230)) r.current.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }) } }, [on])
   return <div className={'sen' + (on ? ' on' : '')} ref={r}>
-    <button className="ic" aria-label={mask ? '播放這一句' : '播放：' + s.text} onClick={() => on ? stop() : play([lineOf(s.id, s.tokens)], { loop: sp.loop })}><Icon n={on ? 'pause' : 'play'} fill={!on} /></button>
+    <button className="ic" aria-label={mask ? '播放這一句' : '播放：' + s.text} onClick={() => on ? stop() : play([lineOf(s.id, s.tokens, s.who)], { loop: sp.loop })}><Icon n={on ? 'pause' : 'play'} fill={!on} /></button>
     <div>{s.speaker && <span className="tag">{s.speaker}</span>}
-      {mask ? <button className="mask" onClick={onMask}>文字已遮蔽，聽完點這裡顯示</button> : <><Tokens tokens={s.tokens} ruby={st.ruby} romaji={st.romaji} active={on ? sp.tok : -1} /><Zh text={s.zh}><SegBtn tokens={s.tokens} /></Zh></>}</div></div>
+      {mask ? <button className="mask" onClick={onMask}>文字已遮蔽，聽完點這裡顯示</button> : <><Tokens tokens={s.tokens} ruby={st.ruby} romaji={st.romaji} active={on ? sp.tok : -1} /><Zh text={s.zh}><SegBtn tokens={s.tokens} who={s.who} /></Zh></>}</div></div>
 }
 
 export { toRomaji }

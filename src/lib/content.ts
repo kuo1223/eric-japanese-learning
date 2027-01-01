@@ -2,7 +2,9 @@
 import { forms, kanaOf, surfaceOf, type Lemma, type MForm } from './japanese.ts'
 
 export interface Token { markup: string; surface: string; kana: string; lemma?: Lemma; gloss?: string; form?: MForm }
-export interface Sentence { id: string; tokens: Token[]; text: string; kana: string; zh: string; speaker?: string; lesson: string }
+export interface Sentence { id: string; tokens: Token[]; text: string; kana: string; zh: string; speaker?: string; /** 會話角色的聲音 */ who?: Who; lesson: string }
+/** 會話角色的聲音，依插圖決定：f 女生（跟著設定的女聲）；男生固定，主角（客人、設計師）用男聲 B，其他男生用男聲 A */
+export type Who = 'f' | 'ma' | 'mb'
 export interface Choice { q: string; options: Token[][]; why: string }
 export interface Lesson { id: string; course: string; title: string; zh: string; kind: string; extra: string; sentences: Sentence[]; choice?: Choice }
 export interface Kanji { c: string; zh: string; note: string }
@@ -51,9 +53,9 @@ export function parseContent(lexRaw: string, lessonRaw: string, kanjiRaw: string
     if (line[0] === '#') { L = { id: p[0].slice(1).trim(), course: p[1], title: p[2], zh: p[3], kind: p[4], extra: p[5] ?? '', sentences: [] }; lessons.push(L); continue }
     if (!L) { errors.push('句子不屬於任何課程：' + line); continue }
     if (line[0] === '?') { L.choice = { q: p[0].slice(1), options: p.slice(1, -1).map(o => parseTokens(o, lex, errors)), why: p[p.length - 1] }; continue }
-    const sp = p[0].match(/^([^\s>]+)>\s+/), tokens = parseTokens(sp ? p[0].slice(sp[0].length) : p[0], lex, errors)
+    const sp = p[0].match(/^([^\s>♀]+)(♀?)>\s+/), tokens = parseTokens(sp ? p[0].slice(sp[0].length) : p[0], lex, errors)
     if (!p[1]) errors.push('缺少中文：' + line)
-    const s: Sentence = { id: `${L.id}-${L.sentences.length + 1}`, tokens, text: tokens.map(t => t.surface).join(''), kana: tokens.map(t => t.kana).join(''), zh: p[1] ?? '', speaker: sp?.[1], lesson: L.id }
+    const s: Sentence = { id: `${L.id}-${L.sentences.length + 1}`, tokens, text: tokens.map(t => t.surface).join(''), kana: tokens.map(t => t.kana).join(''), zh: p[1] ?? '', speaker: sp?.[1], ...(sp && { who: sp[2] ? 'f' : sp[1] === '客' || sp[1] === '設計者' ? 'mb' : 'ma' }), lesson: L.id }
     L.sentences.push(s)
     for (const id of new Set(tokens.map(t => t.lemma?.id))) if (id) (examples.get(id) ?? examples.set(id, []).get(id)!).push(s)
   }

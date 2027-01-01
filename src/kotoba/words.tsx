@@ -5,14 +5,13 @@ import { byId, isPhrase, themes, words } from './content.ts'
 import { alike, askCount, askTheme, LISTEN } from './ask.ts'
 import { Picture } from './picture.tsx'
 import { kAnswer, kFinish, kget } from './store.ts'
-import { ttsToken } from '../lib/content.ts'
 import { mark, useStore } from '../lib/store.ts'
-import { lineOf, play, speak, useSpeech } from '../lib/speech.ts'
+import { lineOf, play, useSpeech, speakToken } from '../lib/speech.ts'
 import { Bar, Icon, lemmaToken, LoopBtn, Ruby, Tokens, toRomaji, useApp, Zh } from '../ui.tsx'
 import { HardWord } from '../hard.tsx'
 
 export const shuffle = <T,>(a: T[]) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
-export const tok = (w: Word) => lemmaToken(w.lemma), say = (w: Word) => speak(ttsToken(tok(w)))
+export const tok = (w: Word) => lemmaToken(w.lemma), say = (w: Word) => speakToken(tok(w))
 
 /** 看圖時要回答的問題，寫明問的是顏色、數量還是東西 */
 export const askOf = (w: Word) => w.theme === 'count' ? askCount(w.id) : askTheme(themes.find(t => t.id === w.theme)!)

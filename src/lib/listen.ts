@@ -1,9 +1,9 @@
 /** 連續聽的內容：把各種教材整理成同一種格式，並確保一輪不超過 4 分鐘 */
-import { spoken, ttsToken, type Token } from './content.ts'
+import { spoken, ttsToken, type Token, type Who } from './content.ts'
 import type { Lemma } from './japanese.ts'
 
 /** ja 送去唸的日文、zh 送去唸的中文（空的就不唸）、m 畫面上的日文、show 畫面上的中文、n 拍數 */
-export interface LItem { ja: string; zh: string; m: string; show: string; n: number; /** 固定用這個模式播，不看設定 */ mode?: 'ja' | 'zhja' }
+export interface LItem { ja: string; zh: string; m: string; show: string; n: number; /** 會話角色的聲音 */ who?: Who; /** 固定用這個模式播，不看設定 */ mode?: 'ja' | 'zhja' }
 export const LIMIT = 240
 /** 括號裡的說明改成聽得順的說法：（自己的）爸爸 → 自己的爸爸；你好（白天）→ 你好，白天 */
 export const sayZh = (s: string) => s.replace(/^（([^）]*)）/, '$1').replace(/（([^）]*)）/g, '，$1').replace(/[／;；]/g, '，')
@@ -12,7 +12,7 @@ const make = (ja: string, zh: string, m: string, kana: string): LItem => ({ ja, 
 export const wordItem = (l: Lemma): LItem => make(ttsToken({ markup: l.markup, surface: l.surface, kana: l.kana, lemma: l }), l.zh, l.markup, l.kana)
 /** 收進不熟複習區的字：變化形收原形；讀音和字典不同的照原樣收 */
 export const hardItem = (t: Token): LItem => t.form || t.kana === t.lemma!.kana ? wordItem(t.lemma!) : make(ttsToken(t), t.gloss ?? t.lemma!.zh, t.markup, t.kana)
-export const sentItem = (t: Token[], zh: string): LItem => make(t.map(spoken).join(''), zh, t.map(x => x.markup).join(''), t.map(x => x.kana).join(''))
+export const sentItem = (t: Token[], zh: string, who?: Who): LItem => ({ ...make(t.map(spoken).join(''), zh, t.map(x => x.markup).join(''), t.map(x => x.kana).join('')), ...(who && { who }) })
 const kata = (s: string) => s.replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 96))
 /** 單一假名送片假名，避免「は、へ」被當助詞；有例詞就接著唸例詞 */
 export const kanaItem = (k: string, word = '', zh = ''): LItem => make(kata(k) + (word && '。' + word), word && zh, word ? `${k}　${word}` : k, k + word)

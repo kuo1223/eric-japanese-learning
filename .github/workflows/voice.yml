@@ -16,8 +16,8 @@ jobs:
         with: { node-version: 22 }
       - run: |
           command -v ffmpeg || { sudo apt-get update -q; sudo apt-get install -yq ffmpeg; }
-          for p in 1 2 3 4; do docker run -d -p 127.0.0.1:5020$p:50021 voicevox/voicevox_nemo_engine:cpu-0.26.0 --host 0.0.0.0 --cpu_num_threads 1; done
-          for p in 1 2 3 4; do for i in $(seq 60); do curl -sf http://127.0.0.1:5020$p/version && break; sleep 2; done; done
+          for p in 1 2 3 4; do docker run -d -p 127.0.0.1:5020$p:50021 voicevox/voicevox_nemo_engine:cpu-0.26.0 --host 0.0.0.0 --port 50021 --cpu_num_threads 1; done
+          for p in 1 2 3 4; do for i in $(seq 60); do curl -sf http://127.0.0.1:5020$p/version && break; sleep 2; done; done; curl -sf http://127.0.0.1:50204/version
           node --experimental-strip-types --no-warnings scripts/voice-list.ts > /tmp/list.json
       - run: python3 scripts/voice-make.py http://127.0.0.1:50201,http://127.0.0.1:50202,http://127.0.0.1:50203,http://127.0.0.1:50204 < /tmp/list.json
         env: { VOICE_SHARD: '${{ matrix.shard }}/20' }
@@ -33,8 +33,8 @@ jobs:
         with: { node-version: 22 }
       - run: |
           command -v ffmpeg || { sudo apt-get update -q; sudo apt-get install -yq ffmpeg; }
-          for p in 1 2 3 4; do docker run -d -p 127.0.0.1:5020$p:50021 voicevox/voicevox_nemo_engine:cpu-0.26.0 --host 0.0.0.0 --cpu_num_threads 1; done
-          for p in 1 2 3 4; do for i in $(seq 60); do curl -sf http://127.0.0.1:5020$p/version && break; sleep 2; done; done
+          for p in 1 2 3 4; do docker run -d -p 127.0.0.1:5020$p:50021 voicevox/voicevox_nemo_engine:cpu-0.26.0 --host 0.0.0.0 --port 50021 --cpu_num_threads 1; done
+          for p in 1 2 3 4; do for i in $(seq 60); do curl -sf http://127.0.0.1:5020$p/version && break; sleep 2; done; done; curl -sf http://127.0.0.1:50204/version
           node --experimental-strip-types --no-warnings scripts/voice-list.ts > /tmp/list.json
       - uses: actions/download-artifact@v4
         with: { path: /tmp/parts }

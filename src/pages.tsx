@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { basic, C, COURSES, itemOf, items, kanaLessons, KIND, lessonOf, readings, segment, type Item } from './lib/data.ts'
+import { basic, C, COURSES, itemOf, items, kanaLessons, KIND, lessonOf, readings, segment, toKata, type Item } from './lib/data.ts'
 import { addSrs, bump, dayKey, due, dropSrs, exportJson, fresh, get, parseBackup, replaceAll, set, setting, storageError, useStore, type Custom, type State } from './lib/store.ts'
 import { answered } from './lib/store.ts'
 import { build, checkOrder, shuffle, TYPES, type Question } from './lib/quiz.ts'
-import { normKana, type Lemma } from './lib/japanese.ts'
+import { normKana, surfaceOf, type Lemma } from './lib/japanese.ts'
 import { kanaItem, sentItem, wordItem } from './lib/listen.ts'
 import { parseChangelog } from './lib/changelog.ts'
 import { parseGroups } from './lib/groups.ts'
@@ -67,13 +67,13 @@ export function Lesson({ id }: { id: string }) {
     const add = words.length ? words.map(w => 'w:' + w.id) : k ? k.rows.flat().filter(x => !!x).map(x => 'k:' + x!.k) : []
     if (add.length) { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(4, 0, 0, 0); addSrs(add, +d) }
     if (flow) return flow()
-    const sen = l && !s.done[id] ? l.sentences.filter(x => l.sentences.every(y => y.speaker !== '客') || x.speaker === '客').map(x => sentItem(x.tokens, x.zh)) : []; addSents(sen)
+    const sen = l && !s.done[id] ? l.sentences.filter(x => l.sentences.every(y => y.speaker !== '客') || x.speaker === '客').map(x => sentItem(x.tokens, x.zh, x.who)) : []; addSents(sen)
     toast(add.length || sen.length ? '完成，明天開始安排複習' : '完成這一課')
   }
-  const hearW = k ? k.rows.flat().filter(x => !!x).map(x => kanaItem(x!.k)) : words.map(wordItem), hearS = l ? l.sentences.map(x => sentItem(x.tokens, x.zh)) : [], name = i.zh || i.title, scene = sceneOf(id), pics = l?.kind === 'words' ? wordPics(l.extra.split(' ')) : undefined
+  const hearW = k ? k.rows.flat().filter(x => !!x).map(x => kanaItem(x!.k)) : words.map(wordItem), hearS = l ? l.sentences.map(x => sentItem(x.tokens, x.zh, x.who)) : [], name = i.zh || i.title, scene = sceneOf(id), pics = l?.kind === 'words' ? wordPics(l.extra.split(' ')) : undefined
   return <ListenView id={id + '-w'} name={name} items={hearW}><ListenView id={id + '-s'} name={name} items={hearS}>{!flow && <button className="link back" onClick={() => go('course')}><Icon n="back" />{COURSES.find(c => c.id === i.course)!.name}課程</button>}
     <h1 lang={k ? undefined : 'ja'}>{i.title}</h1><p className="muted">{KIND[i.kind]}{i.zh && '｜' + i.zh}</p>{scene && <div className="scene"><Picture p={scene} alt={i.zh} /></div>}<div className="row wrap">{hearW.length > 0 && <ListenBtns id={id + '-w'} items={hearW} label={k ? '連續聽' : '連續聽單字'} />}{hearS.length > 0 && <ListenBtns id={id + '-s'} items={hearS} label={words.length ? '連續聽例句' : '連續聽'} />}</div>
-    {k && <><p>{k.note}點任何一格聽發音。</p><div className="kana">{k.rows.map((r, a) => <div key={a} style={{ gridTemplateColumns: `repeat(${r.length},minmax(0,1fr))` }}>{r.map((x, b) => x ? <button key={b} onClick={() => speak(x.k)}><span lang="ja">{x.k}</span><small>{x.ro}</small></button> : <i key={b} />)}</div>)}</div></>}
+    {k && <><p>{k.note}點任何一格聽發音。</p><div className="kana">{k.rows.map((r, a) => <div key={a} style={{ gridTemplateColumns: `repeat(${r.length},minmax(0,1fr))` }}>{r.map((x, b) => x ? <button key={b} onClick={() => speak(toKata(x.k))}><span lang="ja">{x.k}</span><small>{x.ro}</small></button> : <i key={b} />)}</div>)}</div></>}
     {l && <>
       {l.kind === 'pattern' && <p className="box">{l.extra}</p>}
       {words.length > 0 && <div className={'chips' + (pics ? ' wp' : '')}>{words.map((w, n) => <button key={w.id} data-word onClick={e => open(lemmaToken(w), e.currentTarget)}>{pics && <Picture p={pics[n]} />}<Ruby m={w.markup} off={!st.ruby} />{st.zh && <small>{w.zh.split(/[、；（]/)[0] || w.zh}</small>}</button>)}</div>}
@@ -99,25 +99,25 @@ export function Quiz({ kind }: { kind: string }) {
   const s = useStore(), { go } = useApp(), [round, setR] = useState(0)
   const qs = useMemo<Question[]>(() => kind === 'wrong' ? shuffle(Object.values(get().wrong)).slice(0, 15).map(x => ({ ...x.q, options: x.q.options && shuffle(x.q.options) })) : build(kind), [kind, round])
   const [n, setN] = useState(0), [ans, setA] = useState<string | null>(null), [got, setG] = useState<number[]>([]), [txt, setT] = useState(''), [score, setS] = useState(0), nx = useRef<HTMLButtonElement>(null), q = qs[n]
-  useEffect(() => { if (q && q.say && !q.ja && q.type === 'choice' && q.ask.startsWith('聽')) speak(q.say); return stop }, [q])
+  useEffect(() => { if (q && q.say && !q.ja && q.type === 'choice' && q.ask.startsWith('聽')) speak(q.say, q.reveal && surfaceOf(q.reveal)); return stop }, [q])
   useEffect(() => { if (ans !== null) nx.current?.focus() }, [ans])
   const back = kind.startsWith('lesson-') ? kind : 'practice', reset = () => { setN(0); setA(null); setG([]); setT(''); setS(0); setR(round + 1) }
   if (!qs.length) return <><h1>目前沒有題目</h1><p>答錯的題目會自動收進這裡。</p><button onClick={() => go('practice')}>回練習</button></>
   if (!q) return <section className="result"><h1>{score === qs.length ? '全部答對' : '練習完成'}</h1><p className="num">{score}／{qs.length}</p>{score < qs.length && <p>答錯的題目已收進錯題，相關單字也排入複習。</p>}<div className="row wrap"><button className="main" onClick={reset}>再練一次</button>{Object.keys(s.wrong).length > 0 && <button onClick={() => { if (kind === 'wrong') reset(); else go('quiz-wrong') }}>重練錯題</button>}<button onClick={() => go(back)}>結束</button></div></section>
   const verdict = q.type === 'order' ? (v: string) => checkOrder(q, v.split('|')) : (v: string) => (q.type === 'input' ? normKana(v) === normKana(q.answer) : v === q.answer) ? 'exact' : 'no'
-  const submit = (v: string) => { if (ans !== null) return; const ok = verdict(v) !== 'no'; setA(v); if (ok) setS(score + 1); answered(q, ok); if (q.say) speak(q.say) }
+  const submit = (v: string) => { if (ans !== null) return; const ok = verdict(v) !== 'no'; setA(v); if (ok) setS(score + 1); answered(q, ok); if (q.say) speak(q.say, q.reveal && surfaceOf(q.reveal)) }
   const res = ans === null ? '' : verdict(ans)
   return <><div className="row"><button className="link back" onClick={() => go(back)}><Icon n="back" />離開</button><div className="grow"><Bar v={n / qs.length} label="練習進度" /></div><span>{n + 1}／{qs.length}</span></div>
     <h1 className="ask">{q.ask}</h1>
     {q.ja && <p className="q" lang="ja"><Ruby m={q.ja} /></p>}
     {q.type === 'order' && <p>{q.zh}</p>}
-    {q.say && q.ask.startsWith('聽') && <div className="row"><button className="main" onClick={() => speak(q.say!)}><Icon n="play" fill />再聽一次</button><Rate /></div>}
+    {q.say && q.ask.startsWith('聽') && <div className="row"><button className="main" onClick={() => speak(q.say!, q.reveal && surfaceOf(q.reveal))}><Icon n="play" fill />再聽一次</button><Rate /></div>}
     
     {q.type === 'choice' && <div className="ops">{q.options!.map(o => <button key={o} disabled={ans !== null} className={ans !== null ? o === q.answer ? 'ok' : o === ans ? 'no' : '' : ''} onClick={() => submit(o)}>{q.optJa ? <Ruby m={o} off={q.id.startsWith('listen') && ans === null} /> : o}</button>)}</div>}
     {q.type === 'order' && <><div className="slot" aria-label="你的句子">{got.length ? got.map(i => <button key={i} disabled={ans !== null} onClick={() => setG(got.filter(x => x !== i))}><Ruby m={q.options![i]} /></button>) : <span className="muted">依序點下面的詞組</span>}</div><div className="row wrap">{q.options!.map((o, i) => !got.includes(i) && <button key={i} onClick={() => setG([...got, i])}><Ruby m={o} /></button>)}</div>{ans === null && <button className="main" disabled={got.length !== q.options!.length} onClick={() => submit(got.map(i => q.options![i]).join('|'))}>確認答案</button>}</>}
     {q.type === 'input' && <form className="row" onSubmit={e => { e.preventDefault(); if (txt.trim()) submit(txt) }}><input id="kana-in" lang="ja" autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} aria-label="讀音" placeholder="例：かべ 或 kabe" value={txt} disabled={ans !== null} onChange={e => setT(e.target.value)} /><button className="main" disabled={!txt.trim() || ans !== null}>確認</button></form>}
     {ans !== null && <section className={'fb ' + (res === 'no' ? 'no' : 'ok')} role="status"><h2>{res === 'no' ? '答錯了' : res === 'ok' ? '這樣也通' : '答對了'}</h2>{res === 'no' && q.type === 'input' && <p>你輸入的是：<span lang="ja">{ans}</span></p>}{res === 'ok' && <p>語序可以調整，下面是最常見的說法。</p>}
-      <p className="q" lang="ja"><Ruby m={q.reveal ?? q.answer} /></p><p>{q.zh}</p>{q.why && <p>{q.why}</p>}<div className="row">{q.say && <button onClick={() => speak(q.say!)}><Icon n="play" fill />播放</button>}<button ref={nx} className="main grow" onClick={() => { setN(n + 1); setA(null); setG([]); setT('') }}>{n + 1 < qs.length ? '下一題' : '看結果'}</button></div></section>}</>
+      <p className="q" lang="ja"><Ruby m={q.reveal ?? q.answer} /></p><p>{q.zh}</p>{q.why && <p>{q.why}</p>}<div className="row">{q.say && <button onClick={() => speak(q.say!, q.reveal && surfaceOf(q.reveal))}><Icon n="play" fill />播放</button>}<button ref={nx} className="main grow" onClick={() => { setN(n + 1); setA(null); setG([]); setT('') }}>{n + 1 < qs.length ? '下一題' : '看結果'}</button></div></section>}</>
 }
 
 /** 單字翻卡：隨機 15 張，不管到期日 */
@@ -148,7 +148,7 @@ export function Words() {
       {tab === 'srs' && due(s).length > 0 && <button className="main" onClick={() => go('review')}>複習到期的 {due(s).length} 張</button>}
       <div className="row"><p className="muted grow">{hit.length} 個詞</p><ReadOpts only="zh" /></div>
       {hit.length > 0 && <div className="row wplay"><Seg label="要聽哪些單字" value={own ? 1 : 0} set={v => setOwn(!!v)} items={[[0, '全選'], [1, '自選']]} />{own ? <span className="muted">勾選要聽的字</span> : playBtn}</div>}
-      {hit.length ? <ul className="list">{hit.slice(0, n).map(l => <li className="les" key={l.id}><button className="grow" data-word={own ? undefined : true} role={own ? 'checkbox' : undefined} aria-checked={own ? !!sel[l.id] : undefined} onClick={e => own ? flip(l.id) : open(lemmaToken(l), e.currentTarget)}>{own && <span className={'dot' + (sel[l.id] ? ' ok' : '')}>{sel[l.id] ? <Icon n="check" /> : null}</span>}<span><span className="t"><Ruby m={l.markup} /></span><span className="muted">{s.settings.zh && l.zh}{s.settings.zh && tab === 'srs' && '｜'}{tab === 'srs' && when(s.srs['w:' + l.id].due)}</span></span></button><button className="ic" aria-label={'播放 ' + l.surface} onClick={() => speak(l.say)}><Icon n="play" fill /></button></li>)}</ul> : <p>{cur && base.length ? `「${cur.name}」裡沒有符合的單字。` : tab === 'fav' && !q ? '還沒有收藏。閱讀時點單字，再按「收藏」。' : tab === 'srs' && !q ? '還沒有複習單字。完成單字課後會自動加入。' : '找不到符合的單字。可以到「我的教材」自行新增。'}</p>}
+      {hit.length ? <ul className="list">{hit.slice(0, n).map(l => <li className="les" key={l.id}><button className="grow" data-word={own ? undefined : true} role={own ? 'checkbox' : undefined} aria-checked={own ? !!sel[l.id] : undefined} onClick={e => own ? flip(l.id) : open(lemmaToken(l), e.currentTarget)}>{own && <span className={'dot' + (sel[l.id] ? ' ok' : '')}>{sel[l.id] ? <Icon n="check" /> : null}</span>}<span><span className="t"><Ruby m={l.markup} /></span><span className="muted">{s.settings.zh && l.zh}{s.settings.zh && tab === 'srs' && '｜'}{tab === 'srs' && when(s.srs['w:' + l.id].due)}</span></span></button><button className="ic" aria-label={'播放 ' + l.surface} onClick={() => speak(l.say, l.surface)}><Icon n="play" fill /></button></li>)}</ul> : <p>{cur && base.length ? `「${cur.name}」裡沒有符合的單字。` : tab === 'fav' && !q ? '還沒有收藏。閱讀時點單字，再按「收藏」。' : tab === 'srs' && !q ? '還沒有複習單字。完成單字課後會自動加入。' : '找不到符合的單字。可以到「我的教材」自行新增。'}</p>}
       {hit.length > n && <button onClick={() => setN(n + 100)}>顯示更多</button>}
       {cur && q && found.length > hit.length && <button onClick={() => choose('')}>在全部分類找到 {found.length} 個，看全部</button>}
       {own && <div className="bar"><div className="row"><button disabled={!chosen.length} onClick={() => setSel({})}>清除</button>{playBtn}</div></div>}</>}</ListenView>

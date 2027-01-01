@@ -27,7 +27,7 @@ function Lead({ s, off }: { s: Sentence; off: boolean }) {
 export function Recite({ list }: { list: Sentence[] }) {
   const g = useStore().settings, sp = useSpeech(), n = list.length, [p, setP] = useState(() => load(n)), [show, setShow] = useState(false), i = p.left[0], s = list[i], prev = list[i - 1]
   const put = (x: Pos) => { stop(); setShow(false); setP(x); try { localStorage.setItem(KEY, JSON.stringify({ ...x, n })) } catch { /* 無痕模式存不了，不影響使用 */ } }
-  const say = (x: Sentence) => play([lineOf(x.id, x.tokens)])
+  const say = (x: Sentence) => play([lineOf(x.id, x.tokens, x.who)])
   useEffect(() => stop, [])
   const tabs = <><Seg label="背誦關卡" value={p.lv} set={v => put(first(v, n))} items={LV.map(([v, name]) => [v, name])} /><p className="muted">{LV[p.lv][2]}</p></>
   if (!s) return <>{tabs}<section className="result"><h2>這一關全部說出來了</h2>{p.miss.length > 0 && <p>其中 {p.miss.length} 句第一次還不熟，可以單獨再練。</p>}
@@ -38,6 +38,6 @@ export function Recite({ list }: { list: Sentence[] }) {
       {show ? <><div className="f s"><Tokens tokens={s.tokens} ruby={g.ruby} romaji={g.romaji} active={sp.key === s.id ? sp.tok : -1} /></div><p>{s.zh}</p></>
         : p.lv === 2 ? prev ? <><p className="muted">上一句</p><p className="f s"><Ruby m={prev.tokens.map(t => t.markup).join('')} off={!g.ruby} /></p><button onClick={() => say(prev)}><Icon n="play" fill />聽上一句</button></> : <p className="sh-zh">從第一句開始說</p>
           : <>{p.lv === 0 && <p className="f s"><Lead s={s} off={!g.ruby} /></p>}<p className="sh-zh">{s.zh}</p></>}
-      {show && <div className="row wrap"><button onClick={() => say(s)}><Icon n="play" fill />再聽一次</button><LoopBtn line={lineOf(s.id, s.tokens)} /><HardBtn item={sentItem(s.tokens, s.zh)} /></div>}</div>
+      {show && <div className="row wrap"><button onClick={() => say(s)}><Icon n="play" fill />再聽一次</button><LoopBtn line={lineOf(s.id, s.tokens, s.who)} /><HardBtn item={sentItem(s.tokens, s.zh, s.who)} /></div>}</div>
     {show ? <div className="duo"><button className="lnav" onClick={() => put({ ...p, left: [...rest, i], miss: p.miss.includes(i) ? p.miss : [...p.miss, i] })}>還不熟</button><button className="main lnav" onClick={() => put({ ...p, left: rest })}>說對了</button></div> : <button className="main wide lnav" onClick={() => { setShow(true); say(s) }}>說完了，看答案</button>}</>
 }

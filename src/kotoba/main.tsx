@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import '../style.css'
 import './kotoba.css'
 import { groupName, type Theme, type Word } from './parse.ts'
-import { byId, isPhrase, parsed, phrases, phraseThemes, themes, vocab, waiting, words, wordThemes } from './content.ts'
+import { byId, isPhrase, lessons, parsed, phrases, phraseThemes, themes, vocab, waiting, words, wordThemes } from './content.ts'
 import { Quiz, same, say, shuffle, tok, WordFace } from './words.tsx'
 import { GrammarHome, GrammarLesson, GrammarQuiz } from './grammar.tsx'
 import { KanaHome, KanaQuiz, KanaUnit } from './kana.tsx'
@@ -45,7 +45,7 @@ function Phrases() {
 function Home() {
   const s = useK(), { go } = useApp(), d = dueAll(useStore(), s).length, t = kToday(s)
   return <><div className="khero"><img src="./hero.webp" alt="木造小學與上學的孩子們" width="1200" height="800" /><div><h1>基礎單字</h1><p>看圖學日常單字</p></div></div>
-    <div role="navigation" className="tlinks" aria-label="主題連結"><div><b>假名</b><p><a href="#kana">學五十音</a></p></div>{CATS.map(c => <div key={c}><b>{c}</b><p>{parsed.themes.filter(x => x.cat === c).map(x => x.ready ? <a key={x.id} href={'#theme-' + x.id} className={s.done[x.id] ? 'ok' : ''}>{x.zh}</a> : <span key={x.id}>{x.zh}（插圖準備中）</span>)}</p></div>)}<div><b>其他</b><p><a href="#grammar">基礎文法 12 課</a><a href="#phrases">常用短句</a><a href="#type">日打學習</a><a href="../index.html">日文日和</a></p></div></div>
+    <div role="navigation" className="tlinks" aria-label="主題連結"><div><b>假名</b><p><a href="#kana">學五十音</a></p></div>{CATS.map(c => <div key={c}><b>{c}</b><p>{parsed.themes.filter(x => x.cat === c).map(x => x.ready ? <a key={x.id} href={'#theme-' + x.id} className={s.done[x.id] ? 'ok' : ''}>{x.zh}</a> : <span key={x.id}>{x.zh}（插圖準備中）</span>)}</p></div>)}<div><b>其他</b><p><a href="#grammar">基礎文法 {lessons.length} 課</a><a href="#phrases">常用短句</a><a href="#type">日打學習</a><a href="../index.html">日文日和</a></p></div></div>
     <div className="kstat"><div><b>{stat(s, vocab)}／{vocab.length}</b><span>學過的字</span></div><button onClick={() => go('review')}><b>{d}</b><span>待複習</span></button><div><b>{t.right}</b><span>今天答對</span></div></div><HardLink />
     <NextTheme x={nextOf(s, wordThemes)} />
     {CATS.map(c => <section key={c}><h2>{c}</h2><div className="tiles">{wordThemes.filter(x => x.cat === c).map(x => <Tile key={x.id} x={x} />)}</div>{waiting.some(x => x.cat === c) && <p className="muted">{waiting.filter(x => x.cat === c).map(x => x.zh).join('、')}：插圖完成後就會出現。</p>}</section>)}</>

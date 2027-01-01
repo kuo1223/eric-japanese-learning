@@ -202,7 +202,9 @@ NODE_PATH=$(npm root -g) node tests/landscape.mjs
 
 ## 已知限制
 
-- 發音使用裝置內建語音，音質與可用聲線依裝置而異。
+- 發音預設用裝置內建語音，音質與可用聲線依裝置而異。設定的「日文聲音」可改用預錄的女聲 B、女聲 C、男聲 A、男聲 B，都是 VOICEVOX Nemo 的標準語，使用時必須標示「VOICEVOX Nemo」（[條款](https://voicevox.hiroshiba.jp/nemo/term/)）。
+- 預錄音檔在 `public/voice/<聲音>/`，`src/content/voice.json` 記錄哪一句對應哪個檔。目前只有 `d11`；沒有音檔、下載失敗，以及中文，都由裝置朗讀。聽過的音檔會留在裝置上，離線也能再聽。
+- 增加音檔：`node --experimental-strip-types scripts/voice-list.ts 課程代號 | python scripts/voice-make.py 引擎網址`，做法寫在檔案開頭。引擎讀音和教材假名不同時會列出來，不產生音檔。
 - iPhone 與 Mac 的進度各自儲存，請用設定裡的備份移轉。
 - 自訂例句以內建字典自動拆解，讀音僅供參考。
 

@@ -87,7 +87,9 @@ export function PlayBar({ sentences }: { sentences: { key: string; tokens: Token
   </div>
 }
 export const Rate = () => { const r = useStore().settings.rate, a = [.5, .75, 1]; return <button aria-label={`播放速度 ${r}，按下切換`} onClick={() => setting({ rate: a[(a.indexOf(r) + 1) % 3] })}>{r === 1 ? '1.0' : r}×</button> }
-export const Voices = () => { const s = useStore(), v = useVoices(); return v.length ? <select id="voice" value={s.settings.voice} onChange={e => { setting({ voice: e.target.value }); speak('こんにちは。今日はいい天気です。') }}><option value="">自動選擇</option>{v.map(x => <option key={x.voiceURI} value={x.voiceURI}>{x.name}</option>)}</select> : <p className="muted">目前沒有偵測到日文聲線。iPhone 請到「設定 → 輔助使用 → 朗讀內容 → 聲音 → 日文」下載。</p> }
+/** 日文聲音：預錄的四種，或裝置內建朗讀 */
+export const Voices = () => { const r = useStore().settings.rec ?? ''; return <><div className="vseg"><Seg label="日文聲音" value={r} set={v => { setting({ rec: v }); speak('こんにちは。今日はいい天気です。') }} items={[['b', '女聲 B'], ['c', '女聲 C'], ['ma', '男聲 A'], ['mb', '男聲 B'], ['', '手機內建']]} /></div>{r ? <p className="muted">預錄的標準語（VOICEVOX Nemo）。還沒有音檔的句子和中文，會用手機內建朗讀。</p> : <DeviceVoices />}</> }
+const DeviceVoices = () => { const s = useStore(), v = useVoices(); return v.length ? <select id="voice" aria-label="日文聲線" value={s.settings.voice} onChange={e => { setting({ voice: e.target.value }); speak('こんにちは。今日はいい天気です。') }}><option value="">自動選擇</option>{v.map(x => <option key={x.voiceURI} value={x.voiceURI}>{x.name}</option>)}</select> : <p className="muted">目前沒有偵測到日文聲線。iPhone 請到「設定 → 輔助使用 → 朗讀內容 → 聲音 → 日文」下載。</p> }
 
 export const Seg = <T extends string | number>({ value, set, items, label }: { value: T; set: (v: T) => void; items: [T, string][]; label: string }) => <div className="seg" role="group" aria-label={label}>{items.map(([v, n]) => <button key={v} aria-pressed={v === value} onClick={() => set(v)}>{n}</button>)}</div>
 /** 連續聽的設定，設定頁和播放畫面共用；more 是只放在設定頁的項目 */

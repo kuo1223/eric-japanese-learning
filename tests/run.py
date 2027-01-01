@@ -9,7 +9,7 @@ if sys.argv[1:2] == ['--one']:  # 子程序：套用 CHROME 後執行單一測�
     old = BrowserType.launch
     if os.environ.get('CHROME'): BrowserType.launch = lambda s, **k: old(s, executable_path=os.environ['CHROME'], **k)
     sys.argv = sys.argv[2:]; sys.path[0] = str(ROOT / 'tests'); runpy.run_path(sys.argv[0], run_name='__main__'); sys.exit()
-ALL = [('kotoba',), ('listen_all', 'kotoba'), ('listen_all', 'main'), ('loop',), ('e2e',), ('listen',), ('today',), ('typing_',), ('hard',), ('keep',), ('seg',), ('home',)]
+ALL = [('kotoba',), ('listen_all', 'kotoba'), ('listen_all', 'main'), ('loop',), ('e2e',), ('listen',), ('today',), ('typing_',), ('hard',), ('keep',), ('seg',), ('home',), ('voice',)]
 ALL += [(f.stem,) for f in sorted((ROOT / 'tests').glob('game*.py'))]
 want = sys.argv[1:]; jobs = [j for j in ALL if not want or j[0] in want]; LOG.mkdir(exist_ok=True)
 def one(j):

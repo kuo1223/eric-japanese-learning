@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>日文日和使用說明</title>
-<meta name="claude:search" content="日文日和這個日文學習網站的圖文使用說明。最上面有約 1 分鐘的介紹影片，接著用樹狀圖呈現網站架構，再說明各部分怎麼搭配，再逐步介紹開始使用、每天的學習順序、主要功能、依情境使用和常見問題，每段都附手機畫面。">
+<meta name="claude:search" content="日文日和這個日文學習網站的圖文使用說明。最上面有約 1 分鐘的介紹影片，接著用樹狀圖呈現網站架構，再介紹開始使用、每天怎麼學、主要功能、依情境使用和常見問題，附手機畫面。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="第一次使用日文日和，從這一頁開始：網站怎麼搭配、每天怎麼學、每個功能在哪裡。">
 <meta property="og:type" content="website"><meta property="og:title" content="日文日和使用說明"><meta property="og:description" content="看圖、聽音，每天 10 分鐘學日文。第一次使用，從這裡開始。"><meta property="og:url" content="https://kuo1223.github.io/eric-japanese-learning/guide/"><meta property="og:image" content="https://kuo1223.github.io/eric-japanese-learning/guide/cover.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
@@ -62,11 +62,12 @@ figure{margin:0;max-width:290px;width:100%;justify-self:center}figcaption{font-s
 .feat{border-top:1px solid var(--line);padding-top:36px;margin-top:36px}.feat:nth-of-type(even) figure{order:-1}.feat:nth-of-type(even){grid-template-columns:290px minmax(0,1fr)}
 .where{display:inline-block;background:var(--soft);border-radius:6px;padding:4px 12px;font-size:16px;margin-top:10px}
 .cmp{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px}.cmp li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}.cmp p{margin:6px 0 0;font-size:16px}
-.cmp span{display:flex;gap:4px;margin-bottom:12px}.cmp i{height:12px;flex:1;border-radius:3px;background:var(--line)}.cmp i.on{background:var(--gr)}
+.cmp span{display:flex;gap:4px;margin-bottom:12px}.cmp span i{height:12px;flex:1;border-radius:3px;background:var(--line)}.cmp span i.on{background:var(--gr)}
 .use{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px}.use>li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}.use .big{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:24px;align-items:center}
 details{border-top:1px solid var(--line)}details:last-of-type{border-bottom:1px solid var(--line)}summary{min-height:56px;padding:14px 0;font-weight:600;font-size:18px;cursor:pointer}details>*:not(summary){margin-bottom:18px}details figure{max-width:340px}
 .end{background:var(--band);color:#fff;margin-top:64px;padding:40px 0}.end h2{margin-bottom:6px}.end small{display:block;margin-top:28px;font-size:14px;opacity:.85}
-@media(max-width:720px){section{padding-top:48px}.hero .w,.split,.feat:nth-of-type(even),.use,.use .big,.cmp{grid-template-columns:minmax(0,1fr)}.hero .w{gap:0}.hero .t{padding-top:40px}.feat figure{order:0!important}figure{max-width:270px}.cmp li{padding:14px 16px}}
+.cmp li{display:flex;flex-direction:column}.cmp figure{padding-top:16px;max-width:none}.feat .where{margin-top:14px}
+@media(max-width:720px){section{padding-top:48px}.hero .w,.split,.feat:nth-of-type(even),.use,.use .big,.cmp{grid-template-columns:minmax(0,1fr)}.hero .w{gap:0}.hero .t{padding-top:40px}.feat figure{order:0!important}figure{max-width:270px}.cmp li{padding:14px 16px}.cmp figure{max-width:270px;align-self:center}.tree ul ul li{padding-top:7px}.tree a{min-height:44px;padding:5px 12px}}
 </style>
 </head>
 <body>
@@ -75,90 +76,68 @@ details{border-top:1px solid var(--line)}details:last-of-type{border-bottom:1px 
   <div class="vid"><a class="play" id="video" href="https://www.youtube.com/shorts/VnD0mgo7iTU"><img src="video.webp" width="720" height="1280" alt="日文日和介紹影片封面：三個背書包的孩子走進木造小學"><span>播放介紹影片</span></a><p>約 1 分鐘。播不出來時，<a href="https://www.youtube.com/shorts/VnD0mgo7iTU">到 YouTube 觀看</a></p></div>
 </div></header>
 <main class="w">
-<nav class="toc" aria-label="本頁目錄"><a href="#tree">網站地圖</a><a href="#map">怎麼搭配</a><a href="#start">開始使用</a><a href="#order">學習順序</a><a href="#features">主要功能</a><a href="#when">依情境使用</a><a href="#faq">常見問題</a></nav>
+<nav class="toc" aria-label="本頁目錄"><a href="#tree">網站地圖</a><a href="#start">開始使用</a><a href="#order">每天怎麼學</a><a href="#features">主要功能</a><a href="#when">依情境使用</a><a href="#faq">常見問題</a></nav>
 
 <section id="tree"><h2>網站地圖</h2>
-  <p>整個網站分成四大塊。先看輪廓就好，想去哪裡，點一下就能直接打開。</p>
+  <p>先看輪廓就好，想去哪裡，點一下就能打開。</p>
   <div class="tree"><div class="root">日文日和</div>
     <ul>
-      <li class="day"><div><strong>每天學</strong><small>從首頁進入</small></div><ul><li><a href="https://kuo1223.github.io/eric-japanese-learning/#today"><b>今天的 10 分鐘</b><small>當天排好的內容</small></a></li><li><a href="https://kuo1223.github.io/eric-japanese-learning/#plan"><b>主線進度表</b><small>看學到哪裡</small></a></li><li><a href="https://kuo1223.github.io/eric-japanese-learning/#home"><b>車上聽</b><small>不用看畫面</small></a></li><li><a href="https://kuo1223.github.io/eric-japanese-learning/#hard"><b>不熟複習區</b><small>自己收集的字</small></a></li></ul></li>
-      <li class="blue"><div><strong>打基礎</strong><small>藍色按鈕</small></div><ul><li><a href="https://kuo1223.github.io/eric-japanese-learning/kotoba/index.html#kana"><b>學五十音</b><small>平假名、片假名</small></a></li><li><a href="https://kuo1223.github.io/eric-japanese-learning/kotoba/index.html#home"><b>基礎單字</b><small>依主題看圖學</small></a></li><li><a href="https://kuo1223.github.io/eric-japanese-learning/kotoba/index.html#grammar"><b>基礎文法</b><small>共 13 課</small></a></li><li><a href="https://kuo1223.github.io/eric-japanese-learning/kotoba/index.html#phrases"><b>常用短句</b><small>日常、旅遊各種場合</small></a></li><li><a href="https://kuo1223.github.io/eric-japanese-learning/kotoba/index.html#type"><b>日打學習</b><small>用羅馬字打日文</small></a></li></ul></li>
-      <li class="green"><div><strong>用句子</strong><small>綠色按鈕</small></div><ul><li><a href="https://kuo1223.github.io/eric-japanese-learning/#course"><b>程度課程</b><small>入門、N5、N4、N3</small></a></li><li><a href="https://kuo1223.github.io/eric-japanese-learning/#course-travel"><b>旅遊</b><small>機場、飯店、餐廳</small></a></li><li><a href="https://kuo1223.github.io/eric-japanese-learning/#course-pro"><b>專業</b><small>建材、圖面、工地</small></a></li><li><a href="https://kuo1223.github.io/eric-japanese-learning/#practice"><b>練習</b><small>綜合練習、錯題</small></a></li><li><a href="https://kuo1223.github.io/eric-japanese-learning/#words"><b>單字庫</b><small>依分類看、用拼音查</small></a></li></ul></li>
-      <li class="tool"><div><strong>設定</strong><small>調整和保管</small></div><ul><li><a href="https://kuo1223.github.io/eric-japanese-learning/#config"><b>語音和連續聽</b><small>聲音、速度、音量</small></a></li><li><a href="https://kuo1223.github.io/eric-japanese-learning/#config"><b>閱讀和顯示</b><small>字級、假名、深色</small></a></li><li><a href="https://kuo1223.github.io/eric-japanese-learning/#config"><b>備份與還原</b><small>換手機時使用</small></a></li><li><a href="https://kuo1223.github.io/eric-japanese-learning/#config"><b>檢查更新</b><small>目前版本</small></a></li></ul></li>
+      <li class="day"><div><strong>軸線教程</strong><small>每天從這裡開始</small></div><ul><li><a href="https://kuo1223.github.io/eric-japanese-learning/#today"><b>今天的 10 分鐘</b><small>當天排好的內容</small></a></li><li><a href="https://kuo1223.github.io/eric-japanese-learning/#plan"><b>主線進度表</b><small>共 5 週，看學到哪</small></a></li><li><a href="https://kuo1223.github.io/eric-japanese-learning/#game"><b>闖關 24 級</b><small>邊玩邊考</small></a></li><li><a href="https://kuo1223.github.io/eric-japanese-learning/#course"><b>課程</b><small>N5 到 N3、旅遊、專業</small></a></li><li><a href="https://kuo1223.github.io/eric-japanese-learning/#practice"><b>練習</b><small>綜合練習、錯題</small></a></li><li><a href="https://kuo1223.github.io/eric-japanese-learning/#words"><b>單字庫</b><small>分類、搜尋、連續播放</small></a></li></ul></li>
+      <li class="blue"><div><strong>打基礎</strong><small>藍色按鈕的頁面</small></div><ul><li><a href="https://kuo1223.github.io/eric-japanese-learning/kotoba/index.html#kana"><b>學五十音</b><small>平假名、片假名</small></a></li><li><a href="https://kuo1223.github.io/eric-japanese-learning/kotoba/index.html#home"><b>基礎單字</b><small>依主題看圖學</small></a></li><li><a href="https://kuo1223.github.io/eric-japanese-learning/kotoba/index.html#grammar"><b>基礎文法</b><small>共 13 課</small></a></li><li><a href="https://kuo1223.github.io/eric-japanese-learning/kotoba/index.html#phrases"><b>常用短句</b><small>日常、上班、旅遊</small></a></li><li><a href="https://kuo1223.github.io/eric-japanese-learning/kotoba/index.html#type"><b>日打學習</b><small>用羅馬字打日文</small></a></li></ul></li>
+      <li class="green"><div><strong>複習和聽</strong><small>記住學過的</small></div><ul><li><a href="https://kuo1223.github.io/eric-japanese-learning/kotoba/index.html#review"><b>複習</b><small>到期的自動排好</small></a></li><li><a href="https://kuo1223.github.io/eric-japanese-learning/#hard"><b>不熟複習區</b><small>自己收集的字</small></a></li><li><a href="https://kuo1223.github.io/eric-japanese-learning/#home"><b>車上聽</b><small>在首頁，不用看畫面</small></a></li></ul></li>
+      <li class="tool"><div><strong>設定</strong><small>調整和保管</small></div><ul><li><a href="https://kuo1223.github.io/eric-japanese-learning/#config"><b>語音和連續聽</b><small>聲音、速度、音量</small></a></li><li><a href="https://kuo1223.github.io/eric-japanese-learning/#config"><b>閱讀和顯示</b><small>字級、假名、深色</small></a></li><li><a href="https://kuo1223.github.io/eric-japanese-learning/#config"><b>備份與更新</b><small>換手機、換新版</small></a></li></ul></li>
     </ul></div>
-  <p class="note"><b>在網站裡怎麼找：</b>按左上角的「單元」，就會看到目錄。點標題展開裡面的單元，再點一次收起；最上面的「日文日和　首頁」隨時可以回首頁。用電腦開啟時，目錄一直在左邊。</p>
-</section>
-
-<section id="map"><h2>各部分怎麼搭配</h2>
-  <p>每天只要按首頁的「今天的 10 分鐘」。它會從教材裡挑好當天的內容，學過的再自動排進複習。</p>
-  <div class="map">
-    <div class="start"><strong>今天的 10 分鐘</strong><p>每天從這裡開始，跟著四週主線走</p></div>
-    <div class="arr">從兩邊的教材挑出當天的內容</div>
-    <div class="two"><div class="blue"><strong>打基礎</strong><ul class="chips"><li>五十音</li><li>基礎單字</li><li>基礎文法</li><li>常用短句</li><li>日打學習</li></ul><p>看圖、聽音，從零開始</p></div>
-      <div class="green"><strong>用句子</strong><ul class="chips"><li>課程</li><li>情境會話</li><li>短文</li><li>單字庫</li></ul><p>旅遊、專業情境和閱讀</p></div></div>
-    <div class="arr">學完後，隔天開始安排複習</div>
-    <div class="keep"><strong>記住，並且說得出口</strong><ul class="chips"><li>複習</li><li>車上聽</li><li>開口說</li><li>階段測驗</li></ul></div>
-  </div>
-  <p class="note"><b>看顏色就知道在哪一邊。</b>藍色按鈕是「打基礎」，綠色按鈕是「用句子」。兩邊下方的按鈕不一樣，迷路時按右上角的「首頁」就能回來。</p>
+  <p class="note"><b>在網站裡怎麼找：</b>按左上角的「單元」打開目錄，點標題就會展開。迷路時，按「首頁」就能回來。</p>
 </section>
 
 <section id="start"><h2>開始使用</h2>
   <ol class="steps">
     <li><div><h3>打開網站</h3><p>免費，不用註冊。iPhone 請用 Safari 開啟 <a href="https://kuo1223.github.io/eric-japanese-learning/" style="overflow-wrap:anywhere">kuo1223.github.io/eric-japanese-learning</a>。</p></div></li>
-    <li><div><h3>加入主畫面</h3><p>點「分享」，選「加入主畫面」（找不到「分享」時，先點「⋯」）。以後像一般 App 一樣從圖示打開，第一次載入完成後，沒有網路也能學。Android 請從瀏覽器選單加到主畫面。</p></div></li>
-    <li><div><h3>確認有聲音</h3><p>到「設定」的「語音」按「試聽」。聽得到日文，就可以開始了。</p></div></li>
+    <li><div><h3>加入主畫面</h3><p>點「分享」，選「加入主畫面」（找不到「分享」時，先點「⋯」）。Android 請從瀏覽器選單加入。之後固定從這個圖示打開，進度才會記在同一個地方。</p></div></li>
+    <li><div><h3>確認有聲音</h3><p>到「設定」的「語音」按「試聽」，聽得到日文就可以開始。</p></div></li>
   </ol>
-  <p class="note"><b>進度只存在這台裝置。</b>主畫面的 App 和 Safari 可能各記各的，所以請固定從主畫面的圖示打開。</p>
 </section>
 
-<section id="order"><h2>學習順序</h2>
+<section id="order"><h2>每天怎麼學</h2>
   <div class="split"><div><h3>不知道學什麼，就按最大的按鈕</h3>
-    <ul class="keys"><li><b>1</b><div><b>今天的 10 分鐘</b>：排好的內容，照著做就好。</div></li><li><b>2</b><div><b>三個捷徑</b>：接著上課、複習不熟的字，或放著聽。</div></li><li><b>3</b><div><b>單元</b>：全部內容的目錄，想找特定單元時打開。</div></li></ul></div>
+    <ul class="keys"><li><b>1</b><div><b>今天的 10 分鐘</b>：排好的內容，照著做就好。</div></li><li><b>2</b><div><b>三個捷徑</b>：接著上課、複習不熟的字，或放著聽。</div></li><li><b>3</b><div><b>單元</b>：全部內容的目錄。</div></li></ul></div>
     <figure><div class="ph"><img loading="lazy" src="home.webp" width="640" height="1247" alt="首頁，標出今天的 10 分鐘、三個捷徑和單元按鈕"><i style="left:4.6%;top:24.4%;width:calc(90.8% + 8px);height:calc(32.4% + 8px)"><b>1</b></i><i style="left:4.6%;top:58.1%;width:calc(90.8% + 8px);height:calc(13.1% + 8px)"><b>2</b></i><i class=out style="left:3.1%;top:0.7%;width:calc(23.6% + 8px);height:calc(5.8% + 8px)"><b>3</b></i></div></figure></div>
-  <div class="split"><div><h3>每天三個步驟</h3><p><b>複習</b>到期的內容，學一點<b>新內容</b>，最後<b>開口說</b>。畫面上方會標出現在做到哪一步。</p><p>中途可以按「先停，回首頁」，下次從同一步接著學。第一天還沒有東西要複習，會直接從新內容開始。</p></div>
-    <figure><div class="ph"><img loading="lazy" src="today.webp" width="640" height="1149" alt="今天的 10 分鐘，上方標出五十音、單字、開口說三個步驟"><i style="left:4.6%;top:19.3%;width:calc(90.8% + 8px);height:calc(4.8% + 8px)"></i></div></figure></div>
-  <div class="split"><div><h3>四週走完一輪</h3><p>首頁的「整體進度」可以打開主線進度表：第 1 週「這是什麼」、第 2 週「多少錢」、第 3 週「什麼時候」、第 4 週「在建材行」。</p><p>打勾的是學完的日子。沒有學的日子不用補，從下一天接著就好。</p></div>
-    <figure><div class="ph"><img loading="lazy" src="plan.webp" width="640" height="1083" alt="主線進度表，第一天已打勾"><i style="left:4.6%;top:58.5%;width:calc(6.7% + 8px);height:calc(3.9% + 8px)"></i></div></figure></div>
+  <div class="split"><div><h3>照著三個步驟走</h3><p>先<b>複習</b>到期的內容，再學一點<b>新內容</b>，最後<b>開口說</b>。學過的會自動排進之後的複習。</p><p>中途可以按「先停，回首頁」，下次從同一步接著學。主線共 5 週，沒有學的日子不用補。</p></div>
+    <figure><div class="ph"><img loading="lazy" src="today.webp" width="640" height="1017" alt="今天的 10 分鐘，上方標出目前的步驟"><i style="left:4.6%;top:21.8%;width:calc(90.8% + 8px);height:calc(5.4% + 8px)"></i></div></figure></div>
   <h3 style="margin-top:40px">想自己安排，建議照這個順序</h3>
   <ol class="path"><li>五十音</li><li>基礎單字</li><li>基礎文法</li><li>常用短句</li><li>會話和短文</li></ol>
 </section>
 
 <section id="features"><h2>主要功能</h2>
-  <article class="split feat"><div><h3>課程與短文：不會的字，點一下</h3><p>點句子裡任何一個字，就會發音並跳出小視窗，可以看中譯、詳細解說，或加入不熟。上方的「假名」「羅馬字」「中譯」可以分別打開或關掉。</p><p>讀完按最下面的「完成這一課」，隔天就會開始安排複習。</p><span class="where">下方「課程」</span></div>
-    <figure><div class="ph"><img loading="lazy" src="lesson.webp" width="640" height="1067" alt="會話課程，點「あります」後出現小視窗"><i style="left:18.5%;top:53.1%;width:calc(26.7% + 8px);height:calc(7.3% + 8px)"></i></div></figure></article>
-  <article class="split feat"><div><h3>基礎單字：看圖記，不先看中文</h3><p>每個主題都有圖。先按「一張一張學」，再按「練習」考自己：聽音選圖、看圖選字。答錯的會自動排進複習。</p><p>五十音、基礎文法和常用短句也是同樣的方式，一個單元一個單元學。</p><span class="where">首頁「自己選內容」→「單字」</span></div>
-    <figure><div class="ph"><img loading="lazy" src="theme.webp" width="640" height="1067" alt="季節天氣主題，標出「一張一張學」按鈕"><i style="left:4.6%;top:36.5%;width:calc(29.5% + 8px);height:calc(6.8% + 8px)"></i></div></figure></article>
+  <article class="split feat"><div><h3>不會的字，點一下</h3><p>點句子裡任何一個字，就會發音並跳出小視窗，可以看中譯、詳細解說，或加入不熟。</p><p>上方的「假名」「羅馬字」「中譯」可以分別開關。</p><span class="where">軸線教程 → 課程</span></div>
+    <figure><div class="ph"><img loading="lazy" src="lesson.webp" width="640" height="1067" alt="會話課程，點「あります」後出現小視窗"><i style="left:18.5%;top:37.8%;width:calc(26.7% + 8px);height:calc(7.3% + 8px)"></i></div></figure></article>
+  <article class="split feat"><div><h3>單字和短句，看圖記</h3><p>先按「一張一張學」，再按「練習」考自己，答錯的會自動排進複習。</p><p>常用短句依場合分類，例如辦公室、機場、餐廳和緊急求助，出國前挑用得到的先學。</p><span class="where">基礎單字、常用短句</span></div>
+    <figure><div class="ph"><img loading="lazy" src="phrase.webp" width="640" height="1067" alt="常用短句的機場主題，每句都有圖"></div></figure></article>
+  <article class="split feat"><div><h3>單字庫：找字，也能整串聽</h3><ul class="keys"><li><b>1</b><div><b>選分類</b>：例如旅遊交通、上班工作。也可以用日文、羅馬拼音或中文搜尋。</div></li><li><b>2</b><div><b>連續播放</b>：「全選」聽整個分類，「自選」只聽勾選的字。</div></li></ul><span class="where">下方「單字庫」</span></div>
+    <figure><div class="ph"><img loading="lazy" src="words.webp" width="640" height="1057" alt="單字庫，選了旅遊交通分類並勾選三個字，標出分類和連續播放按鈕"><i style="left:4.6%;top:29.6%;width:calc(90.8% + 8px);height:calc(6.8% + 8px)"><b>1</b></i><i style="left:23.1%;top:92.2%;width:calc(72.3% + 8px);height:calc(6.8% + 8px)"><b>2</b></i></div></figure></article>
+  <article class="split feat"><div><h3>闖關 24 級</h3><p>平假名、片假名、基礎單字、日本出差各 6 級。過關拿星星、解鎖下一級，答錯的會排進複習。</p><p>已經會的，可以直接從後面的階段開始。</p><span class="where">軸線教程 → 闖關 24 級</span></div>
+    <figure><div class="ph"><img loading="lazy" src="game.webp" width="640" height="1067" alt="闖關頁，前三級已經拿到星星"></div></figure></article>
   <div class="feat"><h3>三種聽的方式，差在範圍大小</h3>
-    <ul class="cmp"><li><span><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><b>連續聽：一整個單元</b><p>手沒空、眼睛沒空時用。</p></li><li><span><i></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span><b>單句循環：一句</b><p>想把一句話唸順時用。</p></li><li><span><i></i><i></i><i></i><i class="on"></i><i></i><i></i></span><b>分段練習：一小段</b><p>句子太長、舌頭打結時用。</p></li></ul></div>
-  <article class="split feat"><div><h3>連續聽</h3><p>按一次就會一個接一個播放。內容可以選「日文三次」「日文三次＋中文」，或先唸中文、停三秒讓你想的「中文→日文」。</p><p>右上角的「假名」「中譯」可以開關，都關掉就只看漢字。聽到不熟的字，直接按「加入不熟」。</p><span class="where">每個單元裡的「連續聽」</span></div>
-    <figure><div class="ph"><img loading="lazy" src="listen.webp" width="640" height="1067" alt="連續聽播放畫面，顯示圖片、日文和第幾次"></div></figure></article>
-  <article class="split feat"><div><h3>單句循環</h3><p>同一句一直重播，每次之間停 3 秒，讓你跟著唸。再按一次就停止。</p><p>播放列的「1.0×」可以放慢到 0.75 或 0.5 倍。</p><span class="where">課程下方的播放列，或例句旁邊</span></div>
-    <figure><div class="ph"><img loading="lazy" src="loop.webp" width="640" height="761" alt="課程下方播放列，標出單句循環按鈕"><i style="left:47.2%;top:89.2%;width:calc(23.1% + 8px);height:calc(9.5% + 8px)"></i></div></figure></article>
-  <article class="split feat"><div><h3>分段練習</h3><p>長句會自動切成小段。點唸不順的那一段，它會反覆唸給你聽；唸順後按「加前一段」「加後一段」，慢慢接回整句。</p><span class="where">長句旁邊的「分段練習」</span></div>
-    <figure><div class="ph"><img loading="lazy" src="seg.webp" width="640" height="755" alt="分段練習視窗，選取了其中一段"><i style="left:47.0%;top:24.1%;width:calc(29.2% + 8px);height:calc(10.8% + 8px)"></i></div></figure></article>
-  <article class="split feat"><div><h3>不熟複習區</h3><p>你自己收集的清單。看到或聽到不熟的字，按「加入不熟」；可以在這裡翻卡練習，或整份連續聽。</p><p>真的記住了，按「熟了」就會移除。</p><span class="where">首頁「複習不熟」</span></div>
-    <figure><div class="ph"><img loading="lazy" src="hard.webp" width="640" height="837" alt="不熟複習區清單，標出「熟了」按鈕"><i style="left:71.8%;top:48.7%;width:calc(23.6% + 8px);height:calc(8.6% + 8px)"></i></div></figure></article>
-  <article class="split feat"><div><h3>開口說與階段測驗</h3><p>開口說只給中文，先自己說出日文，再聽答案，最後選剛才說得如何。誠實選就好，說不順的會早一點再出現。</p><p>學過 20 個單字和 3 課文法後，可以在「主線進度表」最下面做 20 題的階段測驗，看看進步多少。</p><span class="where">「今天的 10 分鐘」最後一步</span></div>
-    <figure><div class="ph"><img loading="lazy" src="talk.webp" width="640" height="985" alt="開口說畫面，標出說不出來、有點卡、很順三個按鈕"><i style="left:4.6%;top:88.5%;width:calc(90.8% + 8px);height:calc(9.3% + 8px)"></i></div></figure></article>
+    <ul class="cmp"><li><span><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><b>連續聽：一整個單元</b><p>一個接一個播放。可以只聽日文、加上中文，或先聽中文再想日文。「假名」「中譯」可以開關。</p><figure><div class="ph"><img loading="lazy" src="listen.webp" width="640" height="771" alt="連續聽播放畫面"></div></figure></li><li><span><i></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span><b>單句循環：一句</b><p>同一句一直重播，每次停 3 秒讓你跟著唸。「1.0×」可以放慢。</p><figure><div class="ph"><img loading="lazy" src="loop.webp" width="640" height="597" alt="課程下方播放列，標出單句循環按鈕"><i style="left:47.2%;top:86.3%;width:calc(23.1% + 8px);height:calc(12.1% + 8px)"></i></div></figure></li><li><span><i></i><i></i><i></i><i class="on"></i><i></i><i></i></span><b>分段練習：一小段</b><p>長句切成小段。唸順一段，再加前後段，慢慢接回整句。</p><figure><div class="ph"><img loading="lazy" src="seg.webp" width="640" height="656" alt="分段練習視窗，選取了其中一段"><i style="left:47.0%;top:12.7%;width:calc(29.2% + 8px);height:calc(12.4% + 8px)"></i></div></figure></li></ul></div>
+  <article class="split feat"><div><h3>不熟複習區</h3><p>看到或聽到不熟的字，按「加入不熟」收進來，再翻卡或連續聽。真的記住了，按「熟了」移除。</p><span class="where">首頁「複習不熟」</span></div>
+    <figure><div class="ph"><img loading="lazy" src="hard.webp" width="640" height="673" alt="不熟複習區清單，標出「熟了」按鈕"><i style="left:71.8%;top:60.6%;width:calc(23.6% + 8px);height:calc(10.7% + 8px)"></i></div></figure></article>
 </section>
 
 <section id="when"><h2>依情境使用</h2>
   <ul class="use">
-    <li><h3>通勤、開車</h3><p>出發前按首頁的「車上聽」。它會用你學過的內容排出最長約 30 分鐘的清單，不用看畫面。至少要先學完一天，或收藏過不熟的字，才有內容可以聽。</p></li>
-    <li><h3>下班後坐下來</h3><p>做「今天的 10 分鐘」。還有力氣，再選一篇會話，用單句循環跟著唸。</p></li>
-    <li class="big"><div><h3>健身、手機放遠一點</h3><p>打開「連續聽」後把手機橫放，日文會自動放到最大。如果沒有轉過去，請先關掉手機的直向鎖定。</p></div><figure class="wide"><div class="ph"><img loading="lazy" src="land.webp" width="1200" height="555" alt="手機橫放時的連續聽，左邊是圖，右邊是很大的日文「春」"></div></figure></li>
-    <li><h3>只有 3 分鐘</h3><p>打開首頁的「更多練習」，按「3 分鐘複習」。只複習到期的內容，不學新的。</p></li>
-    <li><h3>想練日文打字</h3><p>打開「單元」裡的「日打學習」，用羅馬字從基本鍵位開始練，打錯會告訴你原因。</p></li>
+    <li><h3>通勤、開車</h3><p>出發前按首頁的「車上聽」，會用學過的內容排出最長約 30 分鐘的清單。先學過一天的內容，才有東西可以聽。</p></li>
+    <li><h3>只有 3 分鐘</h3><p>打開首頁的「更多練習」，按「3 分鐘複習」，只複習到期的內容。</p></li>
+    <li class="big"><div><h3>健身、手機放遠一點</h3><p>打開「連續聽」後把手機橫放，日文會自動放到最大。沒有轉過去時，先關掉手機的直向鎖定。</p></div><figure class="wide"><div class="ph"><img loading="lazy" src="land.webp" width="1200" height="555" alt="手機橫放時的連續聽，左邊是圖，右邊是很大的日文「春」"></div></figure></li>
   </ul>
 </section>
 
 <section id="faq"><h2>常見問題</h2><div style="margin-top:18px">
-  <details open><summary>按了播放卻沒有聲音</summary><ol class="steps" style="margin-top:0"><li><p>關掉 iPhone 的靜音模式，把音量調高，並暫停其他正在播放的 App。</p></li><li><p>到「設定」的「語音」按「試聽」。</p></li><li><p>如果顯示沒有日文聲線，到 iPhone 的「設定 → 輔助使用 → 朗讀內容 → 聲音 → 日文」下載。</p></li></ol></details>
-  <details><summary>聽到一半就停了</summary><p>手機鎖屏或切到其他 App 時會暫停，回來按「繼續」就好。播放時螢幕會盡量保持開啟，請不要手動鎖屏。</p></details>
-  <details><summary>打勾是什麼意思</summary><p>在主線進度表，打勾表示那一天學完了，也可以按「標記」自己勾選已經會的。在「單元」目錄，打勾表示那個單元完成了。</p></details>
-  <details><summary>複習多久出現一次</summary><p>學完的隔天會第一次複習。記得的話，間隔會慢慢拉長；忘記了，隔天會再出現。不用自己安排。</p></details>
-  <details><summary>怎麼更新到最新版</summary><p>到「設定」，最上面會顯示目前版本。按「檢查更新」，有新版時再按「立即更新」，學習進度不會受影響。</p><figure><div class="ph"><img loading="lazy" src="config.webp" width="640" height="236" alt="設定頁最上面的版本和檢查更新按鈕"><i style="left:66.7%;top:53.3%;width:calc(25.1% + 8px);height:calc(30.6% + 8px)"></i></div></figure></details>
-  <details><summary>換手機，進度會不見嗎</summary><p>進度不會自動同步，要用備份帶過去。備份有兩份，兩份都要匯出：</p><p><b>日文日和</b>：綠色那邊的「設定」，包含每週主線、課程和不熟複習區。<br><b>基礎單字</b>：藍色那邊的「設定」，包含五十音、單字、文法、短句和打字。</p><p>各自按「匯出 JSON 備份」，再到新手機的同一個地方按「選擇備份檔」。建議平常每週匯出一次。</p></details>
+  <details><summary>按了播放卻沒有聲音</summary><p>關掉 iPhone 的靜音模式、調高音量，並暫停其他正在播放的 App，再到「設定」的「語音」按「試聽」。</p><p>如果顯示沒有日文聲線，到 iPhone 的「設定 → 輔助使用 → 朗讀內容 → 聲音 → 日文」下載。</p></details>
+  <details><summary>聽到一半就停了</summary><p>手機鎖屏或切到其他 App 時會暫停，回來按「繼續」就好。</p></details>
+  <details><summary>打勾是什麼意思</summary><p>在主線進度表，打勾表示那一天學完了，也可以按「標記」自己勾選。在「單元」目錄，打勾表示那個單元完成了。</p></details>
+  <details><summary>怎麼知道自己進步多少</summary><p>學過 20 個單字和 3 課文法後，可以在主線進度表下方做 20 題的階段測驗，每次成績都會留下來。</p></details>
+  <details><summary>怎麼更新到最新版</summary><p>到「設定」最上面按「檢查更新」，有新版時再按「立即更新」，學習進度不會受影響。</p><figure><div class="ph"><img loading="lazy" src="config.webp" width="640" height="236" alt="設定頁最上面的版本和檢查更新按鈕"><i style="left:66.7%;top:53.3%;width:calc(25.1% + 8px);height:calc(30.6% + 8px)"></i></div></figure></details>
+  <details><summary>換手機，進度會不見嗎</summary><p>進度只存在這台裝置，要用備份帶過去。備份有兩份，兩份都要匯出：</p><p><b>日文日和</b>：從首頁下方的「設定」，包含主線、課程和不熟複習區。<br><b>基礎單字</b>：從基礎單字頁下方的「設定」，包含五十音、單字、文法、短句和打字。</p><p>各自按「匯出 JSON 備份」，再到新手機的同一個地方按「選擇備份檔」。闖關的星星不在備份裡。</p></details>
 </div></section>
 </main>
 <footer class="end"><div class="w"><h2>現在就試第一天</h2><p>打開首頁，按「今天的 10 分鐘」。</p><a class="btn" href="https://kuo1223.github.io/eric-japanese-learning/">打開日文日和</a><small>© 2026 Eric・日文日和　版權所有。畫面為示範資料，功能更新後可能略有不同。</small></div></footer>

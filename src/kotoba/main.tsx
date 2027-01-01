@@ -57,8 +57,9 @@ function ThemePage({ id }: { id: string }) {
   if (!t) return <><h1>找不到這個主題</h1><button onClick={() => go('home')}>回首頁</button></>
   const ph = isPhrase(id), group = ph ? phraseThemes : wordThemes, nx = group[group.indexOf(t) + 1]
   return <ListenView id={t.id} name={t.zh} items={t.words.map(w => wordItem(w.lemma))} pic={i => <Picture p={t.words[i].pic} />}><button className="link back" onClick={() => go(ph ? 'phrases' : 'home')}><Icon n="back" />{ph ? '全部短句' : '全部主題'}</button><h1 lang="ja">{t.ja}</h1><p className="muted">{t.zh}｜{t.words.length} {ph ? '句' : '個字'}</p><p className="box">{t.tip}</p>
-    <div className="row wrap"><button className="main" onClick={() => go(`learn-${t.id}-0`)}>一張一張學</button><button onClick={() => go('quiz-' + t.id)}>練習</button><ListenBtns id={t.id} items={t.words.map(w => wordItem(w.lemma))} /></div><ReadOpts />
+    <div className="row wrap"><button className="main" onClick={() => go(`learn-${t.id}-0`)}>一張一張學</button><button onClick={() => go('quiz-' + t.id)}>{ph ? '練習' : '小測驗'}</button><ListenBtns id={t.id} items={t.words.map(w => wordItem(w.lemma))} /></div><ReadOpts />
     <div className="wg">{t.words.map(w => <button key={w.id} data-word className={'wc' + (sel?.lemma === w.lemma ? ' sel' : '')} onClick={e => open(tok(w), e.currentTarget)}><Picture p={w.pic} /><span className="ja t"><Ruby m={w.lemma.markup} off={!g.ruby} /></span>{g.romaji && <small>{toRomaji(w.lemma.say)}</small>}{g.zh && <small>{w.lemma.zh}</small>}</button>)}</div>
+    {!ph && <button className="next calm" onClick={() => go('quiz-' + t.id)}><span className="muted">學完了，測測看</span><strong>小測驗 10 題</strong><span>聽音、選字、讀音、意思、拼假名，每次題目都不一樣</span></button>}
     <div className="row wrap end"><button className={s.done[t.id] ? '' : 'main'} onClick={() => { kFinish(t.id, t.words.map(w => w.id)); toast('完成，明天開始安排複習') }}>{s.done[t.id] ? '再次完成' : '完成這個主題'}</button>{nx && <button onClick={() => go('theme-' + nx.id)}>下一個主題</button>}</div></ListenView>
 }
 
@@ -69,7 +70,7 @@ function Learn({ id, n }: { id: string; n: number }) {
   const last = n === t.words.length - 1
   return <><div className="row"><button className="link back" onClick={() => go('theme-' + id)}><Icon n="back" />{t.zh}</button><div className="grow"><Bar v={(n + 1) / t.words.length} label="進度" /></div><span>{n + 1}／{t.words.length}</span></div>
     <div className="kcard"><Picture p={w.pic} /><WordFace w={w} /></div>
-    <div className="duo"><button disabled={!n} onClick={() => go(`learn-${id}-${n - 1}`)}>上一張</button><button className="main" onClick={() => go(last ? 'quiz-' + id : `learn-${id}-${n + 1}`)}>{last ? '開始練習' : '下一張'}</button></div></>
+    <div className="duo"><button disabled={!n} onClick={() => go(`learn-${id}-${n - 1}`)}>上一張</button><button className="main" onClick={() => go(last ? 'quiz-' + id : `learn-${id}-${n + 1}`)}>{last ? isPhrase(id) ? '開始練習' : '開始小測驗' : '下一張'}</button></div></>
 }
 
 /* 練習 */

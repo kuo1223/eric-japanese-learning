@@ -63,10 +63,12 @@ with sync_playwright() as p:
         for i in range(10):
             if g.locator('.result').count(): break
             if i == 0: shot('quiz-' + kd)
+            if g.locator('.slot').count():  # 拼假名：隨便點一個就送出
+                g.locator('.tiles2 button').first.click(); btn('拼好了').click(); g.wait_for_selector('.fb'); g.locator('.fb .main').click(); continue
             c = g.locator('.kops button').count()
             if c != 4: dup.append((kd, c))
             im = g.evaluate("[...document.querySelectorAll('.kops button')].map(b=>b.innerHTML)")
-            if len(set(im)) != 4: dup.append((kd, '選項重複'))
+            if len(set(re.sub(r' data-k="[^"]*"', '', x) for x in im)) != 4: dup.append((kd, '選項重複'))
             g.locator('.kops button').first.click(); g.wait_for_selector('.fb')
             if i == 0 and kd == 'listen': shot('quiz-fb')
             g.locator('.fb .main').click()
@@ -74,6 +76,34 @@ with sync_playwright() as p:
     ok('每題 4 個選項且不重複', not dup, dup)
     for th, q in [('color', '左上角的色塊是什麼顏色'), ('count', '圖裡有幾')]: go(f'learn-{th}-1'); g.wait_for_timeout(100); ok('單字卡寫明問的是什麼：' + th, q in g.inner_text('.kcard'))
     ok('答錯進入複習', any(v['wrong'] > 0 and v['box'] == 0 for v in k()['srs'].values()))
+    # 小測驗：每個基礎單字主題最後都有，六種題型隨機混合，全部答對要判對
+    PLAY = """async()=>{const S=ms=>new Promise(r=>setTimeout(r,ms)),bad=[],seq=[],Q=s=>[...document.querySelectorAll(s)];for(let i=0;i<10;i++){
+      for(let n=0;!document.querySelector('.ask')&&n<200;n++)await S(5);const d={...document.querySelector('.ask').dataset};seq.push(d.kind+' '+d.w);
+      if(['listen','hear','build'].includes(d.kind)){for(let n=0;!L.length&&n<200;n++)await S(5);if(!L.length)bad.push(['沒有發音',d])}
+      if(document.documentElement.scrollWidth>innerWidth)bad.push(['橫向捲動',d]);
+      if(d.kind==='build'){for(const m of d.a.match(/.[ゃゅょャュョァィェォ]?/g)){Q('.tiles2 button:not(:disabled)').find(x=>x.textContent===m).click();await S(0)}Q('button').find(x=>x.textContent==='拼好了').click()}
+      else{const o=Q('.kops button');if(o.length!==4||new Set(o.map(x=>d.kind==='listen'?x.innerHTML:x.textContent)).size!==4)bad.push(['選項',d,o.map(x=>x.textContent)]);o.find(x=>x.dataset.k===d.a).click()}
+      for(let n=0;!document.querySelector('.fb')&&n<200;n++)await S(5);if(!document.querySelector('.fb').textContent.includes('答對了'))bad.push(['判定',d]);
+      L.length=0;document.querySelector('.fb .main').click();await S(5)}
+      return [bad,seq,document.querySelector('main').textContent.includes('全部答對')]}"""
+    bad = []; kinds = {}; sets = []
+    for t in [x[0].split('|')[0] for x in TH] + ['num']:
+        go('theme-' + t); g.locator('.next.calm').click(); g.wait_for_selector('.ask'); e, seq, full = g.evaluate(PLAY)
+        for x in seq: kinds[x.split()[0]] = kinds.get(x.split()[0], 0) + 1
+        if e or len(set(seq)) != 10 or not full: bad.append((t, e, seq))
+        if t == 'num': sets.append(seq)
+    done = set(); go('quiz-goods')  # 每種題型留一張圖
+    for _ in range(10):
+        kd = g.get_attribute('.ask', 'data-kind')
+        if kd not in done: done.add(kd); g.wait_for_timeout(100); shot('mini-' + kd)
+        if kd == 'build': g.locator('.tiles2 button').first.click(); btn('拼好了').click()
+        else: g.locator('.kops button').first.click()
+        g.locator('.fb .main').click(); g.wait_for_timeout(30)
+    ok('小測驗：每個主題 10 題不重複，答案都判對', not bad, bad[:4]); ok('小測驗有六種題型', len(kinds) == 6 and min(kinds.values()) > 10, kinds); ok('小測驗每次題目不同', sets[0] != sets[1])
+    go('theme-family'); shot('mini-end', True); g.locator('.next.calm').click(); g.wait_for_selector('.ask')
+    while not g.locator('.slot').count(): g.locator('.kops button').first.click(); g.locator('.fb .main').click(); g.wait_for_timeout(15)
+    w = g.get_attribute('.ask', 'data-w'); n0 = k()['srs'].get(w, {}).get('wrong', 0); g.locator('.tiles2 button').first.click(); g.locator('.slot button').first.click(); ok('拼錯可以拿掉重來', g.locator('.slot button').count() == 0 and btn('拼好了').is_disabled())
+    g.locator('.tiles2 button').first.click(); btn('拼好了').click(); g.wait_for_timeout(100); ok('拼錯顯示自己拼的，並排入複習', '你拼的是' in g.inner_text('.fb') and k()['srs'][w]['wrong'] == n0 + 1); shot('mini-fb-wrong')
     go('quiz-match'); shot('match')
     for i in range(5):
         g.locator('.match>div').first.locator('button').nth(i).click()

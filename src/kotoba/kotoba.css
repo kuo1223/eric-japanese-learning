@@ -69,3 +69,4 @@ main .tsel{position:sticky;top:calc(54px + env(safe-area-inset-top));z-index:5}.
 /* 插圖加文字：生活數字、月份 */
 .pic.tg{flex-direction:column;gap:2px}.pic.tg img,.tile .pic.tg img{flex:1 1 0;min-height:0}.ptag{flex:none;font:600 clamp(22px,7cqw,34px)/1.2 system-ui,sans-serif;white-space:nowrap;color:#222}.match .ptag{font-size:18px}.peek .ptag{font-size:13px}
 .kcard .pask{margin:10px 0 2px}
+.kface.rb{font-size:calc(38px*var(--ja));line-height:1.8}.kq.sm{max-width:170px}.kzh{text-align:center;font-size:19px;margin:4px 0}.kops.kt button{padding:6px 10px;min-height:72px}.tiles2 button{min-width:56px;min-height:56px;justify-content:center}.tiles2 button:disabled{opacity:.25}.slot[lang=ja] button{min-width:52px;justify-content:center}

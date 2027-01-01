@@ -1,4 +1,4 @@
-/** 闖關試玩版：只有闖關，全部解鎖，不影響正式網站的進度。建置：npx vite build --mode trial */
+/** 闖關試玩版：只有闖關，解鎖規則和正式版相同，不影響正式網站的進度。建置：npx vite build --mode trial */
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './style.css'

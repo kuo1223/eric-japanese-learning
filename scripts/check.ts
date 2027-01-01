@@ -17,7 +17,7 @@ console.log(c.errors.length ? e.join('\n') + `\n共 ${c.errors.length} 個問題
   const { parseGrammar, parseThemes } = await import('../src/kotoba/parse.ts'), { existsSync } = await import('node:fs')
   const k = (f: string) => readFileSync(new URL('../src/kotoba/' + f, import.meta.url), 'utf8'), has = (i: string) => existsSync(new URL(`../public/kotoba/${i}.webp`, import.meta.url))
   const t = parseThemes(r('lexicon.txt'), k('lexicon.txt'), k('themes.txt'), has), g = parseGrammar(k('grammar.txt'), t.lex, has), e = [...t.errors, ...g.errors], wait = [...new Set([...t.waiting, ...g.waiting])].sort()
-  for (const l of c.lessons) if ((l.kind === 'dialog' || l.kind === 'text') && !has(l.extra)) e.push(`課程缺情境圖：${l.id} ${l.extra}`)
+  for (const l of c.lessons) if (((l.kind === 'dialog' || l.kind === 'text') && !l.pics.length) || l.pics.some(x => !has(x))) e.push(`課程缺情境圖：${l.id} ${l.pics}`)
   for (const x of wait) if (+x.slice(0, 2) < 12) e.push('缺圖：' + x)
   /* 同一個字只能屬於一個主題，否則進度會混在一起；圖示在同一主題內不能重複，否則看圖題沒有唯一答案 */
   const seen = new Map<string, string>(); for (const x of t.themes) { const ic = new Map<string, string>(); for (const w of x.words) { if (seen.has(w.id)) e.push(`單字重複：${w.id}（${seen.get(w.id)}、${x.id}）`); seen.set(w.id, x.id); if (w.pic.icon) { if (ic.has(w.picKey)) e.push(`圖示重複：${w.id}、${ic.get(w.picKey)}`); ic.set(w.picKey, w.id) } } }
@@ -45,6 +45,7 @@ console.log(c.errors.length ? e.join('\n') + `\n共 ${c.errors.length} 個問題
   console.log(`分段練習 ${cut} 句可以拆成三段以上`)
   /* 四週主線：每個代號都要存在，單字範圍不能超出主題 */
   const { parsePlan } = await import('../src/lib/plan.ts'), pl = parsePlan(r('plan.txt'), t.lex); e.push(...pl.errors)
+  for (const x of pl.weeks.flatMap(w => w.say)) if (x.pic && !has(x.pic)) e.push(`主線缺情境圖：${x.ja} ${x.pic}`)
   for (const d of pl.weeks.flatMap(w => w.days)) for (const s of d.steps) {
     const th = t.themes.find(x => x.id === s.id)
     if (s.t === 'kana' ? !kn.units.some(u => u.id === s.id) : s.t === 'gram' ? !g.lessons.some(l => l.id === s.id) : s.t === 'lesson' ? !c.lessons.some(l => l.id === s.id) : !th?.ready || s.b > th.words.length) e.push(`主線 ${d.id} 找不到內容：${s.t}:${s.id}`)

@@ -3,7 +3,7 @@ import { spoken, ttsToken, type Token, type Who } from './content.ts'
 import type { Lemma } from './japanese.ts'
 
 /** ja 送去唸的日文、zh 送去唸的中文（空的就不唸）、m 畫面上的日文、show 畫面上的中文、n 拍數 */
-export interface LItem { ja: string; zh: string; m: string; show: string; n: number; /** 會話角色的聲音 */ who?: Who; /** 固定用這個模式播，不看設定 */ mode?: 'ja' | 'zhja' }
+export interface LItem { ja: string; zh: string; m: string; show: string; n: number; /** 會話角色的聲音 */ who?: Who; /** 開口說的情境圖 */ pic?: string; /** 固定用這個模式播，不看設定 */ mode?: 'ja' | 'zhja' }
 export const LIMIT = 240
 /** 括號裡的說明改成聽得順的說法：（自己的）爸爸 → 自己的爸爸；你好（白天）→ 你好，白天 */
 export const sayZh = (s: string) => s.replace(/^（([^）]*)）/, '$1').replace(/（([^）]*)）/g, '，$1').replace(/[／;；]/g, '，')

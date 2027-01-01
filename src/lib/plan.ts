@@ -16,7 +16,7 @@ export function parsePlan(raw: string, lex: Map<string, Lemma>) {
     if (k === '#') weeks.push({ n: +p[0], zh: p[1], book: p[2] ?? '', say: [], days: [] })
     else if (k === '@') after.push([p[0], p[1] ?? ''])
     else if (!W) errors.push('主線：不屬於任何一週：' + l)
-    else if (k === '!') { if (!p[1]) errors.push('主線：缺中文：' + l); W.say.push(sentItem(parseTokens(p[0], lex, errors), p[1])) }
+    else if (k === '!') { if (!p[1]) errors.push('主線：缺中文：' + l); W.say.push({ ...sentItem(parseTokens(p[0], lex, errors), p[1]), ...(p[2] && { pic: p[2] }) }) }
     else if (k === '=') {
       const steps = p[0].split(/\s+/).map((x): Step => { const [t, id = '', r = ''] = x.split(':'), [a, b] = r.split('-').map(Number); if (!['kana', 'gram', 'words', 'lesson', 'talk'].includes(t) || (t === 'words' && !(a >= 1 && b >= a))) errors.push('主線：看不懂：' + x); return { t: t as Kind, id, a, b } })
       const n = W.days.length + 1; W.days.push({ id: `${W.n}-${n}`, w: W.n, n, steps: steps.filter(s => s.t !== 'talk'), mission: steps.some(s => s.t === 'talk') })

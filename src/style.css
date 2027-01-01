@@ -156,7 +156,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px 4px;
 }
 @media (orientation:landscape) and (max-height:500px) and (min-width:900px){.bar,.dock{bottom:0}.docked .bar{bottom:122px}.toast{bottom:28px}}
 /* 課程情境圖 */
-.scene{background:#fff;border-radius:14px;margin:10px 0 14px}.scene .pic{width:min(100%,240px,60vh);margin:auto;padding:8px;background:none}.les .pic{flex:none;width:64px;border-radius:8px;padding:2px}
+.scene{background:#fff;border-radius:14px;margin:10px 0 14px}.scene .pic{width:min(100%,240px,60vh);margin:auto;padding:8px;background:none}.scene.many{display:flex}.scene.many .pic{width:33%;min-width:0}.talk .scene{width:100%;margin:0}.talk .scene .pic{width:min(100%,190px,32vh);padding:6px}.talk .scene.sm .pic{width:104px;padding:2px}.talk:has(.scene){padding-block:14px}.les .pic{flex:none;width:64px;border-radius:8px;padding:2px}
 .chips.wp{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}.chips.wp button{padding:0 0 6px;overflow:hidden;justify-content:flex-start}.chips.wp .pic{border-radius:0}
 /* 闖關 */
 .ask small{float:right;font-weight:400;line-height:2.2}.stars{letter-spacing:3px;color:var(--line);font-size:20px;line-height:1.2}.stars .on{color:light-dark(#d79a1e,#f0c04a)}.result .stars{font-size:52px}

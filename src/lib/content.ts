@@ -6,7 +6,7 @@ export interface Sentence { id: string; tokens: Token[]; text: string; kana: str
 /** 會話角色的聲音，依插圖決定：f 女生（跟著設定的女聲）；男生固定，主角（客人、設計師）用男聲 B，其他男生用男聲 A */
 export type Who = 'f' | 'ma' | 'mb'
 export interface Choice { q: string; options: Token[][]; why: string }
-export interface Lesson { id: string; course: string; title: string; zh: string; kind: string; extra: string; sentences: Sentence[]; choice?: Choice }
+export interface Lesson { id: string; course: string; title: string; zh: string; kind: string; extra: string; /** 情境圖的張號，例如 39-1 */ pics: string[]; sentences: Sentence[]; choice?: Choice }
 export interface Kanji { c: string; zh: string; note: string }
 export interface Content { lex: Map<string, Lemma>; lessons: Lesson[]; kanji: Map<string, Kanji>; examples: Map<string, Sentence[]>; errors: string[] }
 
@@ -50,7 +50,7 @@ export function parseContent(lexRaw: string, lessonRaw: string, kanjiRaw: string
   for (const raw of lessonRaw.split('\n')) {
     const line = raw.trim(); if (!line || line.startsWith('//')) continue
     const p = line.replace(/\{([^|}]+)\|([^}]+)\}/g, '{$1¦$2}').split('|').map(x => x.replace(/¦/g, '|').trim())
-    if (line[0] === '#') { L = { id: p[0].slice(1).trim(), course: p[1], title: p[2], zh: p[3], kind: p[4], extra: p[5] ?? '', sentences: [] }; lessons.push(L); continue }
+    if (line[0] === '#') { L = { id: p[0].slice(1).trim(), course: p[1], title: p[2], zh: p[3], kind: p[4], extra: p[5] ?? '', pics: (p[4] === 'dialog' || p[4] === 'text' ? p[5] : p[6])?.split(' ').filter(Boolean) ?? [], sentences: [] }; lessons.push(L); continue }
     if (!L) { errors.push('句子不屬於任何課程：' + line); continue }
     if (line[0] === '?') { L.choice = { q: p[0].slice(1), options: p.slice(1, -1).map(o => parseTokens(o, lex, errors)), why: p[p.length - 1] }; continue }
     const sp = p[0].match(/^([^\s>♀]+)(♀?)>\s+/), tokens = parseTokens(sp ? p[0].slice(sp[0].length) : p[0], lex, errors)

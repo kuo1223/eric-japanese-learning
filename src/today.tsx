@@ -41,7 +41,7 @@ export function Talk({ list, end }: { list: LItem[]; end: (smooth: number) => vo
   if (!x) return null
   const rate = (y: boolean) => { stop(); mark('talk', y); sayGrade(x.m, y); const n = ok + (y ? 1 : 0); setOk(n); setO(false); setI(i + 1); if (i === list.length - 1) end(n) }
   return <><div className="row"><div className="grow"><Bar v={i / list.length} label="開口說進度" /></div><span>{i + 1}／{list.length}</span></div>
-    <div className="flash talk"><p className="muted">用日文說出這句</p><p className="sh-zh">{x.show}</p>{open && <><p className={'f' + (x.n > 5 ? ' s' : '')}><Ruby m={x.m} /></p><div className="row wrap"><button onClick={hear}><Icon n="play" fill />再聽一次</button><LoopBtn line={lineOfItem('talk', x)} /><HardBtn item={x} /></div></>}</div>
+    <div className="flash talk"><p className="muted">用日文說出這句</p>{x.pic && <div className={'scene' + (open ? ' sm' : '')}><Picture p={{ img: x.pic }} /></div>}<p className="sh-zh">{x.show}</p>{open && <><p className={'f' + (x.n > 5 ? ' s' : '')}><Ruby m={x.m} /></p><div className="row wrap"><button onClick={hear}><Icon n="play" fill />再聽一次</button><LoopBtn line={lineOfItem('talk', x)} /><HardBtn item={x} /></div></>}</div>
     {open ? <><p className="muted ctr">跟著再說一次，然後選剛才說得如何</p><div className="trio"><button onClick={() => rate(false)}>說不出來</button><button onClick={() => rate(false)}>有點卡</button><button className="main" onClick={() => rate(true)}>很順</button></div></> : <button className="main wide" onClick={() => { setO(true); hear() }}>說完了，聽答案</button>}</>
 }
 /** 隨時都能練的開口說：從學過的文法和任務句出題 */

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import raw from './kana.txt?raw'
 import { speak, stop } from '../lib/speech.ts'
 import { kanaItem, plainItem } from '../lib/listen.ts'
-import { Bar, Icon, ListenBtns, ListenView, Seg, toRomaji, useApp } from '../ui.tsx'
+import { Bar, Icon, ListenBtns, ListenView, Seg, toRomaji, useApp, Next, Wrongs, type Miss } from '../ui.tsx'
 import { parseKana, type Kana, type Unit } from './kanadata.ts'
 import { mark } from '../lib/store.ts'
 import { Picture } from './picture.tsx'
@@ -72,19 +72,20 @@ export function make(kind: string): Q[] {
   return shuffle(order(s, pool.filter(k => kind === 'weak' || used(k))).slice(0, n)).map((k, i) => { const t = kind === 'pair' ? 'pair' : i % 2 ? 'listen' : 'read'; return { kind: t, k, ops: shuffle([k, ...others(k)]) } })
 }
 export function KanaQuiz({ kind }: { kind: string }) {
-  const { go, flow } = useApp(), u = units.find(x => x.id === kind), [round, setR] = useState(0), qs = useMemo(() => make(kind), [kind, round]), [i, setI] = useState(0), [ans, setA] = useState(''), [bad, setB] = useState<string[]>([]), q = qs[i], nx = useRef<HTMLButtonElement>(null), back = u ? 'k-' + u.id : 'kana', ok = qs.length - bad.length, pct = qs.length ? Math.round(ok / qs.length * 100) : 0
-  useEffect(() => { if (q?.kind === 'listen') sayK(q.k); return stop }, [q]); useEffect(() => { if (ans) nx.current?.focus() }, [ans])
+  const { go, flow } = useApp(), u = units.find(x => x.id === kind), [round, setR] = useState(0), qs = useMemo(() => make(kind), [kind, round]), [i, setI] = useState(0), [ans, setA] = useState(''), [bad, setB] = useState<string[]>([]), q = qs[i], [miss, setM] = useState<Miss[]>([]), back = u ? 'k-' + u.id : 'kana', ok = qs.length - bad.length, pct = qs.length ? Math.round(ok / qs.length * 100) : 0
+  useEffect(() => { if (q?.kind === 'listen') sayK(q.k); return stop }, [q])
   if (!qs.length) return <><h1>目前沒有不熟的字</h1><button onClick={() => go('kana')}>回學五十音</button></>
-  if (!q) { const n = u && units[units.indexOf(u) + 1], pass = pct >= 80; return <section className="result"><h1>{ok === qs.length ? '全部答對' : '練習完成'}</h1><p className="num">{ok}／{qs.length}</p>{u && <p>{pass ? '這個單元已完成。' : '答對八成才算完成，再練一次吧。'}</p>}
-    {bad.length > 0 && <><p>答錯的字，點了可以聽：</p><div className="kbad">{bad.map(k => <button key={k} onClick={() => sayK(k)}><b lang="ja">{k}</b><small>{rom(k)}</small></button>)}</div></>}
-    <div className="row wrap">{flow ? <button className="main" onClick={flow}>繼續</button> : u && pass && n && <button className="main" onClick={() => go('k-' + n.id)}>下一個單元</button>}<button className={flow || u && pass && n ? '' : 'main'} onClick={() => { setI(0); setA(''); setB([]); setR(round + 1) }}>再練一次</button>{!flow && <button onClick={() => go(back)}>結束</button>}</div></section> }
+  if (!q) { const n = u && units[units.indexOf(u) + 1], pass = pct >= 80; return <><section className="result"><h1>{ok === qs.length ? '全部答對' : '練習完成'}</h1><p className="num">{ok}／{qs.length}</p>{u && <p>{pass ? '這個單元已完成。' : '答對八成才算完成，再練一次吧。'}</p>}
+    <div className="row wrap">{flow ? <button className="main" onClick={flow}>繼續</button> : u && pass && n && <button className="main" onClick={() => go('k-' + n.id)}>下一個單元</button>}<button className={flow || u && pass && n ? '' : 'main'} onClick={() => { setI(0); setA(''); setB([]); setM([]); setR(round + 1) }}>再練一次</button>{!flow && <button onClick={() => go(back)}>結束</button>}</div></section><Wrongs list={miss} /></> }
   const face = (k: string) => q.kind === 'read' ? rom(k) : q.kind === 'pair' ? kata(k) : k
-  const pick = (k: string) => { if (ans) return; setA(k); const y = k === q.k; kanaAnswer(q.k, y); mark('kana', y); if (q.kind === 'pair') kanaAnswer(kata(q.k), y, false); const b = y ? bad : [...bad, q.k]; if (!y) setB(b); if (u && i === qs.length - 1) { const p = Math.round((qs.length - b.length) / qs.length * 100); if (p >= 80) kanaFinish(u.id, p) } sayK(q.k) }
+  const title = q.kind === 'read' ? '這個怎麼唸？' : q.kind === 'pair' ? '對應的片假名是哪個？' : '聽到的是哪一個？'
+  const tell = (ans: string) => <><p className="q"><span lang="ja">{q.k}{q.kind === 'pair' ? '　' + kata(q.k) : ''}</span>　{rom(q.k)}{byK.get(q.k)!.u.kind === 'word' ? '　' + byK.get(q.k)!.i.zh : ''}</p>{ans !== q.k && <p>你選的是：<span lang="ja">{q.kind === 'pair' ? kata(ans) : ans}</span>（{rom(ans)}）</p>}{ans !== q.k && <Diff a={q.kind === 'pair' ? kata(q.k) : q.k} b={q.kind === 'pair' ? kata(ans) : ans} />}</>
+  const pick = (k: string) => { if (ans) return; setA(k); const y = k === q.k; kanaAnswer(q.k, y); mark('kana', y); if (q.kind === 'pair') kanaAnswer(kata(q.k), y, false); const b = y ? bad : [...bad, q.k]; if (!y) { setB(b); setM([...miss, { ask: title, body: tell(k), say: () => sayK(q.k) }]) } if (u && i === qs.length - 1) { const p = Math.round((qs.length - b.length) / qs.length * 100); if (p >= 80) kanaFinish(u.id, p) } sayK(q.k) }
   return <><div className="row"><button className="link back" onClick={() => go(back)}><Icon n="back" />離開</button><div className="grow"><Bar v={i / qs.length} label="練習進度" /></div><span>{i + 1}／{qs.length}</span></div>
-    <h1 className="ask">{q.kind === 'read' ? '這個怎麼唸？' : q.kind === 'pair' ? '對應的片假名是哪個？' : '聽到的是哪一個？'}</h1>
+    <h1 className="ask">{title}</h1>
     {q.kind === 'listen' ? <div className="row"><button className="main" onClick={() => sayK(q.k)}><Icon n="play" fill />再聽一次</button></div> : <p className={'kface' + (q.k.length > 2 ? ' s' : '')} lang="ja">{q.k}</p>}
     <div className="kops kk" key={i}>{q.ops.map(o => <button key={o} lang={q.kind === 'read' ? 'en' : 'ja'} disabled={!!ans} className={(ans ? o === q.k ? 'ok' : o === ans ? 'no' : '' : '') + (q.k.length > 2 ? ' s' : '')} onClick={() => pick(o)}>{face(o)}</button>)}</div>
-    {ans && <section className={'fb ' + (ans === q.k ? 'ok' : 'no')} role="status"><h2>{ans === q.k ? '答對了' : '答錯了'}</h2><p className="q"><span lang="ja">{q.k}{q.kind === 'pair' ? '　' + kata(q.k) : ''}</span>　{rom(q.k)}{byK.get(q.k)!.u.kind === 'word' ? '　' + byK.get(q.k)!.i.zh : ''}</p>{ans !== q.k && <p>你選的是：<span lang="ja">{q.kind === 'pair' ? kata(ans) : ans}</span>（{rom(ans)}）</p>}{ans !== q.k && <Diff a={q.kind === 'pair' ? kata(q.k) : q.k} b={q.kind === 'pair' ? kata(ans) : ans} />}<div className="row"><button onClick={() => sayK(q.k)}><Icon n="play" fill />播放</button><button ref={nx} className="main grow" onClick={() => { setI(i + 1); setA('') }}>{i + 1 < qs.length ? '下一題' : '看結果'}</button></div></section>}</>
+    {ans && <section className={'fb ' + (ans === q.k ? 'ok' : 'no')} role="status"><h2>{ans === q.k ? '答對了' : '答錯了'}</h2>{tell(ans)}<div className="row"><button onClick={() => sayK(q.k)}><Icon n="play" fill />播放</button><Next key={i} next={() => { setI(i + 1); setA('') }} label={i + 1 < qs.length ? '下一題' : '看結果'} /></div></section>}</>
 }
 /** 答錯又剛好是形近字，就顯示分辨方法 */
 function Diff({ a, b }: { a: string; b: string }) { const r = units.filter(u => u.kind === 'alike').flatMap(u => u.rows).find(r => r.items.some(i => i.k === a) && r.items.some(i => i.k === b)); return r ? <p>{r.tip}</p> : null }

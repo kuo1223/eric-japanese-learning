@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { basic, C, COURSES, itemOf, items, kanaLessons, KIND, lessonOf, readings, segment, toKata, type Item } from './lib/data.ts'
 import { addSrs, bump, dayKey, due, dropSrs, exportJson, fresh, get, parseBackup, replaceAll, set, setting, storageError, useStore, type Custom, type State } from './lib/store.ts'
 import { answered } from './lib/store.ts'
-import { build, checkOrder, shuffle, TYPES, type Question } from './lib/quiz.ts'
+import { build, checkOrder, renew, shuffle, TYPES, type Question } from './lib/quiz.ts'
 import { normKana, surfaceOf, type Lemma } from './lib/japanese.ts'
 import { kanaItem, sentItem, wordItem } from './lib/listen.ts'
 import { parseChangelog } from './lib/changelog.ts'
@@ -11,7 +11,7 @@ import { search } from './lib/search.ts'
 import groupsRaw from './content/groups.txt?raw'
 import changelog from './content/changelog.txt?raw'
 import { listenOpen, speak, stop, useSpeech, useVoices } from './lib/speech.ts'
-import { Bar, Icon, lemmaToken, ListenBtns, ListenOpts, ListenView, LoopBtn, PlayBar, Rate, ReadOpts, Ruby, Seg, SentenceRow, Tokens, useApp, Voices, Zh } from './ui.tsx'
+import { Bar, Icon, lemmaToken, ListenBtns, ListenOpts, ListenView, LoopBtn, PlayBar, Rate, ReadOpts, Ruby, Seg, SentenceRow, Tokens, useApp, Voices, Zh, Next, Wrongs, type Miss } from './ui.tsx'
 import { Version } from './update.tsx'
 import { HardLink } from './hard.tsx'
 import { Scores } from './exam.tsx'
@@ -97,15 +97,15 @@ export function Practice() {
 
 export function Quiz({ kind }: { kind: string }) {
   const s = useStore(), { go } = useApp(), [round, setR] = useState(0)
-  const qs = useMemo<Question[]>(() => kind === 'wrong' ? shuffle(Object.values(get().wrong)).slice(0, 15).map(x => ({ ...x.q, options: x.q.options && shuffle(x.q.options) })) : build(kind), [kind, round])
-  const [n, setN] = useState(0), [ans, setA] = useState<string | null>(null), [got, setG] = useState<number[]>([]), [txt, setT] = useState(''), [score, setS] = useState(0), nx = useRef<HTMLButtonElement>(null), q = qs[n]
+  const qs = useMemo<Question[]>(() => kind === 'wrong' ? shuffle(Object.values(get().wrong)).slice(0, 15).map(x => renew(x.q)) : build(kind), [kind, round])
+  const [n, setN] = useState(0), [ans, setA] = useState<string | null>(null), [got, setG] = useState<number[]>([]), [txt, setT] = useState(''), [score, setS] = useState(0), [miss, setM] = useState<Miss[]>([]), q = qs[n]
   useEffect(() => { if (q && q.say && !q.ja && q.type === 'choice' && q.ask.startsWith('聽')) speak(q.say, q.reveal && surfaceOf(q.reveal)); return stop }, [q])
-  useEffect(() => { if (ans !== null) nx.current?.focus() }, [ans])
-  const back = kind.startsWith('lesson-') ? kind : 'practice', reset = () => { setN(0); setA(null); setG([]); setT(''); setS(0); setR(round + 1) }
+  const back = kind.startsWith('lesson-') ? kind : 'practice', reset = () => { setN(0); setA(null); setG([]); setT(''); setS(0); setM([]); setR(round + 1) }
   if (!qs.length) return <><h1>目前沒有題目</h1><p>答錯的題目會自動收進這裡。</p><button onClick={() => go('practice')}>回練習</button></>
-  if (!q) return <section className="result"><h1>{score === qs.length ? '全部答對' : '練習完成'}</h1><p className="num">{score}／{qs.length}</p>{score < qs.length && <p>答錯的題目已收進錯題，相關單字也排入複習。</p>}<div className="row wrap"><button className="main" onClick={reset}>再練一次</button>{Object.keys(s.wrong).length > 0 && <button onClick={() => { if (kind === 'wrong') reset(); else go('quiz-wrong') }}>重練錯題</button>}<button onClick={() => go(back)}>結束</button></div></section>
+  if (!q) return <><section className="result"><h1>{score === qs.length ? '全部答對' : '練習完成'}</h1><p className="num">{score}／{qs.length}</p>{score < qs.length && <p>答錯的題目已收進錯題，相關單字也排入複習。</p>}<div className="row wrap"><button className="main" onClick={reset}>再練一次</button>{Object.keys(s.wrong).length > 0 && <button onClick={() => { if (kind === 'wrong') reset(); else go('quiz-wrong') }}>重練錯題</button>}<button onClick={() => go(back)}>結束</button></div></section><Wrongs list={miss} /></>
   const verdict = q.type === 'order' ? (v: string) => checkOrder(q, v.split('|')) : (v: string) => (q.type === 'input' ? normKana(v) === normKana(q.answer) : v === q.answer) ? 'exact' : 'no'
-  const submit = (v: string) => { if (ans !== null) return; const ok = verdict(v) !== 'no'; setA(v); if (ok) setS(score + 1); answered(q, ok); if (q.say) speak(q.say, q.reveal && surfaceOf(q.reveal)) }
+ const hear = () => speak(q.say!, q.reveal && surfaceOf(q.reveal)), tell = <><p className="q" lang="ja"><Ruby m={q.reveal ?? q.answer} /></p><p>{q.zh}</p>{q.why && <p>{q.why}</p>}</>
+  const submit = (v: string) => { if (ans !== null) return; const ok = verdict(v) !== 'no'; setA(v); if (ok) setS(score + 1); else setM([...miss, { ask: q.ask, body: tell, say: q.say ? hear : undefined, mine: q.type === 'input' ? <span lang="ja">{v}</span> : q.type === 'order' ? <Ruby m={v.replaceAll('|', '')} /> : q.optJa ? <Ruby m={v} /> : v }]); answered(q, ok); if (q.say) hear() }
   const res = ans === null ? '' : verdict(ans)
   return <><div className="row"><button className="link back" onClick={() => go(back)}><Icon n="back" />離開</button><div className="grow"><Bar v={n / qs.length} label="練習進度" /></div><span>{n + 1}／{qs.length}</span></div>
     <h1 className="ask">{q.ask}</h1>
@@ -117,7 +117,7 @@ export function Quiz({ kind }: { kind: string }) {
     {q.type === 'order' && <><div className="slot" aria-label="你的句子">{got.length ? got.map(i => <button key={i} disabled={ans !== null} onClick={() => setG(got.filter(x => x !== i))}><Ruby m={q.options![i]} /></button>) : <span className="muted">依序點下面的詞組</span>}</div><div className="row wrap">{q.options!.map((o, i) => !got.includes(i) && <button key={i} onClick={() => setG([...got, i])}><Ruby m={o} /></button>)}</div>{ans === null && <button className="main" disabled={got.length !== q.options!.length} onClick={() => submit(got.map(i => q.options![i]).join('|'))}>確認答案</button>}</>}
     {q.type === 'input' && <form className="row" onSubmit={e => { e.preventDefault(); if (txt.trim()) submit(txt) }}><input id="kana-in" lang="ja" autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} aria-label="讀音" placeholder="例：かべ 或 kabe" value={txt} disabled={ans !== null} onChange={e => setT(e.target.value)} /><button className="main" disabled={!txt.trim() || ans !== null}>確認</button></form>}
     {ans !== null && <section className={'fb ' + (res === 'no' ? 'no' : 'ok')} role="status"><h2>{res === 'no' ? '答錯了' : res === 'ok' ? '這樣也通' : '答對了'}</h2>{res === 'no' && q.type === 'input' && <p>你輸入的是：<span lang="ja">{ans}</span></p>}{res === 'ok' && <p>語序可以調整，下面是最常見的說法。</p>}
-      <p className="q" lang="ja"><Ruby m={q.reveal ?? q.answer} /></p><p>{q.zh}</p>{q.why && <p>{q.why}</p>}<div className="row">{q.say && <button onClick={() => speak(q.say!, q.reveal && surfaceOf(q.reveal))}><Icon n="play" fill />播放</button>}<button ref={nx} className="main grow" onClick={() => { setN(n + 1); setA(null); setG([]); setT('') }}>{n + 1 < qs.length ? '下一題' : '看結果'}</button></div></section>}</>
+      {tell}<div className="row">{q.say && <button onClick={() => speak(q.say!, q.reveal && surfaceOf(q.reveal))}><Icon n="play" fill />播放</button>}<Next key={n} next={() => { setN(n + 1); setA(null); setG([]); setT('') }} label={n + 1 < qs.length ? '下一題' : '看結果'} /></div></section>}</>
 }
 
 /** 單字翻卡：隨機 15 張，不管到期日 */

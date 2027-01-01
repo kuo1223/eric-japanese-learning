@@ -18,8 +18,11 @@ export const TYPES = [
   { id: 'scene', name: '情境選擇', desc: '旅遊與工地該怎麼說' }, { id: 'input', name: '假名輸入', desc: '打出單字讀音' },
   { id: 'kana', name: '五十音聽辨', desc: '聽假名選字' },
 ]
-const listen = (l: Lemma, pool: Lemma[]): Question => ({ id: 'listen:' + l.id, type: 'choice', ask: '聽到的是哪一個？', say: l.say, options: shuffle([l, ...others(l, pool)]).map(x => x.markup), optJa: true, answer: l.markup, reveal: l.markup, zh: l.zh, why: `讀音是「${l.kana}」。${l.note}`, keys: [word(l)] })
-const mean = (l: Lemma, pool: Lemma[]): Question => ({ id: 'mean:' + l.id, type: 'choice', ask: '這個詞是什麼意思？', ja: l.markup, say: l.say, options: shuffle([l, ...others(l, pool)]).map(x => x.zh), answer: l.zh, reveal: l.markup, zh: l.zh, why: `讀音是「${l.kana}」。${l.note}`, keys: [word(l)] })
+/** 選項不能露出答案：聽音選字只看漢字，四個選項露出的假名要一樣（高い、安い）；找不到三個就改考意思，題目只給假名 */
+const shape = (l: Lemma) => l.surface.replace(/[一-龥々]+/g, '＊'), alike = (l: Lemma, pool: Lemma[]) => others(l, pool.filter(x => x.surface !== l.surface && shape(x) === shape(l)))
+const canListen = (l: Lemma, pool: Lemma[]) => hasKanji(l) && alike(l, pool).length === 3
+const listen = (l: Lemma, pool: Lemma[]): Question => !canListen(l, pool) ? mean(l, pool) : ({ id: 'listen:' + l.id, type: 'choice', ask: '聽到的是哪一個？', say: l.say, options: shuffle([l, ...alike(l, pool)]).map(x => x.markup), optJa: true, answer: l.markup, reveal: l.markup, zh: l.zh, why: `讀音是「${l.kana}」。${l.note}`, keys: [word(l)] })
+const mean = (l: Lemma, pool: Lemma[]): Question => ({ id: 'mean:' + l.id, type: 'choice', ask: '這個詞是什麼意思？', ja: l.kana, say: l.say, options: shuffle([l, ...others(l, pool)]).map(x => x.zh), answer: l.zh, reveal: l.markup, zh: l.zh, why: `讀音是「${l.kana}」。${l.note}`, keys: [word(l)] })
 const input = (l: Lemma): Question => ({ id: 'input:' + l.id, type: 'input', ask: '這個詞怎麼唸？請輸入讀音', ja: l.surface, answer: l.kana, reveal: l.markup, say: l.say, zh: l.zh, why: l.note || '可以用平假名、片假名或羅馬字輸入。', keys: [word(l)] })
 const kanaQ = (x: { k: string; ro: string }, pool: { k: string; ro: string }[]): Question => ({ id: 'kana:' + x.k, type: 'choice', ask: '聽到的是哪個假名？', say: toKata(x.k), options: shuffle([x, ...shuffle(pool.filter(p => p.ro !== x.ro)).filter((p, i, a) => a.findIndex(q => q.ro === p.ro) === i).slice(0, 3)]).map(p => p.k), optJa: true, answer: x.k, reveal: x.k, zh: '羅馬字：' + x.ro, why: '', keys: ['k:' + x.k] })
 const partQ = (p: (typeof particles)[0]): Question => ({ id: p.id, type: 'choice', ask: '空格要填哪個助詞？', ja: mk(p.pre) + '（　）' + mk(p.post), options: shuffle([p.ans, ...p.others]).map(t => t.surface), optJa: true, answer: p.ans.surface, reveal: mk(p.pre) + p.ans.surface + mk(p.post), say: [...p.pre, p.ans, ...p.post].map(spoken).join(''), zh: p.zh, why: p.why, keys: ['w:' + p.ans.lemma!.id], hideJa: false })
@@ -57,6 +60,8 @@ export function checkOrder(q: Question, got: string[]): 'exact' | 'ok' | 'no' {
 const content = [...C.lex.values()].filter(l => !['p', 'aux', 'suf'].includes(l.pos) && !l.id.includes('#') && l.id !== 'エリック')
 const hasKanji = (l: Lemma) => /\p{Script=Han}/u.test(l.surface)
 
+/** 錯題本裡存的是當時的題目；聽音、選意思重新出一次，代號不變才能消掉 */
+export const renew = (q: Question): Question => { const [k, id] = q.id.split(/:(.*)/s), l = C.lex.get(id); return l && (k === 'listen' || k === 'mean') ? { ...(k === 'listen' ? listen : mean)(l, content), id: q.id } : { ...q, options: q.options && shuffle(q.options) } }
 export function build(kind: string, n = 10): Question[] {
   const take = <T,>(a: T[], k = n) => shuffle(a).slice(0, k)
   if (kind.startsWith('lesson-')) {
@@ -68,13 +73,13 @@ export function build(kind: string, n = 10): Question[] {
     const o = orderable.filter(s => s.lesson === id); if (o.length) qs.push(orderQ(shuffle(o)[0])); if (l.choice) qs.push(sceneQ(l)); return qs
   }
   switch (kind) {
-    case 'listen': return take(basic).map(l => listen(l, basic))
+    case 'listen': return take(basic.filter(l => canListen(l, basic))).map(l => listen(l, basic))
     case 'order': return take(orderable, 8).map(orderQ)
     case 'particle': return take(particles).map(partQ)
     case 'scene': return take(scenes).map(sceneQ)
     case 'input': return take(basic.filter(hasKanji)).map(input)
     case 'kana': { const all = kanaLessons.flatMap(k => k.rows.flat()).filter(x => !!x) as { k: string; ro: string }[]; return take(all).map(x => kanaQ(x, all.filter(y => /[ァ-ヶ]/.test(y.k) === /[ァ-ヶ]/.test(x.k)))) }
-    default: return shuffle([...take(basic, 3).map(l => listen(l, basic)), ...take(basic, 2).map(l => mean(l, basic)), ...take(particles, 2).map(partQ), ...take(orderable, 1).map(orderQ), ...take(scenes, 1).map(sceneQ), ...take(basic.filter(hasKanji), 1).map(input)])
+    default: return shuffle([...take(basic.filter(l => canListen(l, basic)), 3).map(l => listen(l, basic)), ...take(basic, 2).map(l => mean(l, basic)), ...take(particles, 2).map(partQ), ...take(orderable, 1).map(orderQ), ...take(scenes, 1).map(sceneQ), ...take(basic.filter(hasKanji), 1).map(input)])
   }
 }
 export { sayToken }

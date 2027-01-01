@@ -21,10 +21,10 @@ export default defineConfig(({ mode }) => ({
     react(),
     VitePWA({
       disable: mode !== 'production', registerType: 'prompt', injectRegister: false, scope: './',
-      includeAssets: ['apple-touch-icon.png', 'favicon.png'],
+      includeAssets: ['cat-touch.png', 'cat-favicon.png'],
       manifest: {
         id: './', name: 'Eric Japanese Learning 日文日和', short_name: '日文日和', description: 'Eric 的日文學習 App', lang: 'zh-Hant', start_url: './', scope: './', display: 'standalone', background_color: '#f7f4ed', theme_color: '#f7f4ed',
-        icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png' }, { src: 'icon-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }],
+        icons: [{ src: 'cat-192.png', sizes: '192x192', type: 'image/png' }, { src: 'cat-512.png', sizes: '512x512', type: 'image/png' }, { src: 'cat-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }],
       },
       workbox: { cacheId: 'eric-japanese-learning', globPatterns: ['**/*.{js,css,html,png,webp}', 'voice/index.txt'], globIgnores: ['guide/**'], navigateFallback: 'index.html', navigateFallbackDenylist: [/\/(kotoba|guide)(\/|$)/], runtimeCaching: [{ urlPattern: ({ url }) => /\/voice\/.+\.bin$/.test(url.pathname), handler: 'CacheFirst', options: { cacheName: 'eric-japanese-learning-voice', expiration: { maxEntries: 6000 } } }], cleanupOutdatedCaches: true, maximumFileSizeToCacheInBytes: 3e6 },
     }),

@@ -170,7 +170,7 @@ npm run build    # 檢查教材、型別並建置到 dist
 
 ## 全站選單
 
-`src/menu.tsx` 是兩個網站共用的選單（桌面在左側，手機按「單元」開啟）。單元名稱由 `vite.config.ts` 從 `themes.txt`、`grammar.txt` 產生，新增教材後會自動出現。
+`src/menu.tsx` 是兩個網站共用的選單（桌面在左側，手機按「單元」開啟）。單元名稱由 `vite.config.ts` 從 `themes.txt`、`grammar.txt` 產生，新增教材後會自動出現。最上面的「日文日和　首頁」固定回首頁；其他各組一開始都收起，點標題展開、再點一次收起，點開的狀態只記在這次瀏覽（`sessionStorage`）。
 
 ## 測試
 

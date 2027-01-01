@@ -21,6 +21,9 @@ console.log(c.errors.length ? e.join('\n') + `\n共 ${c.errors.length} 個問題
   for (const x of wait) if (+x.slice(0, 2) < 12) e.push('缺圖：' + x)
   /* 同一個字只能屬於一個主題，否則進度會混在一起；圖示在同一主題內不能重複，否則看圖題沒有唯一答案 */
   const seen = new Map<string, string>(); for (const x of t.themes) { const ic = new Map<string, string>(); for (const w of x.words) { if (seen.has(w.id)) e.push(`單字重複：${w.id}（${seen.get(w.id)}、${x.id}）`); seen.set(w.id, x.id); if (w.pic.icon) { if (ic.has(w.picKey)) e.push(`圖示重複：${w.id}、${ic.get(w.picKey)}`); ic.set(w.picKey, w.id) } } }
+  const { ALIKE, askCount, askTheme } = await import('../src/kotoba/ask.ts')
+  for (const x of t.themes) for (const w of x.words) if (!(x.id === 'count' ? askCount(w.id) : askTheme(x))) e.push(`看圖題缺問題（src/kotoba/ask.ts）：${x.id} ${w.id}`)
+  for (const i of ALIKE.flat()) if (!seen.has(i)) e.push('ask.ts 查無單字：' + i)
   const G1 = '一右雨円王音下火花貝学気九休玉金空月犬見五口校左三山子四糸字耳七車手十出女小上森人水正生青夕石赤千川先早草足村大男竹中虫町天田土二日入年白八百文木本名目立力林六', lack = [...G1].filter(k => ![...seen.keys()].some(i => i.includes(k))); if (lack.length) e.push('一年級漢字還沒收錄：' + lack.join(''))
   console.log('基礎單字', Object.fromEntries(t.themes.map(x => [x.zh + (x.ready ? '' : '（等插圖）'), x.words.length])), '合計', t.themes.reduce((a, x) => a + x.words.length, 0)); console.log('基礎文法', g.lessons.length, '課', g.lessons.reduce((a, l) => a + l.fills.length, 0), '題'); if (wait.length) console.log('等待插圖：', wait.join(' '))
   const { parseKana } = await import('../src/kotoba/kanadata.ts'), kn = parseKana(k('kana.txt'), has); e.push(...kn.errors); console.log('五十音', Object.fromEntries(kn.units.map(u => [u.set + ' ' + u.zh, u.rows.reduce((a, r) => a + r.items.length, 0)])))

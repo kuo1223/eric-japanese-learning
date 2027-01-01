@@ -68,3 +68,4 @@ main .tsel{position:sticky;top:calc(54px + env(safe-area-inset-top));z-index:5}.
 .pic.cp{flex-direction:column;gap:0}.pic.cp img{flex:1 1 0;min-height:0}.cap{flex:none;font-size:16px;line-height:1.4;color:#444}.wc .cap,.match .cap,.tile .cap,.peek .cap{display:none}
 /* 插圖加文字：生活數字、月份 */
 .pic.tg{flex-direction:column;gap:2px}.pic.tg img,.tile .pic.tg img{flex:1 1 0;min-height:0}.ptag{flex:none;font:600 clamp(22px,7cqw,34px)/1.2 system-ui,sans-serif;white-space:nowrap;color:#222}.match .ptag{font-size:18px}.peek .ptag{font-size:13px}
+.kcard .pask{margin:10px 0 2px}

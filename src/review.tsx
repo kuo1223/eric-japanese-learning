@@ -9,7 +9,7 @@ import { byId } from './kotoba/content.ts'
 import { rom, sayK, weak } from './kotoba/kana.tsx'
 import { kanaAnswer, kDue, kget, kGrade, useK, type KState } from './kotoba/store.ts'
 import type { Word } from './kotoba/parse.ts'
-import { WordFace } from './kotoba/words.tsx'
+import { askOf, WordFace } from './kotoba/words.tsx'
 import { Picture } from './kotoba/picture.tsx'
 import { Bar, Icon, lemmaToken, Ruby, useApp } from './ui.tsx'
 import { HardBtn, HardLink } from './hard.tsx'
@@ -46,7 +46,7 @@ export function Cards({ list, end }: { list: Due[]; end: (ok: number) => void })
   return <><div className="row">{!flow && <button className="link back" onClick={() => go('home')}><Icon n="back" />離開</button>}<div className="grow"><Bar v={n / list.length} label="複習進度" /></div><span>{n + 1}／{list.length}</span></div>
     {!flip && (c.test || c.m?.zhja && !c.w) ? <div className="flash talk"><p className="muted">用日文說出來，再看答案</p><p className="sh-zh">{c.w ? c.w.lemma.zh : c.m!.zh}</p></div>
       : c.m?.key[0] === 's' ? <div className="flash talk"><p className="sh-zh">{c.m.zh}</p><p className={'f' + (c.m.front.length > 6 ? ' s' : '')}><Ruby m={c.m.front} /></p>{c.m.note && <p className="muted">{c.m.note}</p>}<div className="row wrap"><button onClick={say}><Icon n="play" fill />聽發音</button><HardBtn item={sentOf(c.m.front)!.item} /></div></div>
-      : c.w ? <div className="kcard"><Picture p={c.w.pic} />{flip ? <WordFace w={c.w} /> : <p className="muted">先看圖說出日文，再看答案</p>}</div>
+      : c.w ? <div className="kcard"><Picture p={c.w.pic} />{flip ? <WordFace w={c.w} /> : <><p className="pask">{askOf(c.w)}</p><p className="sh-zh">{c.w.lemma.zh}</p><p className="muted">用日文說出來，再看答案</p></>}</div>
       : <div className="flash"><p className="f" lang="ja">{c.k ?? (flip ? <Ruby m={c.m!.front} /> : parts(c.m!.front).map(p => p.text).join(''))}</p>{flip ? c.k ? <p className="sh-zh">{rom(c.k)}</p> : <><p lang="ja">{c.m!.kana}</p><p className="sh-zh">{c.m!.zh}</p>{c.m!.note && <p>{c.m!.note}</p>}</> : <p className="muted">{c.k ? '先說出讀音，再看答案' : '先說出讀音和意思，再看答案'}</p>}{flip && <button onClick={say}><Icon n="play" fill />聽發音</button>}</div>}
     {flip ? <div className="duo"><button onClick={() => answer(false)}>不記得</button><button className="main" onClick={() => answer(true)}>記得</button></div> : <button className="main wide" style={{ marginTop: 12 }} onClick={() => { setF(true); say() }}>看答案</button>}</>
 }

@@ -8,10 +8,11 @@ import { speak, stop } from './lib/speech.ts'
 import { mark, useStore } from './lib/store.ts'
 import { lessons, parsed, themes } from './kotoba/content.ts'
 import { kanaOf, kata, make, others, rom, sayK, units } from './kotoba/kana.tsx'
+import { LISTEN } from './kotoba/ask.ts'
 import type { Word } from './kotoba/parse.ts'
 import { Picture } from './kotoba/picture.tsx'
 import { kAnswer, kanaAnswer } from './kotoba/store.ts'
-import { same, say, shuffle } from './kotoba/words.tsx'
+import { askOf, same, say, shuffle } from './kotoba/words.tsx'
 import { sayGrade } from './sents.ts'
 import { plan } from './stats.ts'
 import { Talk } from './today.tsx'
@@ -38,7 +39,7 @@ interface Choice { ask: string; a: string; face: ReactNode; ops: { k: string; sh
 function wordQs(ws: Word[], n: number, look = false): Choice[] {
   return pick(ws, n).map(w => {
     const near = pick(ws.filter(x => x.theme === w.theme), 3, [w]), ops = shuffle([w, ...near, ...pick(ws, 3 - near.length, [w, ...near])])
-    return { ask: look ? '這張圖是哪個字？' : '聽到的是哪張圖？', a: w.id, face: look && <div className="kq"><Picture p={w.pic} /></div>, cls: 'two', hear: () => say(w), first: !look,
+    return { ask: look ? askOf(w) : '聽到的是哪張圖？', a: w.id, face: look ? <div className="kq"><Picture p={w.pic} /></div> : LISTEN[w.theme] && <p className="muted">{LISTEN[w.theme]}</p>, cls: 'two', hear: () => say(w), first: !look,
       ops: ops.map((o, i) => look ? { k: o.id, show: <Ruby m={o.lemma.markup} /> } : { k: o.id, show: <Picture p={o.pic} />, label: `第 ${i + 1} 張圖` }), answer: ok => { kAnswer(w.id, ok); mark(look ? 'word' : 'listen', ok) }, after: <><p className="q"><Ruby m={w.lemma.markup} /></p><p>{w.lemma.zh}</p></> }
   })
 }

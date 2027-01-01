@@ -72,6 +72,7 @@ with sync_playwright() as p:
             g.locator('.fb .main').click()
         ok('練習可完成：' + kd, g.locator('.result').count() == 1)
     ok('每題 4 個選項且不重複', not dup, dup)
+    for th, q in [('color', '左上角的色塊是什麼顏色'), ('count', '圖裡有幾')]: go(f'learn-{th}-1'); g.wait_for_timeout(100); ok('單字卡寫明問的是什麼：' + th, q in g.inner_text('.kcard'))
     ok('答錯進入複習', any(v['wrong'] > 0 and v['box'] == 0 for v in k()['srs'].values()))
     go('quiz-match'); shot('match')
     for i in range(5):
@@ -84,7 +85,7 @@ with sync_playwright() as p:
             g.locator('.match>div').first.locator('button').nth(i).click()
         if g.locator('.result').count(): break
     ok('配對可完成', g.locator('.result').count() == 1)
-    go('review'); shot('review'); btn('看答案').click(); btn('記得').click(); g.wait_for_timeout(100); ok('複習卡推進', any(v['box'] >= 1 for v in k()['srs'].values()))
+    go('review'); shot('review'); ok('看圖複習有問題和中文', g.locator('.kcard .pask').count() == 1 and g.locator('.kcard .sh-zh').count() == 1); btn('看答案').click(); btn('記得').click(); g.wait_for_timeout(100); ok('複習卡推進', any(v['box'] >= 1 for v in k()['srs'].values()))
     ok('日文日和的進度完全沒變', json.dumps({a: v for a, v in main().items() if a not in ('settings', 'skill', 'days')}, sort_keys=True) == m0)
     # 文法
     surf = lambda x: ''.join(re.sub(r'\{(.*?)\|.*?\}', r'\1', w).split('/')[0].split('#')[0] for w in x.split())

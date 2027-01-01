@@ -195,7 +195,7 @@ with sync_playwright() as p:
         a = g.inner_text('.ask'); o = g.locator('.kops button'); T = [o.nth(j).inner_text() for j in range(4)]; g.wait_for_timeout(8); w = ROM[g.inner_text('.kface')] if '怎麼唸' in a else said()[-1]; o.nth(next(j for j in range(4) if H(T[j]) != H(w))).click(); g.wait_for_selector('.fb.no'); wrong += 1
         if wrong == 1: shot('kq-no')
         g.locator('.fb .main').click(); g.wait_for_timeout(8)
-    shot('kq-end', True); ok('答錯會列出並標為不熟', g.locator('.kbad button').count() == wrong and sum(1 for x in k()['kana'].values() if x['w'] and not x['s']) == wrong)
+    shot('kq-end', True); ok('答錯會列出並標為不熟', g.locator('.wrongs li').count() == wrong and sum(1 for x in k()['kana'].values() if x['w'] and not x['s']) == wrong)
     go('kana'); ok('可只練不熟的字', f'（{wrong}）' in g.inner_text('main')); shot('kn-after', True); g.get_by_role('button', name=re.compile('^只練不熟')).click(); g.wait_for_timeout(60); ok('不熟的字組成測驗', g.inner_text('.row>span').endswith(f'／{min(wrong, 10)}')); shot('kq-weak')
     go('g-g5'); btn('單元').click(); g.wait_for_timeout(100); ok('手機選單一開始全部收起', g.locator('.usheet .mh[aria-expanded=true]').count() == 0); g.locator('.usheet .mh').nth(3).click(); ok('手機單元選單開啟', g.locator('.usheet').count() == 1 and '這個、那個' in g.locator('.usheet [aria-current]').inner_text()); shot('sheet'); g.keyboard.press('Escape'); ok('Esc 可關閉選單', g.locator('.usheet').count() == 0); btn('單元').click(); g.locator('.usheet .mh').nth(2).click(); g.locator('.usheet').get_by_role('link', name='星期', exact=True).click(); g.wait_for_timeout(200); ok('手機從文法直接跳到單字', 'theme-week' in g.url and g.locator('.usheet').count() == 0 and g.inner_text('h1') == 'ようび')
     go('config')

@@ -8,7 +8,7 @@ import { gAnswer, kAnswer, kFinish, kget } from './store.ts'
 import { isKata } from './ime.ts'
 import { mark, useStore } from '../lib/store.ts'
 import { lineOf, play, useSpeech, speakToken } from '../lib/speech.ts'
-import { Bar, Icon, lemmaToken, LoopBtn, Ruby, Tokens, toRomaji, useApp, Zh } from '../ui.tsx'
+import { Bar, Icon, lemmaToken, LoopBtn, Next, Ruby, Tokens, toRomaji, useApp, Wrongs, Zh, type Miss } from '../ui.tsx'
 import { HardWord } from '../hard.tsx'
 
 export const shuffle = <T,>(a: T[]) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
@@ -78,18 +78,21 @@ function Build({ tiles, done, end }: { tiles: string[]; done: boolean; end: (s: 
 export function Quiz({ kind, pool: only }: { kind: string; pool?: Word[] }) {
   const { go, flow } = useApp(), [round, setR] = useState(0), t = themes.find(x => x.id === kind), pool = only ?? (t ? t.words : kind === 'wrong' ? words.filter(w => (kget().srs[w.id]?.wrong ?? 0) > 0) : words)
   const unit = t && !isPhrase(t.id), qs = useMemo(() => unit ? mixed(pool, 10) : questions(pool, 10).map(q => kind === 'listen' || kind === 'look' ? { ...q, kind: kind as Kind } : q), [kind, round])
-  const [i, setI] = useState(0), [ans, setA] = useState(''), [ok, setOk] = useState(0), q = qs[i], nx = useRef<HTMLButtonElement>(null), back = t ? 'theme-' + t.id : 'practice'
-  useEffect(() => { if (q && EARS.includes(q.kind)) say(q.w) }, [q]); useEffect(() => { if (ans) nx.current?.focus({ preventScroll: false }) }, [ans])
-  const again = () => { setI(0); setA(''); setOk(0); setR(round + 1) }
+  const [i, setI] = useState(0), [ans, setA] = useState(''), [ok, setOk] = useState(0), q = qs[i], [miss, setM] = useState<Miss[]>([]), back = t ? 'theme-' + t.id : 'practice'
+  useEffect(() => { if (q && EARS.includes(q.kind)) say(q.w) }, [q])
+  const again = () => { setI(0); setA(''); setOk(0); setM([]); setR(round + 1) }
   if (!qs.length) return <><h1>目前沒有答錯的字</h1><button onClick={() => go('practice')}>回練習</button></>
-  if (!q) return <section className="result"><h1>{ok === qs.length ? '全部答對' : unit ? '測驗完成' : '練習完成'}</h1><p className="num">{ok}／{qs.length}</p>{ok < qs.length && <p>答錯的字已排入複習。</p>}<div className="row wrap">{flow && <button className="main" onClick={flow}>繼續</button>}<button className={flow ? '' : 'main'} onClick={again}>{unit ? '換一份題目再測' : '再練一次'}</button>{!flow && t && <button onClick={() => { kFinish(t.id, t.words.map(w => w.id)); go(isPhrase(t.id) ? 'phrases' : 'home') }}>完成這個主題</button>}{!flow && <button onClick={() => go(back)}>結束</button>}</div></section>
+  if (!q) return <><section className="result"><h1>{ok === qs.length ? '全部答對' : unit ? '測驗完成' : '練習完成'}</h1><p className="num">{ok}／{qs.length}</p>{ok < qs.length && <p>答錯的字已排入複習。</p>}<div className="row wrap">{flow && <button className="main" onClick={flow}>繼續</button>}<button className={flow ? '' : 'main'} onClick={again}>{unit ? '換一份題目再測' : '再練一次'}</button>{!flow && t && <button onClick={() => { kFinish(t.id, t.words.map(w => w.id)); go(isPhrase(t.id) ? 'phrases' : 'home') }}>完成這個主題</button>}{!flow && <button onClick={() => go(back)}>結束</button>}</div></section><Wrongs list={miss} /></>
   /** 作答：選項是單字代號，拼字是拼出來的假名。同一個字第二次才答對，不取消前面答錯的複習 */
-  const want = q.kind === 'build' ? q.w.lemma.kana : q.w.id, right = ans === want, mine = byId.get(ans), ear = EARS.includes(q.kind)
-  const pick = (a: string) => { if (ans) return; const y = a === want; setA(a); if (y) setOk(ok + 1); if (y && qs.slice(0, i).some(x => x.w === q.w)) gAnswer(true); else kAnswer(q.w.id, y); mark(ear ? 'listen' : 'word', y); say(q.w) }
+  const want = q.kind === 'build' ? q.w.lemma.kana : q.w.id, right = ans === want, ear = EARS.includes(q.kind)
+  const title = q.kind === 'look' ? askOf(q.w) : ASKS[q.kind]
+  /** 解說：fb 和結果頁共用 */
+  const tell = (a: string) => { const o = byId.get(a); return <><p className="q"><Ruby m={q.w.lemma.markup} /></p><p>{toRomaji(q.w.lemma.say)}｜{q.w.lemma.zh}</p>{a !== want && (q.kind === 'build' ? <p>你拼的是：<span lang="ja">{a}</span></p> : o && <p>你選的是：<span lang="ja">{o.lemma.surface}{!isPhrase(o.theme) && o.lemma.kana !== o.lemma.surface && ` ${o.lemma.kana}`}</span>（{o.lemma.zh}）</p>)}</> }
+  const pick = (a: string) => { if (ans) return; const y = a === want; setA(a); if (y) setOk(ok + 1); else setM([...miss, { ask: title, body: tell(a), say: () => say(q.w), pic: <Picture p={q.pic} /> }]); if (y && qs.slice(0, i).some(x => x.w === q.w)) gAnswer(true); else kAnswer(q.w.id, y); mark(ear ? 'listen' : 'word', y); say(q.w) }
   const face = (o: Word): ReactNode => q.kind === 'listen' ? <Picture p={o.id === q.w.id ? q.pic : o.pic} /> : q.kind === 'mean' ? o.lemma.zh : q.kind === 'read' ? <span lang="ja">{o.lemma.kana}</span> : q.kind === 'hear' ? <Ruby m={o.lemma.markup} off /> : <LookFace w={o} />
   return <><div className="row">{!flow && <button className="link back" onClick={() => go(back)}><Icon n="back" />離開</button>}<div className="grow"><Bar v={i / qs.length} label="練習進度" /></div><span>{i + 1}／{qs.length}</span></div>
-    <h1 className="ask" data-kind={q.kind} data-a={want} data-w={q.w.id}>{q.kind === 'look' ? askOf(q.w) : ASKS[q.kind]}</h1>{q.kind === 'listen' && LISTEN[q.w.theme] && <p className="muted">{LISTEN[q.w.theme]}</p>}
+    <h1 className="ask" data-kind={q.kind} data-a={want} data-w={q.w.id}>{title}</h1>{q.kind === 'listen' && LISTEN[q.w.theme] && <p className="muted">{LISTEN[q.w.theme]}</p>}
     {ear && <div className="row"><button className={q.kind === 'build' ? '' : 'main'} onClick={() => say(q.w)}><Icon n="play" fill />再聽一次</button></div>}{(q.kind === 'look' || q.kind === 'build') && <div className={'kq' + (q.kind === 'build' ? ' sm' : '')}><Picture p={q.pic} /></div>}{q.kind === 'build' && <p className="kzh">{q.w.lemma.zh}</p>}{(q.kind === 'read' || q.kind === 'mean') && <p className="kface s rb" lang="ja">{q.kind === 'read' ? q.w.lemma.surface : q.w.lemma.kana}</p>}
     {q.tiles ? <Build key={i} tiles={q.tiles} done={!!ans} end={pick} /> : <div className={'kops' + (q.kind === 'mean' || q.kind === 'read' ? ' kt' : '')} key={i}>{q.ops.map((o, k) => <button key={o.id} data-k={o.id} disabled={!!ans} aria-label={q.kind === 'listen' ? (ans ? o.lemma.zh : `第 ${k + 1} 張圖`) : undefined} className={ans ? o.id === q.w.id ? 'ok' : o.id === ans ? 'no' : '' : ''} onClick={() => pick(o.id)}>{face(o)}</button>)}</div>}
-    {ans && <section className={'fb ' + (right ? 'ok' : 'no')} role="status"><h2>{right ? '答對了' : '答錯了'}</h2><p className="q"><Ruby m={q.w.lemma.markup} /></p><p>{toRomaji(q.w.lemma.say)}｜{q.w.lemma.zh}</p>{!right && (q.kind === 'build' ? <p>你拼的是：<span lang="ja">{ans}</span></p> : mine && <p>你選的是：<span lang="ja">{mine.lemma.surface}{!isPhrase(mine.theme) && mine.lemma.kana !== mine.lemma.surface && ` ${mine.lemma.kana}`}</span>（{mine.lemma.zh}）</p>)}<div className="row"><button onClick={() => say(q.w)}><Icon n="play" fill />播放</button><button ref={nx} className="main grow" onClick={() => { setI(i + 1); setA('') }}>{i + 1 < qs.length ? '下一題' : '看結果'}</button></div></section>}</>
+    {ans && <section className={'fb ' + (right ? 'ok' : 'no')} role="status"><h2>{right ? '答對了' : '答錯了'}</h2>{tell(ans)}<div className="row"><button onClick={() => say(q.w)}><Icon n="play" fill />播放</button><Next key={i} next={() => { setI(i + 1); setA('') }} label={i + 1 < qs.length ? '下一題' : '看結果'} /></div></section>}</>
 }

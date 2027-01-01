@@ -105,15 +105,18 @@ with sync_playwright() as p:
             g.get_by_role('button', name='確認答案').click()
         else: g.fill('#kana-in', 'zzz'); g.get_by_role('button', name='確認').click()
         g.wait_for_selector('.fb')
+    leak = []
     for k in ['listen', 'particle', 'scene', 'input', 'kana', 'order', 'daily', 'lesson-w3', 'lesson-t1', 'lesson-r1', 'lesson-hira5']:
         go('quiz-' + k); g.wait_for_timeout(100); m = 0; first = True
         while g.locator('.ask').count() and m < 20:
+            a, t = g.inner_text('.ask'), g.locator('.ops button').all_inner_texts()
+            if a == '聽到的是哪一個？' and (len({re.sub('[一-龥々]+', '＊', x) for x in t}) != 1 or not re.search('[一-龥]', t[0])) or a == '這個詞是什麼意思？' and re.search('[一-龥]', g.inner_text('.q')): leak.append((k, t))
             answer()
             if first: shot('quiz-' + k); first = False
             if '看結果' in g.inner_text('.fb'): g.locator('.fb .main').click(); break
             g.locator('.fb .main').click(); m += 1
         ok('題型可完成：' + k, g.locator('.result').count() == 1)
-    s = st(); w0 = len(s['wrong']); ok('答錯進入錯題與複習', w0 > 5 and any(v['wrong'] > 0 for v in s['srs'].values()), w0)
+    ok('選項不露出答案', not leak, leak[:3]); s = st(); w0 = len(s['wrong']); ok('答錯進入錯題與複習', w0 > 5 and any(v['wrong'] > 0 for v in s['srs'].values()), w0)
     # 正確答案路徑
     go('quiz-input'); g.wait_for_timeout(80); ja = g.inner_text('.q'); kana = {l.split('|')[0]: l for l in open('src/content/lexicon.txt')}
     mk = next(k for k in kana if re.sub(r'\{(.*?)\|.*?\}', r'\1', k.split('#')[0]) == ja) if False else None

@@ -171,3 +171,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px 4px;
 .vseg .seg{flex-wrap:wrap}.vseg .seg button{flex:1 0 30%}
 .wplay .seg{margin:0;flex:none}.wplay .seg button{padding:4px 16px}
 .lis>.row [aria-pressed]{padding:4px 10px;font-size:16px}.lis>.row [aria-pressed=false]{color:var(--mut)}
+
+/* 下一題的 3 秒倒數 */
+.nextb{position:relative;overflow:hidden}.nextb::after{content:"";position:absolute;left:0;bottom:0;height:5px;width:100%;background:currentColor;opacity:.55;transform-origin:left;animation:nextb 3s linear both}@keyframes nextb{from{transform:scaleX(0)}}@media(prefers-reduced-motion:reduce){.nextb::after{animation:none;display:none}}
+.missed{margin-top:28px}.missed .q{line-height:1.8}.missed li>.pic{width:168px;zoom:.5;flex:none}.missed .cap{display:none}.missed li{border-bottom:1px solid var(--line)}

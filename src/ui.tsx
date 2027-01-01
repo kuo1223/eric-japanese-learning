@@ -139,6 +139,24 @@ function Listen({ items, name, pic }: { items: LItem[]; name: string; pic?: (i: 
 }
 export const Bar = ({ v, label }: { v: number; label: string }) => <div className="pg" role="progressbar" aria-label={label} aria-valuenow={Math.round(v * 100)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: Math.min(100, v * 100) + '%' }} /></div>
 
+/** 作答後的「下一題」：停 3 秒自動前進，也可以先按。聲音還沒唸完就等它唸完；到別的畫面（設定、其他 App）時暫停 */
+const PAUSE = 3000
+export function Next({ next, label = '下一題', cls = 'grow', focus = true }: { next: () => void; label?: string; cls?: string; focus?: boolean }) {
+  const ref = useRef<HTMLButtonElement>(null), playing = useSpeech().playing, live = useRef({ next, playing }), over = useRef(false); live.current = { next, playing }
+  const go = () => { if (over.current) return; over.current = true; live.current.next(); scrollTo(0, 0) }
+  useEffect(() => {
+    if (focus) ref.current?.focus(); let t = 0, at = Date.now()
+    const h = setInterval(() => { const now = Date.now(), d = Math.min(now - at, 500); at = now; if (document.hidden || !ref.current?.offsetParent) return; t += d; if (t >= PAUSE && (!live.current.playing || t > 12000)) go() }, 100)
+    return () => clearInterval(h)
+  }, [])
+  return <button ref={ref} className={'main nextb ' + cls} onClick={go}>{label}</button>
+}
+/** 結果頁列出答錯的題目，可以重看說明、重聽發音 */
+export interface Miss { ask: string; body: ReactNode; mine?: ReactNode; pic?: ReactNode; say?: () => void; /** 同一個代號只列一次 */ k?: string }
+export function Wrongs({ list }: { list: Miss[] }) {
+  return list.length ? <section className="missed"><h2>答錯的題目</h2><ul className="list wrongs">{list.map((x, i) => <li key={i}>{x.pic}<div className="grow"><p className="muted">{x.ask}</p>{x.body}{x.mine && <p>你選的是：{x.mine}</p>}</div>{x.say && <button className="ic" aria-label="播放發音" onClick={x.say}><Icon n="play" fill /></button>}</li>)}</ul></section> : null
+}
+
 /** 中譯：依全頁開關顯示，也可以單獨開關 */
 export function Zh({ text, children }: { text: string; children?: ReactNode }) {
   const g = useStore().settings.zh, [own, setOwn] = useState<boolean | null>(null), on = own ?? g

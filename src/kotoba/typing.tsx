@@ -5,7 +5,7 @@ import { speak, stop } from '../lib/speech.ts'
 import { C, COURSES } from '../lib/data.ts'
 import type { Lemma } from '../lib/japanese.ts'
 import { get, useStore, type State } from '../lib/store.ts'
-import { Bar, Icon, Seg, useApp } from '../ui.tsx'
+import { Bar, Icon, Seg, useApp, Next } from '../ui.tsx'
 import { byId, isPhrase, themes } from './content.ts'
 import { also, back, check, convert, enter, guide, hira, isKata, kata, keys, keysOf, none, press, text, why, type Typed } from './ime.ts'
 import { chars, sayK } from './kana.tsx'
@@ -130,7 +130,7 @@ function Run({ items, quiz, exit, end }: { items: Item[]; quiz: boolean; exit: (
       <Board lit={!quiz && show ? wrong ? 'back' : st.next : undefined} tap={tap} enter={quiz ? '確認' : undefined} /></>}
     {res && <section className={'fb ' + res} role="status"><h2>{res === 'ok' ? '答對了' : '答錯了'}</h2>{res === 'no' && <p>你按的是 <kbd>{keysOf(t)}</kbd>，會出現「<span lang="ja">{same(w.k, got)}{t.pend}</span>」。{why(w.k, got + t.pend)}</p>}
       <p className="tguide">{g.map((x, j) => <span key={j}><b lang="ja">{x.k}</b><kbd>{x.keys}</kbd></span>)}</p>{res === 'ok' && t.bits.at(-1)?.keys === 'n' && <p>這次一個 n 就出現「ん」。平常詞尾打 nn 比較保險。</p>}
-      <div className="row"><button onClick={e => { e.currentTarget.blur(); say() }}><Icon n="play" fill />播放</button><button className="main grow tgo" onClick={next}>{i + 1 < items.length ? '下一題' : '看結果'}</button></div></section>}</div>
+      <div className="row"><button onClick={e => { e.currentTarget.blur(); say() }}><Icon n="play" fill />播放</button><Next key={i} focus={false} cls="grow tgo" next={next} label={i + 1 < items.length ? '下一題' : '看結果'} /></div></section>}</div>
 }
 
 /** 輸入法的設定步驟，預設顯示目前的裝置 */
@@ -152,9 +152,9 @@ function realWhy(w: TWord, v: string): string {
 }
 /** 用裝置的日文輸入法作答。練習時寫對就自動過關；測驗按「確認」才對答案 */
 function RealRun({ items, quiz, exit, end }: { items: Item[]; quiz: boolean; exit: () => void; end: (bad: TWord[]) => void }) {
-  const [i, setI] = useState(0), [v, setV] = useState(''), [res, setR] = useState<'' | 'ok' | 'no'>(''), [msg, setM] = useState(''), [hint, setH] = useState(false), [bad, setB] = useState<TWord[]>([]), comp = useRef(false), inp = useRef<HTMLInputElement>(null), nx = useRef<HTMLButtonElement>(null)
+  const [i, setI] = useState(0), [v, setV] = useState(''), [res, setR] = useState<'' | 'ok' | 'no'>(''), [msg, setM] = useState(''), [hint, setH] = useState(false), [bad, setB] = useState<TWord[]>([]), comp = useRef(false), inp = useRef<HTMLInputElement>(null)
   const w = items[i].w, say = () => speak(w.ja), good = (x: string) => w.real!.some(y => norm(y) === norm(x)), show = items[i].mode === 'guide' || hint
-  useEffect(() => { inp.current?.focus(); return stop }, [i]); useEffect(() => { if (res) nx.current?.focus() }, [res])
+  useEffect(() => { inp.current?.focus(); return stop }, [i])
   const judge = (x: string) => { const y = good(x); setR(y ? 'ok' : 'no'); setM(''); if (quiz) typeAnswer(idOf(w), y); if (!y) setB([...bad, w]); say() }
   const look = (x: string) => { if (!quiz && !res && good(x)) judge(x) }
   const next = () => { if (i + 1 === items.length) { end(bad); return } setI(i + 1); setV(''); setR(''); setM(''); setH(false) }
@@ -166,7 +166,7 @@ function RealRun({ items, quiz, exit, end }: { items: Item[]; quiz: boolean; exi
       {/* 對照表裡有很多按鈕，放在表單外才不會誤送出 */}
       {!res && <><p className={'terr' + (msg ? '' : ' muted')} role={msg ? 'alert' : undefined}>{msg || (/[a-z]$/i.test(v) && !comp.current ? '還沒切換到日文輸入法。' : quiz ? '變換並確定後，按「確認」。' : '打讀音，變換後確定。寫對會自動過關。')}</p>
         <div className="row wrap topt"><button type="button" onClick={say}><Icon n="play" fill />播放</button>{!quiz && !show && <button type="button" onClick={() => setH(true)}>看提示</button>}<MapBtn /><button form="ime-f" className="main" disabled={!v.trim()}>確認</button></div></>}
-    {res && <section className={'fb ' + res} role="status"><h2>{res === 'ok' ? '答對了' : '答錯了'}</h2>{res === 'no' && <p>{realWhy(w, v)}正確寫法是「<span lang="ja">{w.ja}</span>」。</p>}{g}<div className="row"><button onClick={say}><Icon n="play" fill />播放</button><button ref={nx} className="main grow" onClick={next}>{i + 1 < items.length ? '下一題' : '看結果'}</button></div></section>}</div>
+    {res && <section className={'fb ' + res} role="status"><h2>{res === 'ok' ? '答對了' : '答錯了'}</h2>{res === 'no' && <p>{realWhy(w, v)}正確寫法是「<span lang="ja">{w.ja}</span>」。</p>}{g}<div className="row"><button onClick={say}><Icon n="play" fill />播放</button><Next key={i} next={next} label={i + 1 < items.length ? '下一題' : '看結果'} /></div></section>}</div>
 }
 
 export function TypeWords() {

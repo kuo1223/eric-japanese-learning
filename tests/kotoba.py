@@ -34,6 +34,9 @@ with sync_playwright() as p:
     go('phrases'); g.evaluate("document.querySelectorAll('img').forEach(i=>i.loading='eager')"); g.wait_for_timeout(300); shot('phrases', True); ok('常用短句 16 個主題、210 句', g.locator('.tile').count() == 16 and '210 句' in g.inner_text('main') and all(x in g.inner_text('main') for x in ['日常', '社交', '交通', '機場', '吃和買', '住和玩', '雪場', '求助']))
     go('theme-greet'); ok('短句主題標示在短句區', g.locator('.bot [aria-current]').inner_text().strip() == '短句' and '12 句' in g.inner_text('main')); btn('下一個主題').click(); g.wait_for_timeout(150); ok('下一個主題留在短句區', 'theme-phrase' in g.url); btn('全部短句').click(); g.wait_for_timeout(150); ok('可回到全部短句', g.inner_text('h1') == '常用短句')
     go('learn-gas-3'); g.wait_for_timeout(150); ok('短句的助詞「は」唸 wa', 'konokurumawakeiyudesuka' in g.inner_text('.kcard') and said()[-1] == 'この車は軽油ですか')
+    go('learn-conbini-11'); g.wait_for_timeout(150); x = g.locator('.extra details'); ok('短句卡有延伸閱讀，預設收起', x.count() >= 1 and x.first.get_attribute('open') is None and 'ひと' in x.first.locator('summary').inner_text()); x.first.locator('summary').click(); said(); x.first.locator('button').first.click(); g.wait_for_timeout(150); ok('延伸閱讀的例子可以聽', said()[-1] == '一つ'); shot('extra', True)
+    for h, t in [('theme-conbini', '「一」為什麼'), ('g-g8', '「います」'), ('k-t6', '長音')]: go(h); g.wait_for_timeout(100); ok('單元頁有延伸閱讀 ' + h, t in g.inner_text('.extra')); shot('extra-' + h)
+    ok('延伸閱讀不橫向捲動', g.evaluate("(document.querySelectorAll('.extra details').forEach(d=>d.open=true),document.documentElement.scrollWidth<=innerWidth)"))
     go('theme-sos'); ok('最後一個短句主題不接到單字', btn('下一個主題').count() == 0); go('home')
     # 每個主題：圖都載入、點字發音、小視窗在畫面內、不橫向捲動、無中文
     bad = []; cnt = 0

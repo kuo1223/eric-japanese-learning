@@ -81,6 +81,15 @@ console.log(c.errors.length ? e.join('\n') + `\n共 ${c.errors.length} 個問題
   if (tips.length > 1 && drawTip(tips, seen).tip.m === seen.at(-1)) e.push('小常識換輪時連續出現同一則')
   console.log(e.length ? e.join('\n') : `日語小常識 ${tips.length} 則：` + [...new Set(tips.map(t => t.name))].map(n => `${n} ${tips.filter(t => t.name === n).length}`).join('、')); if (e.length) process.exitCode = 1
 }
+/* 延伸閱讀：標的單元、單字都要存在 */
+{
+  const { parseExtra, isUnit } = await import('../src/lib/extra.ts'), { parseGrammar, parseThemes } = await import('../src/kotoba/parse.ts'), { parseKana } = await import('../src/kotoba/kanadata.ts'), k = (f: string) => readFileSync(new URL('../src/kotoba/' + f, import.meta.url), 'utf8'), yes = () => true
+  const { extras, errors: e } = parseExtra(r('extra.txt')), t = parseThemes(r('lexicon.txt'), k('lexicon.txt'), k('themes.txt'), yes), ws = t.themes.flatMap(x => x.words.map(w => w.id))
+  const units = [...t.themes.map(x => 'theme-' + x.id), ...parseGrammar(k('grammar.txt'), t.lex, yes).lessons.map(l => 'g-' + l.id), ...c.lessons.map(l => 'lesson-' + l.id), ...parseKana(k('kana.txt'), yes).units.map(u => 'k-' + u.id)]
+  for (const x of extras) for (const a of x.at) if (!(isUnit(a) ? units : ws).includes(a)) e.push(`延伸閱讀找不到「${a}」：${x.title}`)
+  const on = new Set(extras.flatMap(x => x.at.map(a => isUnit(a) ? a : 'theme-' + t.themes.find(y => y.words.some(w => w.id === a))?.id)))
+  console.log(e.length ? e.join('\n') : `延伸閱讀 ${extras.length} 則，出現在 ${on.size} 個單元。沒有的單元：` + units.filter(u => !on.has(u)).join(' ')); if (e.length) process.exitCode = 1
+}
 /* 首頁的日本冷門地名 */
 {
   const { parsePlaces } = await import('../src/lib/places.ts'), { places, errors: e } = parsePlaces(r('places.txt'))

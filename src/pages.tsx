@@ -80,7 +80,7 @@ export function Lesson({ id }: { id: string }) {
       {words.length > 0 && <div className={'chips' + (pics ? ' wp' : '')}>{words.map((w, n) => <button key={w.id} data-word onClick={e => open(lemmaToken(w), e.currentTarget)}>{pics && <Picture p={pics[n]} />}<Ruby m={w.markup} off={!st.ruby} />{st.zh && <small>{w.zh.split(/[、；（]/)[0] || w.zh}</small>}</button>)}</div>}
       <ReadOpts><button aria-pressed={mask} onClick={() => { setM(!mask); setSeen({}) }}>聽力測驗</button></ReadOpts>
       <div className="story">{l.sentences.map(x => <SentenceRow key={x.id} s={x} mask={mask && !seen[x.id]} onMask={() => setSeen({ ...seen, [x.id]: 1 })} />)}</div></>}
-    <Extras key={id} at={['lesson-' + id]} />
+    <Extras key={'x-' + id} at={['lesson-' + id]} />
     <div className="row wrap end"><button className={s.done[id] && !flow ? '' : 'main'} onClick={finish}>{flow ? '讀完了，繼續' : s.done[id] ? '再次完成' : '完成這一課'}</button>{!flow && <button onClick={() => go('quiz-lesson-' + id)}>本課練習</button>}{!flow && nx && <button onClick={() => go('lesson-' + nx.id)}>下一課</button>}</div>
     {l && <PlayBar key={id} sentences={l.sentences.map(x => ({ key: x.id, tokens: x.tokens, who: x.who }))} />}</ListenView></ListenView>
 }

@@ -45,7 +45,7 @@ with sync_playwright() as p:
             g.keyboard.press('Escape'); said(); e = g.locator('.wc').nth(i); e.scroll_into_view_if_needed(); e.click(); g.wait_for_timeout(15); q = g.locator('.pop').bounding_box(); s = said(); cnt += 1
             if len(s) != 1 or not q or q['x'] < 0 or q['x'] + q['width'] > 390 or q['y'] < 0 or q['y'] + q['height'] > 844: bad.append((t, i, s, q))
         g.keyboard.press('Escape')
-    ok(f'{cnt} 個字：圖片、發音、小視窗位置', cnt == 566 and not bad, bad[:5])
+    ok(f'{cnt} 個字：圖片、發音、小視窗位置', cnt == 568 and not bad, bad[:5])
     go('theme-date'); ok('日期圖沒有被切到', g.evaluate("[...document.querySelectorAll('.cal')].every(c=>{const a=c.getBoundingClientRect(),b=c.closest('.pic').getBoundingClientRect();return a.top>=b.top-1&&a.bottom<=b.bottom+1})")); shot('t-date', True); ok('手機底部選單只有一行', g.locator('.bot').bounding_box()['height'] < 80)
     go('theme-body'); g.locator('.wc', has_text='歯').click(); g.wait_for_timeout(20); ok('「歯」送漢字給語音，避免唸成 wa', said()[-1] == '歯'); t = g.inner_text('.pop'); ok('小視窗預設無中文', 'は' in t and 'ha' in t and '牙齒' not in t, t); shot('pop')
     g.locator('.pop').get_by_role('button', name='中譯').click(); ok('按中譯才顯示', '牙齒' in g.inner_text('.pop')); g.locator('.pop').get_by_role('button', name='詳細').click(); g.wait_for_timeout(200); ok('詳細進入單字卡，可看例句', '磨きます' in g.eval_on_selector('.kcard', "e=>{const c=e.cloneNode(true);c.querySelectorAll('rt').forEach(x=>x.remove());return c.textContent}")); shot('card', True)

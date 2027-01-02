@@ -3,8 +3,9 @@
 import { readFileSync } from 'node:fs'
 import { parseContent, parseTokens, spoken, ttsToken, type Token } from '../src/lib/content.ts'
 import { chunks, trim } from '../src/lib/chunks.ts'
-import { forms, kanaOf, type Lemma } from '../src/lib/japanese.ts'
+import { forms, kanaOf, surfaceOf, type Lemma } from '../src/lib/japanese.ts'
 import { kanaItem } from '../src/lib/listen.ts'
+import { parseExtra, spokenOf } from '../src/lib/extra.ts'
 import { parsePlan } from '../src/lib/plan.ts'
 import { parsePlaces } from '../src/lib/places.ts'
 import { parseTips } from '../src/lib/tips.ts'
@@ -40,6 +41,7 @@ for (const w of parsePlan(r('content/plan.txt'), th.lex).weeks) for (const x of 
 for (const u of parseTyping(r('kotoba/typing.txt')).units) for (const w of u.words) { const s = w.say ?? w.ja, k = /^[ぁ-んー]+$/.test(s) ? s : w.k; add(s, [[plain(w.ja), k]], k); add(w.ja, [[plain(w.ja), k]], k) }
 for (const t of parseTips(r('content/tips.txt')).tips) add(t.ja, pairs(t.m.replace(/^〜/, '')), kanaOf(t.m).replace(/^〜/, ''))
 for (const p of parsePlaces(r('content/places.txt')).places) add(p.kana, [[p.m, p.kana]], p.kana)
+for (const x of parseExtra(r('content/extra.txt')).extras.flatMap(x => x.ex)) { const m = spokenOf(x.m), same = x.say === surfaceOf(m); add(x.say, same ? pairs(m) : [[x.say, x.say]], same ? kanaOf(m) : x.say) }
 /* 設定頁的試聽句 */
 for (const [k, n] of [['この壁の仕上げは木材です。', 'このかべのしあげはもくざいです。'], ['おはようございます。', 'おはようございます。'], ['こんにちは。今日はいい天気です。', 'こんにちは。きょうはいいてんきです。']]) add(k, [[k, n]], n)
 for (const a of later) segs(a)

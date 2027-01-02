@@ -10,6 +10,7 @@ import { mark, useStore } from '../lib/store.ts'
 import { lineOf, play, useSpeech, speakToken } from '../lib/speech.ts'
 import { Bar, Icon, lemmaToken, LoopBtn, Next, Ruby, Tokens, toRomaji, useApp, Wrongs, Zh, type Miss } from '../ui.tsx'
 import { HardWord } from '../hard.tsx'
+import { Extras } from '../extra.tsx'
 
 export const shuffle = <T,>(a: T[]) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
 export const tok = (w: Word) => lemmaToken(w.lemma), say = (w: Word) => speakToken(tok(w))
@@ -21,7 +22,7 @@ export function WordFace({ w }: { w: Word }) {
   const sp = useSpeech(), g = useStore().settings
   return <><p className="pask">{askOf(w)}</p><p className="big" lang="ja"><Ruby m={w.lemma.markup} off={!g.ruby} /></p><p className="muted"><span lang="ja">{w.lemma.kana}</span>　{toRomaji(w.lemma.say)}</p><div className="row" style={{ justifyContent: 'center' }}><button className="main" onClick={() => say(w)}><Icon n="play" fill />聽發音</button><HardWord t={tok(w)} /></div>
     <Zh text={w.lemma.zh} />{w.lemma.note && <p className="box">{w.lemma.note}</p>}
-    <div className="ex"><button className="ic" aria-label="播放例句" onClick={() => play([lineOf('k' + w.id, w.tokens)])}><Icon n="play" fill /></button><div><Tokens tokens={w.tokens} ruby={g.ruby} romaji={g.romaji} active={sp.key === 'k' + w.id ? sp.tok : -1} /><Zh text={w.zh}><LoopBtn line={lineOf('k' + w.id, w.tokens)} /></Zh></div></div></>
+    <div className="ex"><button className="ic" aria-label="播放例句" onClick={() => play([lineOf('k' + w.id, w.tokens)])}><Icon n="play" fill /></button><div><Tokens tokens={w.tokens} ruby={g.ruby} romaji={g.romaji} active={sp.key === 'k' + w.id ? sp.tok : -1} /><Zh text={w.zh}><LoopBtn line={lineOf('k' + w.id, w.tokens)} /></Zh></div></div><Extras key={'x-' + w.id} at={[w.id]} /></>
 }
 /** listen 聽音選圖、look 看圖選字、hear 聽音選字、read 選讀音、mean 選意思、build 用假名拼字 */
 type Kind = 'listen' | 'look' | 'hear' | 'read' | 'mean' | 'build'

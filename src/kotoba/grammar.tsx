@@ -7,6 +7,7 @@ import { sentItem } from '../lib/listen.ts'
 import { Bar, Icon, ListenBtns, ListenView, LoopBtn, ReadOpts, Ruby, Tokens, useApp, Zh, Next, Wrongs, type Miss } from '../ui.tsx'
 import type { Lesson } from './parse.ts'
 import { lessons } from './content.ts'
+import { Extras } from '../extra.tsx'
 import { addSents } from '../sents.ts'
 import { Picture } from './picture.tsx'
 import { gAnswer, gFinish, kget, kset, useK } from './store.ts'
@@ -38,6 +39,7 @@ export function GrammarLesson({ id }: { id: string }) {
       <button className="main" onClick={() => play(l.ex.map(x => lineOf(x.id, x.tokens)))}><Icon n="play" fill />播放全部例句</button></section>
     <section><h2>換單字</h2><p className="muted">點下面的字，句子會跟著換並唸出來。</p><div className="drill">{sl.pic && <Picture p={sl.pic} />}<Tokens tokens={full} ruby={g.ruby} romaji={g.romaji} active={sp.key === 'drill' && sp.tok >= 0 ? sp.tok : d.pre.length} /><Zh text={d.zh.replace('＿', sl.zh)}><LoopBtn line={lineOf('drill', full)} /></Zh></div>
       <div className="row wrap">{d.slots.map((x, j) => <button key={j} className="slotb" aria-pressed={j === k} onClick={() => { setK(j); play([lineOf('drill', [...d.pre, x.token, ...d.post])], { loop: sp.loop && sp.key === 'drill' }) }}><Ruby m={x.token.markup} off={!g.ruby} /></button>)}</div></section>
+    <Extras key={'x-' + id} at={['g-' + id]} />
     <div className="row wrap end"><button className="main" onClick={() => go('gq-' + l.id)}>做 5 題練習</button>{!flow && nx && <button onClick={() => go('g-' + nx.id)}>下一課</button>}</div></ListenView>
 }
 

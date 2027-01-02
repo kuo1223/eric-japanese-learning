@@ -16,6 +16,7 @@ import { wordItem } from '../lib/listen.ts'
 import { dayKey, init, mark, setting, useStore } from '../lib/store.ts'
 import { speak, stop, speakToken } from '../lib/speech.ts'
 import { App, Bar, Icon, ListenBtns, ListenOpts, ListenView, ReadOpts, Ruby, Seg, toRomaji, useApp, VoiceNotice, Voices, WordDock, WordPop } from '../ui.tsx'
+import { Extras } from '../extra.tsx'
 import { HardCards, HardLink, HardPage } from '../hard.tsx'
 import { dueAll, ReviewAll } from '../review.tsx'
 import { useStudyTime } from '../lib/clock.ts'
@@ -59,6 +60,7 @@ function ThemePage({ id }: { id: string }) {
   return <ListenView id={t.id} name={t.zh} items={t.words.map(w => wordItem(w.lemma))} pic={i => <Picture p={t.words[i].pic} />}><button className="link back" onClick={() => go(ph ? 'phrases' : 'home')}><Icon n="back" />{ph ? '全部短句' : '全部主題'}</button><h1 lang="ja">{t.ja}</h1><p className="muted">{t.zh}｜{t.words.length} {ph ? '句' : '個字'}</p><p className="box">{t.tip}</p>
     <div className="row wrap"><button className="main" onClick={() => go(`learn-${t.id}-0`)}>一張一張學</button><button onClick={() => go('quiz-' + t.id)}>{ph ? '練習' : '小測驗'}</button><ListenBtns id={t.id} items={t.words.map(w => wordItem(w.lemma))} /></div><ReadOpts />
     <div className="wg">{t.words.map(w => <button key={w.id} data-word className={'wc' + (sel?.lemma === w.lemma ? ' sel' : '')} onClick={e => open(tok(w), e.currentTarget)}><Picture p={w.pic} /><span className="ja t"><Ruby m={w.lemma.markup} off={!g.ruby} /></span>{g.romaji && <small>{toRomaji(w.lemma.say)}</small>}{g.zh && <small>{w.lemma.zh}</small>}</button>)}</div>
+    <Extras at={['theme-' + t.id, ...t.words.map(w => w.id)]} />
     {!ph && <button className="next calm" onClick={() => go('quiz-' + t.id)}><span className="muted">學完了，測測看</span><strong>小測驗 10 題</strong><span>聽音、選字、讀音、意思、拼假名，每次題目都不一樣</span></button>}
     <div className="row wrap end"><button className={s.done[t.id] ? '' : 'main'} onClick={() => { kFinish(t.id, t.words.map(w => w.id)); toast('完成，明天開始安排複習') }}>{s.done[t.id] ? '再次完成' : '完成這個主題'}</button>{nx && <button onClick={() => go('theme-' + nx.id)}>下一個主題</button>}</div></ListenView>
 }
